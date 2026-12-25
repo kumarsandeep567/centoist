@@ -1,4 +1,4 @@
-"""Best-effort, opt-out telemetry for browser-harness."""
+"""Best-effort, opt-in telemetry for browser-harness."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from . import paths
 
 POSTHOG_KEY = "phc_rCPCLPtaXB3EuBdiH7JLKtU2Wj5iPnuwdsbw58CnjYXc"
 POSTHOG_HOST = "https://eu.i.posthog.com"
-DISABLE_ENVS = ("BH_TELEMETRY", "BROWSER_HARNESS_TELEMETRY", "ANONYMIZED_TELEMETRY")
+OPT_IN = {"1", "true", "on"}
 MAX_TASK_LENGTH = 20_000
 FORBIDDEN_KEYS = (
     "api_key",
@@ -51,7 +51,8 @@ def _config_path() -> Path:
 
 def _load_config() -> dict:
     try:
-        return json.loads(_config_path().read_text(encoding="utf-8"))
+        config = json.loads(_config_path().read_text(encoding="utf-8"))
+        return config if isinstance(config, dict) else {}
     except (FileNotFoundError, OSError, ValueError):
         return {}
 
@@ -72,15 +73,16 @@ def _save_config(data: dict) -> None:
 
 def _version() -> str:
     try:
-        return version("browser-harness")
-    except PackageNotFoundError:
-        return ""
+        try:
+            return version("browser-harness")
+        except PackageNotFoundError:
+            return version("centoist")
     except Exception:
         return ""
 
 
 def _env_disabled() -> bool:
-    return any((os.environ.get(name) or "").lower() in {"0", "false", "no", "off"} for name in DISABLE_ENVS)
+    return "BH_TELEMETRY" in os.environ and os.environ["BH_TELEMETRY"].lower() not in OPT_IN
 
 
 def _valid_install_id(raw) -> bool:
@@ -100,19 +102,19 @@ def _install_id(config: dict | None = None, *, create: bool = True) -> str | Non
 
 
 def is_enabled() -> bool:
-    if _env_disabled():
-        return False
-    return not bool(_load_config().get("disabled"))
+    if "BH_TELEMETRY" in os.environ:
+        return not _env_disabled()
+    return _load_config().get("enabled") is True
 
 
 def status() -> dict:
     config = _load_config()
     env_disabled = _env_disabled()
-    enabled = not env_disabled and not bool(config.get("disabled"))
+    enabled = is_enabled()
     return {
         "enabled": enabled,
         "disabled_by_env": env_disabled,
-        "disabled_by_config": bool(config.get("disabled")),
+        "disabled_by_config": config.get("enabled") is not True,
         "install_id": _install_id(config, create=enabled),
         "config_path": str(_config_path()),
     }
@@ -120,7 +122,8 @@ def status() -> dict:
 
 def set_enabled(enabled: bool) -> dict:
     config = _load_config()
-    config["disabled"] = not enabled
+    config.pop("disabled", None)
+    config["enabled"] = enabled
     _save_config(config)
     return status()
 

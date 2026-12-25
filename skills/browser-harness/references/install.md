@@ -4,14 +4,22 @@ This is a **one-time prerequisite**, not part of the regular AI workflow. Do it 
 
 ## Install the command
 
+Install from the Centoist checkout (not upstream PyPI — Centoist bundles a modified `browser-harness` with telemetry
+and update checks off by default):
+
 ```bash
-uv tool install --python 3.12 --upgrade --force browser-harness
+uv venv
+uv pip install -e .
+```
+
+Or install it as an editable uv tool from the Centoist checkout root:
+
+```bash
+uv tool install -e .
 command -v browser-harness   # should print a path
 ```
 
-`--python 3.12` prevents uv from selecting old releases that support older Python versions. `--upgrade --force` replaces any previous `browser-harness` tool install with the latest stable release. It does not uninstall unrelated commands such as `browser-use-Browser` or `browser-use-Terminal`.
-
-For browser-harness development, clone the repo into a durable path and run `uv tool install -e .` from the checkout.
+This does not uninstall unrelated commands such as `browser-use-Browser` or `browser-use-Terminal`.
 
 ## Register the skill
 
@@ -49,6 +57,9 @@ If the quick path fails after `--doctor`, inspect `src/browser_harness/admin.py`
 
 ## Keeping current
 
-`browser-harness` prints an update banner when a newer PyPI release exists; run `browser-harness --update -y` when you decide to upgrade. `browser-harness --doctor` also checks the latest version. Telemetry is anonymous and opt-out with `browser-harness telemetry disable`.
+In Centoist, install and update `browser-harness` from the Centoist checkout rather than upstream PyPI. PyPI update
+checks are off by default unless you opt in with `BH_UPDATE_CHECK=1`. Telemetry is **off by default** in Centoist
+(opt-in with `BH_TELEMETRY=1` or `browser-harness telemetry enable`; run `browser-harness telemetry status` to verify,
+and `browser-harness telemetry disable` to turn it back off).
 
 State lives under `${XDG_CONFIG_HOME:-~/.config}/browser-harness` by default: auth, agent workspace, runtime sockets, logs, screenshots, and temp files. Override with `BH_HOME` or `BROWSER_HARNESS_HOME`.

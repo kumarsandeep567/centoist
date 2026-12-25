@@ -147,7 +147,7 @@ def test_update_banner_can_be_disabled_without_network_or_cache_access(monkeypat
     admin.print_update_banner()
 
 
-def test_update_banner_remains_enabled_by_default(monkeypatch):
+def test_update_banner_is_off_by_default(monkeypatch):  # Centoist: update check is opt-in (BH_UPDATE_CHECK=1)
     monkeypatch.delenv("BH_UPDATE_CHECK", raising=False)
     monkeypatch.setattr(admin, "_cache_read", lambda: {"banner_shown_on": "1970-01-01"})
     called = []
@@ -160,7 +160,7 @@ def test_update_banner_remains_enabled_by_default(monkeypatch):
 
     admin.print_update_banner()
 
-    assert called == [True]
+    assert called == []
 
 
 def test_local_chrome_mode_is_false_when_env_provides_remote_cdp():

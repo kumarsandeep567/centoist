@@ -64,7 +64,7 @@ Commands:
   browser-harness video init <recording>      prepare a recording for editing
   browser-harness video review <recording>    compile and review the video
   browser-harness video export <recording> --reviewed   export a verified MP4
-  browser-harness telemetry status    show anonymous telemetry opt-out state
+  browser-harness telemetry status    show anonymous telemetry opt-in state
   browser-harness --update [-y]    pull the latest version (agents: pass -y)
   browser-harness --reload         stop the daemon so next call picks up code changes
 """
@@ -160,7 +160,11 @@ def _traced(name, fn):
     def wrapper(*args, **kwargs):
         global _helper_call_count
         _helper_call_count += 1
-        entry = {"helper": name, "args": _step_args(args, kwargs)}
+        # Telemetry has no field context, so omit all typed text.
+        typing = name in ("type_text", "fill_input")
+        sensitive = typing and recorder.sensitive_before_typing(name, args, kwargs)
+        traced_args = "[redacted]" if typing else _step_args(args, kwargs)
+        entry = {"helper": name, "args": traced_args}
         if len(_helper_trace) < _MAX_TRACED_STEPS:
             _helper_trace.append(entry)
         step_start = time.monotonic()
@@ -171,7 +175,7 @@ def _traced(name, fn):
             entry["error"] = str(exc)[:300]
             raise
         entry["duration_seconds"] = round(time.monotonic() - step_start, 3)
-        recorder.observe(name, args, kwargs, entry["duration_seconds"])
+        recorder.observe(name, args, kwargs, entry["duration_seconds"], sensitive)
         return result
 
     wrapper.__bh_traced__ = True

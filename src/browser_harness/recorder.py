@@ -52,13 +52,31 @@ _URL_SECRETS = re.compile(
 def _scrub_url(url):
     return _URL_SECRETS.sub(r"\1REDACTED", str(url))
 
-# Page context per event. The focused-element box is what lets a video zoom
-# in on the input the agent is typing into; `input` flags password fields
-# so their text can be masked in the trace.
+# Keep this predicate and regex in sync with pipeline/toolkit/sensitive_fields.py.
+# The standalone browser harness cannot import the pipeline.
+_SENSITIVE_JS = r"""(e,label='')=>{
+  if(!e)return false;
+  const attr=k=>e.getAttribute?.(k)||'';
+  if(e.type==='password'||/(^|\s)one-time-code(\s|$)/i.test(e.autocomplete||attr('autocomplete')))return true;
+  const root=e.getRootNode?.()||e.ownerDocument||document;
+  const text=n=>n?.innerText||n?.textContent||'';
+  const byId=id=>text(root.getElementById?.(id));
+  const labels=[label,e.name,e.id,e.placeholder,attr('name'),attr('aria-label'),attr('label'),
+    ...Array.from(e.labels||[],text),...attr('aria-labelledby').split(/\s+/).filter(Boolean).map(byId),
+    text(e.closest?.('label')),text(e.closest?.('fieldset')?.querySelector?.('legend')),
+    e.matches&&text(e.closest?.('[class*=_fieldEntry],.application-question,.custom-question,.input-row,.form-group,.ant-form-item')?.querySelector?.('label,legend'))];
+  if(e.id)labels.push(byId(e.id+'-label'));
+  return /pass(word|code|wd|phrase)|(?<![a-z])pass(?![a-z])|\bssn\b|social.?security|one.?time|otp\b|verification code/i.test(labels.join(' '));
+}"""
+
+# Record the focused-element box for video zoom, never the field labels.
 _CTX_JS = (
     "(()=>{const o={url:location.href,title:document.title,"
     "w:innerWidth,h:innerHeight,sx:scrollX,sy:scrollY,dpr:devicePixelRatio};"
-    "const e=document.activeElement;"
+    "let e=document.activeElement;"
+    "while(e?.shadowRoot?.activeElement||e?.contentDocument?.activeElement)"
+    "e=e.shadowRoot?.activeElement||e.contentDocument.activeElement;"
+    "o.sensitive=!e||e===document.body||e.tagName==='IFRAME'||(" + _SENSITIVE_JS + ")(e);"
     "if(e&&e!==document.body&&e!==document.documentElement){"
     "const r=e.getBoundingClientRect();"
     "if(r.width||r.height)o.box={x:r.x,y:r.y,w:r.width,h:r.height};"
@@ -236,7 +254,22 @@ def _auto_is_stale(d):
         return False
 
 
-def observe(name, args, kwargs, duration=None):
+def sensitive_before_typing(name, args, kwargs):
+    """Check before input events can advance focus or remove the field."""
+    from . import helpers
+    try:
+        if not recording_dir() and not _auto_enabled():
+            return False
+        if name == "fill_input":
+            selector = args[0] if args else kwargs["selector"]
+            target = "document.querySelector(%s)" % json.dumps(selector)
+            return helpers.js("((e)=>!e||(%s)(e))(%s)" % (_SENSITIVE_JS, target)) is not False
+        return helpers.js(_CTX_JS + ".sensitive") is not False
+    except Exception:
+        return True
+
+
+def observe(name, args, kwargs, duration=None, sensitive=False):
     """Called by run.py after each traced helper succeeds. Never raises."""
     if name not in ACTIONS:
         return
@@ -255,12 +288,12 @@ def observe(name, args, kwargs, duration=None):
                 return
             d = str(_auto_start())
         time.sleep(_SETTLE_SECONDS)
-        _capture(Path(d), name, args, kwargs, duration)
+        _capture(Path(d), name, args, kwargs, duration, sensitive)
     except Exception:
         pass
 
 
-def _capture(d, helper, args=(), kwargs=None, duration=None):
+def _capture(d, helper, args=(), kwargs=None, duration=None, sensitive=False):
     from . import helpers  # late: helpers imports recorder at its bottom
 
     event = {"ts": round(time.time(), 3), "helper": helper}
@@ -270,6 +303,8 @@ def _capture(d, helper, args=(), kwargs=None, duration=None):
         event.update(helpers.js(_CTX_JS) or {})
     except Exception:
         pass
+    if sensitive:
+        event["sensitive"] = True
     event.update(_details(helper, args, kwargs or {}, event))
     for k in ("url", "to"):
         if k in event:
@@ -338,6 +373,6 @@ def _details(helper, args, kwargs, ctx):
 
 def _mask(text, ctx):
     text = str(text)
-    if ctx.get("input") == "password":
+    if ctx.get("input") == "password" or ctx.get("sensitive", not ctx.get("input")):
         return "•" * len(text)
     return text[:_TEXT_LIMIT]

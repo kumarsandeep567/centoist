@@ -7,22 +7,21 @@ description: Install browser-harness and connect it to a browser fast.
 
 Use once. For browser work, read `SKILL.md`.
 
-## Fast Path
+## Centoist checkout
+
+Install the bundled harness from the checkout root. See the [quickstart](README.md#1-install) for the test commands
+and optional MCP dependencies.
 
 ```bash
-uv tool install --python 3.12 --upgrade --force browser-harness
-mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills/browser-harness"
-browser-harness skill > "${CODEX_HOME:-$HOME/.codex}/skills/browser-harness/SKILL.md"
-browser-harness <<'PY'
-print(page_info())
-PY
+uv venv
+uv pip install -e .
 ```
 
-If `page_info()` prints, configure recording consent below, then stop.
+Activate it with `.\.venv\Scripts\Activate.ps1` in Windows PowerShell or `source .venv/bin/activate` in bash or zsh.
+Follow the [browser setup](README.md#2-start-a-dedicated-browser-profile) to check `page_info()`, then configure
+recording consent below.
 
-`--python 3.12` prevents uv from selecting old releases that support older Python versions. `--upgrade --force` replaces any previous `browser-harness` tool install with the latest stable release. It does not uninstall unrelated commands such as `browser-use-Browser` or `browser-use-Terminal`.
-
-For Claude Code or other agents: install `browser-harness`, register a skill named `browser-harness`, use `browser-harness skill` as the body, and use this trigger:
+For Claude Code or other agents: register a skill named `browser-use`, use `browser-harness skill` as the body, and use this trigger:
 
 ```text
 Always use browser-harness for any web interaction: automation, scraping, testing, or site/app work.
@@ -96,7 +95,7 @@ Use the output:
 
 - `chrome running` FAIL: ask the user to open Chrome, or use isolated/cloud browser.
 - `daemon alive` FAIL: Chrome remote debugging permission is missing, Chrome is closed, or the CDP endpoint is not reachable.
-- update available: run `browser-harness --update -y` when you decide to upgrade.
+- update check: off by default in Centoist (`BH_UPDATE_CHECK=1` to opt in); update from the Centoist checkout rather than upstream PyPI.
 
 For a machine-readable health check, an orchestrator can set `BU_NAME` to an
 already-provisioned daemon and run:
@@ -110,10 +109,14 @@ has a live browser connection. It never starts or discovers another browser.
 
 If this still fails, inspect `src/browser_harness/admin.py`, `src/browser_harness/daemon.py`, and `src/browser_harness/_ipc.py`.
 
+Telemetry is **off by default** in Centoist (opt-in with `BH_TELEMETRY=1` or `browser-harness telemetry enable`; see
+[`README.md`](README.md#telemetry) for what opting in sends). Update checks against PyPI are also off by default
+(`BH_UPDATE_CHECK=1` to opt in); install and update from the Centoist checkout rather than upstream PyPI.
+
 Useful:
 
 ```bash
-browser-harness --update -y
+browser-harness telemetry status
 browser-harness telemetry disable
 ```
 

@@ -1,3 +1,6 @@
+> **Centoist note:** This file governs the vendored `browser-harness` layer (`src/browser_harness/`, `tests/`, and
+> `agent-workspace/`). For job-pipeline work (`pipeline/`, `profile.example/`), follow [`pipeline/CLAUDE.md`](pipeline/CLAUDE.md).
+
 browser-harness is a thin layer that connects agents to browsers via an editable CDP harness.
 
 # Code priorities

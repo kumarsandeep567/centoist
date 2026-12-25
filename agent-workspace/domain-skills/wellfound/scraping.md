@@ -1,5 +1,9 @@
 # Wellfound (AngelList) — Startup Jobs & Company Profiles
 
+> **Centoist note:** This upstream `browser-harness` skill automates a signed-in account and does not go through
+> Centoist's consent gates (`profile/consents.json`). Using it may break the site's terms and put your account at risk;
+> ask the user first.
+
 Field-tested against wellfound.com on 2026-04-18.
 All confirmed via live HTTP probes and response header analysis.
 

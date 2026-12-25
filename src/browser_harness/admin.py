@@ -1098,7 +1098,7 @@ def _version():
         try:
             return version("browser-harness")
         except PackageNotFoundError:
-            return ""
+            return version("centoist")
     except Exception:
         return ""
 
@@ -1146,8 +1146,14 @@ def _cache_write(data):
         pass
 
 
+def _update_check_enabled():
+    return os.environ.get("BH_UPDATE_CHECK", "").strip().lower() in {"1", "true", "on"}
+
+
 def _latest_release_tag(force=False):
     """Return latest PyPI version, or None. Cached for 24h to avoid hammering PyPI."""
+    if not _update_check_enabled():
+        return None
     cache = _cache_read()
     now = time.time()
     if not force and cache.get("tag") and now - cache.get("fetched_at", 0) < VERSION_CACHE_TTL:
@@ -1185,7 +1191,7 @@ def check_for_update():
 def print_update_banner(out=None):
     """Print the update banner to stderr once per day. Silent when up-to-date or offline."""
     import sys
-    if os.environ.get("BH_UPDATE_CHECK", "").strip().lower() in {"0", "false", "no", "off"}:
+    if not _update_check_enabled():
         return
     out = out or sys.stderr
     cache = _cache_read()
@@ -1431,8 +1437,10 @@ def run_doctor():
     print(f"  version           {cur_display} ({mode})")
     if latest:
         print(f"  latest release    {latest}" + (" (update available)" if newer else ""))
-    else:
+    elif _update_check_enabled():
         print("  latest release    (could not reach PyPI)")
+    else:
+        print("  latest release    (update check disabled)")
     if platform.system() == "Linux":
         bname, bpath = _doctor_probe_chrome_binary_for_snap()
         if bname and bpath and _is_snap_browser(bpath):
@@ -1537,7 +1545,7 @@ def run_update(yes=False):
         print(f"updating browser-harness: {cur} -> {latest}")
     elif latest:
         print(f"installed version unknown; will try to update to {latest}.")
-    else:
+    elif _update_check_enabled():
         print("could not reach PyPI; will try to update anyway.")
 
     mode = _install_mode()

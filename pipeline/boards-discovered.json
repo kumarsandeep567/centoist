@@ -1,0 +1,3440 @@
+{
+  "ashby:1password": {
+    "company": "1Password",
+    "relevant_open": 8,
+    "open": 81,
+    "added": "2026-12-25"
+  },
+  "ashby:3y-health": {
+    "company": "3Y Health",
+    "relevant_open": 4,
+    "open": 19,
+    "added": "2026-12-25"
+  },
+  "ashby:42dot": {
+    "company": "42dot",
+    "relevant_open": 7,
+    "open": 107,
+    "added": "2026-12-25"
+  },
+  "ashby:93226790-dcd0-4630-98ca-1c079e437a36": {
+    "company": "Cribl",
+    "relevant_open": 7,
+    "open": 81,
+    "added": "2026-12-25"
+  },
+  "ashby:AIC": {
+    "company": "AIC",
+    "relevant_open": 7,
+    "open": 11,
+    "added": "2026-12-25"
+  },
+  "ashby:Agave": {
+    "company": "Agave",
+    "relevant_open": 3,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "ashby:Alchemi": {
+    "company": "Alchemi",
+    "relevant_open": 4,
+    "open": 11,
+    "added": "2026-12-25"
+  },
+  "ashby:Anori": {
+    "company": "Anori",
+    "relevant_open": 3,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:Antares": {
+    "company": "Antares",
+    "relevant_open": 1,
+    "open": 81,
+    "added": "2026-12-25"
+  },
+  "ashby:Arcfront": {
+    "company": "Evaratus AI (Formerly Scaler AI Labs)",
+    "relevant_open": 1,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:Arch": {
+    "company": "Arch",
+    "relevant_open": 1,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:Eragon": {
+    "company": "Eragon",
+    "relevant_open": 2,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:Fab2": {
+    "company": "Fab2",
+    "relevant_open": 5,
+    "open": 58,
+    "added": "2026-12-25"
+  },
+  "ashby:Fuel-Cycle": {
+    "company": "Fuel Cycle",
+    "relevant_open": 2,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "ashby:G2": {
+    "company": "G2",
+    "relevant_open": 3,
+    "open": 45,
+    "added": "2026-12-25"
+  },
+  "ashby:HUMAN": {
+    "company": "HUMAN",
+    "relevant_open": 1,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "ashby:Lambda": {
+    "company": "Lambda",
+    "relevant_open": 17,
+    "open": 96,
+    "added": "2026-12-25"
+  },
+  "ashby:LatchBio": {
+    "company": "LatchBio",
+    "relevant_open": 33,
+    "open": 43,
+    "added": "2026-12-25"
+  },
+  "ashby:Mastra": {
+    "company": "Mastra",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "ashby:Moonlake": {
+    "company": "Moonlake",
+    "relevant_open": 4,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:Netspend-Careers-Page": {
+    "company": "Netspend",
+    "relevant_open": 2,
+    "open": 19,
+    "added": "2026-12-25"
+  },
+  "ashby:NormalComputing": {
+    "company": "NormalComputing",
+    "relevant_open": 4,
+    "open": 39,
+    "added": "2026-12-25"
+  },
+  "ashby:Overjet": {
+    "company": "Overjet",
+    "relevant_open": 2,
+    "open": 32,
+    "added": "2026-12-25"
+  },
+  "ashby:Prahelika": {
+    "company": "Prahelika, Inc.",
+    "relevant_open": 1,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "ashby:REGENT": {
+    "company": "REGENT",
+    "relevant_open": 2,
+    "open": 68,
+    "added": "2026-12-25"
+  },
+  "ashby:Relling": {
+    "company": "Relling",
+    "relevant_open": 2,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "ashby:ScribdInc": {
+    "company": "*Scribd",
+    "relevant_open": 6,
+    "open": 17,
+    "added": "2026-12-25"
+  },
+  "ashby:Serval": {
+    "company": "Serval",
+    "relevant_open": 5,
+    "open": 68,
+    "added": "2026-12-25"
+  },
+  "ashby:Solace": {
+    "company": "Solace",
+    "relevant_open": 2,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "ashby:Symmetry": {
+    "company": "Symmetry AI",
+    "relevant_open": 2,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "ashby:Tereina": {
+    "company": "Tereina",
+    "relevant_open": 5,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "ashby:TerraFirma-Inc": {
+    "company": "TerraFirma-Inc",
+    "relevant_open": 3,
+    "open": 38,
+    "added": "2026-12-25"
+  },
+  "ashby:ThinkingMachines": {
+    "company": "Thinking Machines Lab",
+    "relevant_open": 20,
+    "open": 58,
+    "added": "2026-12-25"
+  },
+  "ashby:Tillster": {
+    "company": "Tillster",
+    "relevant_open": 11,
+    "open": 41,
+    "added": "2026-12-25"
+  },
+  "ashby:Tremendous": {
+    "company": "Tremendous",
+    "relevant_open": 1,
+    "open": 27,
+    "added": "2026-12-25"
+  },
+  "ashby:Trunk Tools": {
+    "company": "Trunk Tools",
+    "relevant_open": 5,
+    "open": 15,
+    "added": "2026-12-25"
+  },
+  "ashby:Valon": {
+    "company": "Valon",
+    "relevant_open": 4,
+    "open": 30,
+    "added": "2026-12-25"
+  },
+  "ashby:Vultr": {
+    "company": "Vultr",
+    "relevant_open": 6,
+    "open": 77,
+    "added": "2026-12-25"
+  },
+  "ashby:XDOF": {
+    "company": "XDOF",
+    "relevant_open": 14,
+    "open": 27,
+    "added": "2026-12-25"
+  },
+  "ashby:a16z-speedrun": {
+    "company": "Andreessen Horowitz",
+    "relevant_open": 21,
+    "open": 33,
+    "added": "2026-12-25"
+  },
+  "ashby:aboon": {
+    "company": "Aboon",
+    "relevant_open": 1,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "ashby:affiniti": {
+    "company": "Affiniti",
+    "relevant_open": 3,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "ashby:agentio": {
+    "company": "Agentio",
+    "relevant_open": 3,
+    "open": 31,
+    "added": "2026-12-25"
+  },
+  "ashby:aiprise": {
+    "company": "AiPrise",
+    "relevant_open": 2,
+    "open": 19,
+    "added": "2026-12-25"
+  },
+  "ashby:airspace-intelligence.com": {
+    "company": "Airspace Intelligence",
+    "relevant_open": 11,
+    "open": 35,
+    "added": "2026-12-25"
+  },
+  "ashby:airwallex": {
+    "company": "Airwallex",
+    "relevant_open": 23,
+    "open": 490,
+    "added": "2026-12-25"
+  },
+  "ashby:aiwyn": {
+    "company": "Aiwyn",
+    "relevant_open": 1,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:alembic": {
+    "company": "Alembic",
+    "relevant_open": 2,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "ashby:alleviatehealth": {
+    "company": "Alleviate Health",
+    "relevant_open": 2,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "ashby:allocate": {
+    "company": "Allocate",
+    "relevant_open": 2,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "ashby:ambrook": {
+    "company": "Ambrook",
+    "relevant_open": 1,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:andromedasurgical": {
+    "company": "Andromeda Surgical",
+    "relevant_open": 2,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:anterior": {
+    "company": "Anterior",
+    "relevant_open": 1,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:antioch": {
+    "company": "Antioch",
+    "relevant_open": 3,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "ashby:anysignal": {
+    "company": "AnySignal",
+    "relevant_open": 3,
+    "open": 27,
+    "added": "2026-12-25"
+  },
+  "ashby:apex-technology-inc": {
+    "company": "Apex Technology, Inc.",
+    "relevant_open": 7,
+    "open": 141,
+    "added": "2026-12-25"
+  },
+  "ashby:appfolio": {
+    "company": "AppFolio Inc",
+    "relevant_open": 10,
+    "open": 41,
+    "added": "2026-12-25"
+  },
+  "ashby:arca": {
+    "company": "Arca",
+    "relevant_open": 5,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "ashby:arena": {
+    "company": "Arena Intelligence",
+    "relevant_open": 9,
+    "open": 21,
+    "added": "2026-12-25"
+  },
+  "ashby:armadin": {
+    "company": "Armadin",
+    "relevant_open": 7,
+    "open": 24,
+    "added": "2026-12-25"
+  },
+  "ashby:astra": {
+    "company": "Astra",
+    "relevant_open": 2,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:aurelian": {
+    "company": "Aurelian",
+    "relevant_open": 3,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "ashby:aurora-operations-inc": {
+    "company": "Aurora",
+    "relevant_open": 23,
+    "open": 86,
+    "added": "2026-12-25"
+  },
+  "ashby:aviatorcare": {
+    "company": "Aviator",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "ashby:batoncorporation": {
+    "company": "Baton Corporation Ltd",
+    "relevant_open": 2,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "ashby:belisar": {
+    "company": "Belisar",
+    "relevant_open": 3,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:bracket-bot": {
+    "company": "Bracket Bot Inc.",
+    "relevant_open": 4,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "ashby:brighterway": {
+    "company": "Brighterway",
+    "relevant_open": 3,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "ashby:brigit": {
+    "company": "Brigit",
+    "relevant_open": 4,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "ashby:bubble": {
+    "company": "Bubble",
+    "relevant_open": 1,
+    "open": 1,
+    "added": "2026-12-25"
+  },
+  "ashby:candidhealth": {
+    "company": "Candid Health",
+    "relevant_open": 6,
+    "open": 30,
+    "added": "2026-12-25"
+  },
+  "ashby:certa": {
+    "company": "Certa",
+    "relevant_open": 1,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "ashby:chartis": {
+    "company": "Chartis",
+    "relevant_open": 2,
+    "open": 37,
+    "added": "2026-12-25"
+  },
+  "ashby:circleback": {
+    "company": "Circleback",
+    "relevant_open": 6,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "ashby:clickup": {
+    "company": "ClickUp",
+    "relevant_open": 7,
+    "open": 47,
+    "added": "2026-12-25"
+  },
+  "ashby:close": {
+    "company": "Close",
+    "relevant_open": 1,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "ashby:clubhouse": {
+    "company": "Clubhouse",
+    "relevant_open": 2,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "ashby:cocodelivery": {
+    "company": "Coco",
+    "relevant_open": 2,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "ashby:code-metal": {
+    "company": "Code Metal",
+    "relevant_open": 12,
+    "open": 46,
+    "added": "2026-12-25"
+  },
+  "ashby:color-health": {
+    "company": "Color Health",
+    "relevant_open": 1,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "ashby:concurrence": {
+    "company": "Concurrence",
+    "relevant_open": 8,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "ashby:constellationspace": {
+    "company": "Constellation Space",
+    "relevant_open": 1,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:continualresearch": {
+    "company": "Continual Research",
+    "relevant_open": 3,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "ashby:coram-ai": {
+    "company": "Coram AI",
+    "relevant_open": 4,
+    "open": 45,
+    "added": "2026-12-25"
+  },
+  "ashby:cotidal": {
+    "company": "Sinfin",
+    "relevant_open": 3,
+    "open": 11,
+    "added": "2026-12-25"
+  },
+  "ashby:counsel": {
+    "company": "Counsel Health",
+    "relevant_open": 6,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "ashby:cowboyspace": {
+    "company": "Cowboy Space Corp.",
+    "relevant_open": 6,
+    "open": 63,
+    "added": "2026-12-25"
+  },
+  "ashby:crux": {
+    "company": "Crux AI",
+    "relevant_open": 1,
+    "open": 36,
+    "added": "2026-12-25"
+  },
+  "ashby:delinea": {
+    "company": "Delinea",
+    "relevant_open": 1,
+    "open": 76,
+    "added": "2026-12-25"
+  },
+  "ashby:depthfirst": {
+    "company": "DepthFirst",
+    "relevant_open": 5,
+    "open": 24,
+    "added": "2026-12-25"
+  },
+  "ashby:dialogueai": {
+    "company": "Dialogue AI",
+    "relevant_open": 2,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:dimensional": {
+    "company": "Dimensional",
+    "relevant_open": 4,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "ashby:ditto": {
+    "company": "Ditto",
+    "relevant_open": 2,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:docker": {
+    "company": "Docker",
+    "relevant_open": 19,
+    "open": 52,
+    "added": "2026-12-25"
+  },
+  "ashby:doctronic": {
+    "company": "Doctronic",
+    "relevant_open": 3,
+    "open": 18,
+    "added": "2026-12-25"
+  },
+  "ashby:dodo": {
+    "company": "Dodo",
+    "relevant_open": 4,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:doji": {
+    "company": "Doji",
+    "relevant_open": 2,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:dreamhq": {
+    "company": "Dream Technologies",
+    "relevant_open": 3,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:dryft": {
+    "company": "Dryft",
+    "relevant_open": 2,
+    "open": 15,
+    "added": "2026-12-25"
+  },
+  "ashby:earlymedia": {
+    "company": "Early Media",
+    "relevant_open": 2,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:eightsleep": {
+    "company": "Eight Sleep",
+    "relevant_open": 4,
+    "open": 34,
+    "added": "2026-12-25"
+  },
+  "ashby:eliseai": {
+    "company": "EliseAI",
+    "relevant_open": 15,
+    "open": 105,
+    "added": "2026-12-25"
+  },
+  "ashby:elorian-ai-inc": {
+    "company": "Elorian AI",
+    "relevant_open": 5,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "ashby:empirical-security": {
+    "company": "Empirical Security",
+    "relevant_open": 1,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:enclosure": {
+    "company": "Enclosure.inc",
+    "relevant_open": 5,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "ashby:endeavorflow": {
+    "company": "Endeavor",
+    "relevant_open": 1,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "ashby:entendre": {
+    "company": "Entendre",
+    "relevant_open": 4,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:equall": {
+    "company": "Equall",
+    "relevant_open": 1,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "ashby:eradrive": {
+    "company": "EraDrive",
+    "relevant_open": 1,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:espa": {
+    "company": "Espa Labs",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "ashby:exa": {
+    "company": "Exa Labs",
+    "relevant_open": 10,
+    "open": 67,
+    "added": "2026-12-25"
+  },
+  "ashby:fal-ai": {
+    "company": "fal.ai",
+    "relevant_open": 15,
+    "open": 50,
+    "added": "2026-12-25"
+  },
+  "ashby:fastino-ai": {
+    "company": "fastino-ai",
+    "relevant_open": 1,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:fernstone": {
+    "company": "Fernstone",
+    "relevant_open": 1,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:fieldguide": {
+    "company": "Fieldguide",
+    "relevant_open": 9,
+    "open": 36,
+    "added": "2026-12-25"
+  },
+  "ashby:first-resonance": {
+    "company": "First Resonance",
+    "relevant_open": 9,
+    "open": 15,
+    "added": "2026-12-25"
+  },
+  "ashby:forgd-ai": {
+    "company": "forgd, inc.",
+    "relevant_open": 2,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:formal": {
+    "company": "Formal",
+    "relevant_open": 3,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "ashby:formationbio": {
+    "company": "Formation",
+    "relevant_open": 3,
+    "open": 23,
+    "added": "2026-12-25"
+  },
+  "ashby:fortyfive": {
+    "company": "FortyFive",
+    "relevant_open": 3,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "ashby:futurefitai": {
+    "company": "FutureFit AI",
+    "relevant_open": 2,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "ashby:gallatin": {
+    "company": "Gallatin",
+    "relevant_open": 10,
+    "open": 28,
+    "added": "2026-12-25"
+  },
+  "ashby:general-medicine": {
+    "company": "General Medicine",
+    "relevant_open": 3,
+    "open": 11,
+    "added": "2026-12-25"
+  },
+  "ashby:generalintelligencecompany": {
+    "company": "The General Intelligence Company of New York",
+    "relevant_open": 2,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:generalintuition-medal": {
+    "company": "General Intuition & Medal",
+    "relevant_open": 8,
+    "open": 19,
+    "added": "2026-12-25"
+  },
+  "ashby:genmd": {
+    "company": "GenMD",
+    "relevant_open": 2,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:ghost": {
+    "company": "Ghost",
+    "relevant_open": 3,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:giga-energy": {
+    "company": "Giga Energy",
+    "relevant_open": 1,
+    "open": 59,
+    "added": "2026-12-25"
+  },
+  "ashby:gimlet": {
+    "company": "Gimlet Labs",
+    "relevant_open": 6,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "ashby:govdash": {
+    "company": "GovDash",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "ashby:hackerone": {
+    "company": "HackerOne",
+    "relevant_open": 1,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "ashby:harperinsure": {
+    "company": "Harper",
+    "relevant_open": 5,
+    "open": 36,
+    "added": "2026-12-25"
+  },
+  "ashby:harvey": {
+    "company": "Harvey",
+    "relevant_open": 47,
+    "open": 388,
+    "added": "2026-12-25"
+  },
+  "ashby:haydenai": {
+    "company": "Hayden AI",
+    "relevant_open": 3,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "ashby:helicon": {
+    "company": "Helicon",
+    "relevant_open": 2,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "ashby:hellopatient": {
+    "company": "Hello Patient",
+    "relevant_open": 2,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "ashby:higgsfieldai": {
+    "company": "Higgsfield",
+    "relevant_open": 1,
+    "open": 84,
+    "added": "2026-12-25"
+  },
+  "ashby:higharc": {
+    "company": "Higharc",
+    "relevant_open": 6,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "ashby:hinge-health": {
+    "company": "Hinge Health",
+    "relevant_open": 18,
+    "open": 85,
+    "added": "2026-12-25"
+  },
+  "ashby:hipp": {
+    "company": "Hipp Health",
+    "relevant_open": 3,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "ashby:hippocratic ai": {
+    "company": "Hippocratic AI",
+    "relevant_open": 8,
+    "open": 54,
+    "added": "2026-12-25"
+  },
+  "ashby:horizon3ai": {
+    "company": "Horizon3",
+    "relevant_open": 34,
+    "open": 202,
+    "added": "2026-12-25"
+  },
+  "ashby:iambic-therapeutics": {
+    "company": "Iambic Therapeutics, Inc",
+    "relevant_open": 5,
+    "open": 28,
+    "added": "2026-12-25"
+  },
+  "ashby:intro": {
+    "company": "Intro",
+    "relevant_open": 1,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "ashby:iterable": {
+    "company": "Iterable",
+    "relevant_open": 4,
+    "open": 19,
+    "added": "2026-12-25"
+  },
+  "ashby:janitor-ai": {
+    "company": "janitorAI",
+    "relevant_open": 2,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "ashby:january": {
+    "company": "January",
+    "relevant_open": 2,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "ashby:jellyfish": {
+    "company": "Jellyfish",
+    "relevant_open": 1,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:keycard-labs": {
+    "company": "Keycard Labs",
+    "relevant_open": 3,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "ashby:kivo-health": {
+    "company": "Kivo Health",
+    "relevant_open": 1,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:kovari": {
+    "company": "Kovari",
+    "relevant_open": 4,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "ashby:legionhealth": {
+    "company": "Legion Health",
+    "relevant_open": 2,
+    "open": 158,
+    "added": "2026-12-25"
+  },
+  "ashby:level": {
+    "company": "Level",
+    "relevant_open": 6,
+    "open": 26,
+    "added": "2026-12-25"
+  },
+  "ashby:lightning": {
+    "company": "Lightning Labs",
+    "relevant_open": 5,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "ashby:lightsage": {
+    "company": "Lightsage",
+    "relevant_open": 2,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:lilt-corporate": {
+    "company": "LILT",
+    "relevant_open": 2,
+    "open": 22,
+    "added": "2026-12-25"
+  },
+  "ashby:lumos": {
+    "company": "Lumos",
+    "relevant_open": 2,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "ashby:mach9": {
+    "company": "Mach9",
+    "relevant_open": 4,
+    "open": 20,
+    "added": "2026-12-25"
+  },
+  "ashby:mantle": {
+    "company": "Mantle",
+    "relevant_open": 4,
+    "open": 11,
+    "added": "2026-12-25"
+  },
+  "ashby:matx": {
+    "company": "MatX",
+    "relevant_open": 5,
+    "open": 41,
+    "added": "2026-12-25"
+  },
+  "ashby:maxinsights": {
+    "company": "Maxinsights",
+    "relevant_open": 8,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "ashby:maybern": {
+    "company": "Maybern",
+    "relevant_open": 5,
+    "open": 11,
+    "added": "2026-12-25"
+  },
+  "ashby:mechanize": {
+    "company": "Mechanize",
+    "relevant_open": 3,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:meter": {
+    "company": "meter",
+    "relevant_open": 3,
+    "open": 65,
+    "added": "2026-12-25"
+  },
+  "ashby:midpage": {
+    "company": "Midpage",
+    "relevant_open": 2,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "ashby:mistral.ai": {
+    "company": "Mistral AI",
+    "relevant_open": 11,
+    "open": 251,
+    "added": "2026-12-25"
+  },
+  "ashby:miter": {
+    "company": "Miter",
+    "relevant_open": 2,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "ashby:modal": {
+    "company": "Modal",
+    "relevant_open": 14,
+    "open": 51,
+    "added": "2026-12-25"
+  },
+  "ashby:momentic": {
+    "company": "Momentic",
+    "relevant_open": 1,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:nascent": {
+    "company": "Nascent",
+    "relevant_open": 1,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:nectar": {
+    "company": "Nectar Social",
+    "relevant_open": 6,
+    "open": 25,
+    "added": "2026-12-25"
+  },
+  "ashby:nestmed": {
+    "company": "Nestmed",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "ashby:netholabs": {
+    "company": "Netholabs",
+    "relevant_open": 2,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "ashby:niantic-spatial": {
+    "company": "Niantic Spatial",
+    "relevant_open": 6,
+    "open": 20,
+    "added": "2026-12-25"
+  },
+  "ashby:nollahealth": {
+    "company": "Nolla Health",
+    "relevant_open": 3,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:ntt-data-aivista": {
+    "company": "NTT DATA AIVista",
+    "relevant_open": 4,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:nubank": {
+    "company": "Nubank",
+    "relevant_open": 16,
+    "open": 110,
+    "added": "2026-12-25"
+  },
+  "ashby:numeral": {
+    "company": "Numeral",
+    "relevant_open": 4,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "ashby:nusano": {
+    "company": "Nusano",
+    "relevant_open": 1,
+    "open": 11,
+    "added": "2026-12-25"
+  },
+  "ashby:obvio": {
+    "company": "Obvio",
+    "relevant_open": 1,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "ashby:odysseyml": {
+    "company": "Odyssey",
+    "relevant_open": 8,
+    "open": 15,
+    "added": "2026-12-25"
+  },
+  "ashby:office-hours": {
+    "company": "Office Hours",
+    "relevant_open": 1,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "ashby:ontic": {
+    "company": "Ontic",
+    "relevant_open": 2,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "ashby:openart": {
+    "company": "OpenArt AI",
+    "relevant_open": 8,
+    "open": 33,
+    "added": "2026-12-25"
+  },
+  "ashby:openloophealth": {
+    "company": "OpenLoop Health",
+    "relevant_open": 4,
+    "open": 76,
+    "added": "2026-12-25"
+  },
+  "ashby:openmind": {
+    "company": "OpenMind",
+    "relevant_open": 1,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:oratomic": {
+    "company": "Oratomic, Inc.",
+    "relevant_open": 2,
+    "open": 18,
+    "added": "2026-12-25"
+  },
+  "ashby:oscilar": {
+    "company": "Oscilar.com",
+    "relevant_open": 1,
+    "open": 24,
+    "added": "2026-12-25"
+  },
+  "ashby:overstory": {
+    "company": "Overstory",
+    "relevant_open": 1,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:owner": {
+    "company": "Owner.com",
+    "relevant_open": 9,
+    "open": 49,
+    "added": "2026-12-25"
+  },
+  "ashby:parisi-labs": {
+    "company": "Parisi Labs, Inc.",
+    "relevant_open": 3,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:patch.io": {
+    "company": "Patch",
+    "relevant_open": 1,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:peanoai": {
+    "company": "Peano AI",
+    "relevant_open": 3,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:pebl": {
+    "company": "Pebl",
+    "relevant_open": 3,
+    "open": 40,
+    "added": "2026-12-25"
+  },
+  "ashby:petual": {
+    "company": "Petual",
+    "relevant_open": 2,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "ashby:pi-security": {
+    "company": "Pi Security",
+    "relevant_open": 2,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "ashby:plasmidsaurus": {
+    "company": "Plasmidsaurus",
+    "relevant_open": 1,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "ashby:plato.so": {
+    "company": "Plato",
+    "relevant_open": 2,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:plot": {
+    "company": "Plot Technologies, Inc.",
+    "relevant_open": 2,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:poshmark": {
+    "company": "Poshmark",
+    "relevant_open": 4,
+    "open": 21,
+    "added": "2026-12-25"
+  },
+  "ashby:powertown": {
+    "company": "Powertown",
+    "relevant_open": 4,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "ashby:prairielearn": {
+    "company": "PrairieLearn",
+    "relevant_open": 1,
+    "open": 1,
+    "added": "2026-12-25"
+  },
+  "ashby:prometheus": {
+    "company": "prometheus",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "ashby:prophetic-technologies": {
+    "company": "Prophetic Technologies Inc",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "ashby:protege": {
+    "company": "Protege",
+    "relevant_open": 1,
+    "open": 19,
+    "added": "2026-12-25"
+  },
+  "ashby:pylon-labs": {
+    "company": "Pylon",
+    "relevant_open": 4,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "ashby:pzeroresearch": {
+    "company": "P-Zero Research",
+    "relevant_open": 2,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "ashby:quilter": {
+    "company": "quilter",
+    "relevant_open": 6,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "ashby:qumulo": {
+    "company": "Qumulo",
+    "relevant_open": 2,
+    "open": 24,
+    "added": "2026-12-25"
+  },
+  "ashby:radixark": {
+    "company": "RadixArk",
+    "relevant_open": 13,
+    "open": 19,
+    "added": "2026-12-25"
+  },
+  "ashby:raptive": {
+    "company": "Raptive",
+    "relevant_open": 2,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:rebar": {
+    "company": "Rebar",
+    "relevant_open": 3,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "ashby:reflectionai": {
+    "company": "Reflection AI",
+    "relevant_open": 17,
+    "open": 40,
+    "added": "2026-12-25"
+  },
+  "ashby:reliable-robotics": {
+    "company": "Reliable Robotics Corporation",
+    "relevant_open": 10,
+    "open": 75,
+    "added": "2026-12-25"
+  },
+  "ashby:render": {
+    "company": "Render",
+    "relevant_open": 12,
+    "open": 36,
+    "added": "2026-12-25"
+  },
+  "ashby:replit": {
+    "company": "Replit",
+    "relevant_open": 10,
+    "open": 37,
+    "added": "2026-12-25"
+  },
+  "ashby:replo": {
+    "company": "Replo",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "ashby:rescale": {
+    "company": "Rescale",
+    "relevant_open": 3,
+    "open": 17,
+    "added": "2026-12-25"
+  },
+  "ashby:resend": {
+    "company": "Resend",
+    "relevant_open": 10,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "ashby:revel": {
+    "company": "Revel",
+    "relevant_open": 11,
+    "open": 32,
+    "added": "2026-12-25"
+  },
+  "ashby:revenuecat": {
+    "company": "RevenueCat",
+    "relevant_open": 1,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "ashby:rhoda-ai": {
+    "company": "Rhoda AI",
+    "relevant_open": 11,
+    "open": 40,
+    "added": "2026-12-25"
+  },
+  "ashby:rilla": {
+    "company": "Rilla",
+    "relevant_open": 7,
+    "open": 25,
+    "added": "2026-12-25"
+  },
+  "ashby:rivianvw.tech": {
+    "company": "Rivian and Volkswagen Group Technologies",
+    "relevant_open": 28,
+    "open": 183,
+    "added": "2026-12-25"
+  },
+  "ashby:robotics-startup": {
+    "company": "Stealth Startup",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "ashby:root-access": {
+    "company": "Root Access",
+    "relevant_open": 2,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:runlayer": {
+    "company": "Runlayer",
+    "relevant_open": 3,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "ashby:runta": {
+    "company": "Runta",
+    "relevant_open": 4,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:ryvn": {
+    "company": "Ryvn",
+    "relevant_open": 1,
+    "open": 1,
+    "added": "2026-12-25"
+  },
+  "ashby:sail": {
+    "company": "Sail Research",
+    "relevant_open": 6,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "ashby:sandboxaq": {
+    "company": "SandboxAQ",
+    "relevant_open": 9,
+    "open": 37,
+    "added": "2026-12-25"
+  },
+  "ashby:saronic": {
+    "company": "Saronic Technologies",
+    "relevant_open": 14,
+    "open": 288,
+    "added": "2026-12-25"
+  },
+  "ashby:savvy": {
+    "company": "Savvy",
+    "relevant_open": 3,
+    "open": 33,
+    "added": "2026-12-25"
+  },
+  "ashby:scaffold": {
+    "company": "Scaffold",
+    "relevant_open": 3,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:schoolhouse-world": {
+    "company": "Schoolhouse",
+    "relevant_open": 2,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "ashby:sela": {
+    "company": "Sela AI",
+    "relevant_open": 4,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "ashby:sideshift": {
+    "company": "SideShift",
+    "relevant_open": 1,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:sierra": {
+    "company": "Sierra",
+    "relevant_open": 30,
+    "open": 194,
+    "added": "2026-12-25"
+  },
+  "ashby:sodalis": {
+    "company": "sodalis",
+    "relevant_open": 3,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "ashby:solstice": {
+    "company": "Solstice",
+    "relevant_open": 5,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "ashby:sonder": {
+    "company": "Sonder",
+    "relevant_open": 4,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:speak": {
+    "company": "Speak",
+    "relevant_open": 5,
+    "open": 29,
+    "added": "2026-12-25"
+  },
+  "ashby:spear-ai": {
+    "company": "Spear AI",
+    "relevant_open": 8,
+    "open": 15,
+    "added": "2026-12-25"
+  },
+  "ashby:spruceid": {
+    "company": "SpruceID (YC W21)",
+    "relevant_open": 5,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "ashby:squadhealth": {
+    "company": "Squad Health",
+    "relevant_open": 2,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "ashby:starbridge": {
+    "company": "Starbridge",
+    "relevant_open": 3,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:steadily": {
+    "company": "Steadily",
+    "relevant_open": 5,
+    "open": 31,
+    "added": "2026-12-25"
+  },
+  "ashby:substack": {
+    "company": "Substack",
+    "relevant_open": 4,
+    "open": 22,
+    "added": "2026-12-25"
+  },
+  "ashby:sunday": {
+    "company": "Sunday Robotics",
+    "relevant_open": 4,
+    "open": 29,
+    "added": "2026-12-25"
+  },
+  "ashby:t1energy": {
+    "company": "T1 Energy",
+    "relevant_open": 1,
+    "open": 59,
+    "added": "2026-12-25"
+  },
+  "ashby:tailor": {
+    "company": "Tailor",
+    "relevant_open": 2,
+    "open": 54,
+    "added": "2026-12-25"
+  },
+  "ashby:taxo": {
+    "company": "Taxo",
+    "relevant_open": 3,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "ashby:teampascal": {
+    "company": "Pascal",
+    "relevant_open": 1,
+    "open": 1,
+    "added": "2026-12-25"
+  },
+  "ashby:teero": {
+    "company": "Teero",
+    "relevant_open": 1,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:temporal": {
+    "company": "Temporal Technologies",
+    "relevant_open": 24,
+    "open": 92,
+    "added": "2026-12-25"
+  },
+  "ashby:tennr": {
+    "company": "Tennr",
+    "relevant_open": 3,
+    "open": 22,
+    "added": "2026-12-25"
+  },
+  "ashby:thread-ai": {
+    "company": "Thread AI",
+    "relevant_open": 9,
+    "open": 18,
+    "added": "2026-12-25"
+  },
+  "ashby:tin-can": {
+    "company": "Tin Can",
+    "relevant_open": 3,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "ashby:titan-msp": {
+    "company": "Titan",
+    "relevant_open": 3,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "ashby:tracelabs": {
+    "company": "Trace Labs",
+    "relevant_open": 1,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:trajectory": {
+    "company": "Trajectory",
+    "relevant_open": 5,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "ashby:trener-robotics": {
+    "company": "Trener",
+    "relevant_open": 3,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "ashby:trm-labs": {
+    "company": "TRM Labs",
+    "relevant_open": 30,
+    "open": 114,
+    "added": "2026-12-25"
+  },
+  "ashby:trulioo": {
+    "company": "Trulioo",
+    "relevant_open": 2,
+    "open": 27,
+    "added": "2026-12-25"
+  },
+  "ashby:turboai": {
+    "company": "Turbo AI",
+    "relevant_open": 1,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:twenty": {
+    "company": "Twenty",
+    "relevant_open": 18,
+    "open": 49,
+    "added": "2026-12-25"
+  },
+  "ashby:twinprime": {
+    "company": "Twin Prime",
+    "relevant_open": 3,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "ashby:ultralytics": {
+    "company": "Ultralytics",
+    "relevant_open": 1,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "ashby:vClusterLabs": {
+    "company": "vCluster Labs",
+    "relevant_open": 6,
+    "open": 34,
+    "added": "2026-12-25"
+  },
+  "ashby:vals-ai": {
+    "company": "Vals AI",
+    "relevant_open": 3,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "ashby:vanta": {
+    "company": "Vanta",
+    "relevant_open": 11,
+    "open": 69,
+    "added": "2026-12-25"
+  },
+  "ashby:vibe": {
+    "company": "Vibe",
+    "relevant_open": 2,
+    "open": 23,
+    "added": "2026-12-25"
+  },
+  "ashby:vinci": {
+    "company": "Vinci",
+    "relevant_open": 10,
+    "open": 40,
+    "added": "2026-12-25"
+  },
+  "ashby:vitvio": {
+    "company": "VitVio",
+    "relevant_open": 2,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "ashby:voleon": {
+    "company": "The Voleon Group",
+    "relevant_open": 16,
+    "open": 61,
+    "added": "2026-12-25"
+  },
+  "ashby:webAI": {
+    "company": "WebAI",
+    "relevant_open": 13,
+    "open": 17,
+    "added": "2026-12-25"
+  },
+  "ashby:whop": {
+    "company": "Whop",
+    "relevant_open": 1,
+    "open": 30,
+    "added": "2026-12-25"
+  },
+  "ashby:within.ai": {
+    "company": "Within",
+    "relevant_open": 4,
+    "open": 20,
+    "added": "2026-12-25"
+  },
+  "ashby:workos": {
+    "company": "WorkOS",
+    "relevant_open": 11,
+    "open": 27,
+    "added": "2026-12-25"
+  },
+  "ashby:workwhilejobs": {
+    "company": "WorkWhile",
+    "relevant_open": 2,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "ashby:wrapbook": {
+    "company": "Wrapbook",
+    "relevant_open": 2,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "ashby:yaxle": {
+    "company": "Yaxle",
+    "relevant_open": 2,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "ashby:zed": {
+    "company": "Zed",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "ashby:zenos": {
+    "company": "Zenos",
+    "relevant_open": 2,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "ashby:zus-health": {
+    "company": "Zus Health",
+    "relevant_open": 2,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "ashby:zyphra": {
+    "company": "Zyphra",
+    "relevant_open": 11,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "greenhouse:1800contacts": {
+    "company": "1-800 Contacts",
+    "relevant_open": 3,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "greenhouse:2k": {
+    "company": "2K",
+    "relevant_open": 4,
+    "open": 83,
+    "added": "2026-12-25"
+  },
+  "greenhouse:66degrees": {
+    "company": "66degrees",
+    "relevant_open": 1,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "greenhouse:8thlightrebuild": {
+    "company": "8th Light",
+    "relevant_open": 2,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "greenhouse:SingleStore": {
+    "company": "SingleStore",
+    "relevant_open": 8,
+    "open": 42,
+    "added": "2026-12-25"
+  },
+  "greenhouse:acuitymd": {
+    "company": "AcuityMD",
+    "relevant_open": 2,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "greenhouse:adapter": {
+    "company": "Adapter",
+    "relevant_open": 2,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "greenhouse:addepar1": {
+    "company": "Addepar",
+    "relevant_open": 14,
+    "open": 120,
+    "added": "2026-12-25"
+  },
+  "greenhouse:adyen": {
+    "company": "Adyen",
+    "relevant_open": 13,
+    "open": 244,
+    "added": "2026-12-25"
+  },
+  "greenhouse:aegisventures": {
+    "company": "Aegis Ventures",
+    "relevant_open": 2,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "greenhouse:alarmcom": {
+    "company": "Alarm.com",
+    "relevant_open": 8,
+    "open": 90,
+    "added": "2026-12-25"
+  },
+  "greenhouse:altentechnologyusa": {
+    "company": "Alten Technology",
+    "relevant_open": 6,
+    "open": 233,
+    "added": "2026-12-25"
+  },
+  "greenhouse:arcesiumllc": {
+    "company": "Arcesium",
+    "relevant_open": 2,
+    "open": 44,
+    "added": "2026-12-25"
+  },
+  "greenhouse:arco": {
+    "company": "Arco Educação",
+    "relevant_open": 4,
+    "open": 394,
+    "added": "2026-12-25"
+  },
+  "greenhouse:aspenviewtech": {
+    "company": "Aspenview Technology Partners",
+    "relevant_open": 4,
+    "open": 61,
+    "added": "2026-12-25"
+  },
+  "greenhouse:assetwatch": {
+    "company": "AssetWatch®",
+    "relevant_open": 1,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "greenhouse:attainpartners": {
+    "company": "Attain Partners",
+    "relevant_open": 2,
+    "open": 24,
+    "added": "2026-12-25"
+  },
+  "greenhouse:axon": {
+    "company": "Axon",
+    "relevant_open": 21,
+    "open": 479,
+    "added": "2026-12-25"
+  },
+  "greenhouse:babelstreet": {
+    "company": "Babel Street",
+    "relevant_open": 1,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "greenhouse:bamboohr17": {
+    "company": "BambooHR",
+    "relevant_open": 3,
+    "open": 25,
+    "added": "2026-12-25"
+  },
+  "greenhouse:bandwidth": {
+    "company": "Bandwidth",
+    "relevant_open": 5,
+    "open": 21,
+    "added": "2026-12-25"
+  },
+  "greenhouse:baselayer": {
+    "company": "Baselayer",
+    "relevant_open": 2,
+    "open": 17,
+    "added": "2026-12-25"
+  },
+  "greenhouse:betatechnologiesinc": {
+    "company": "BETA Technologies",
+    "relevant_open": 7,
+    "open": 125,
+    "added": "2026-12-25"
+  },
+  "greenhouse:betterhelpcom": {
+    "company": "BetterHelp",
+    "relevant_open": 4,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "greenhouse:binance": {
+    "company": "Binance",
+    "relevant_open": 1,
+    "open": 227,
+    "added": "2026-12-25"
+  },
+  "greenhouse:bioslife": {
+    "company": "BIOS Life",
+    "relevant_open": 2,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "greenhouse:bitgo": {
+    "company": "BitGo",
+    "relevant_open": 2,
+    "open": 59,
+    "added": "2026-12-25"
+  },
+  "greenhouse:blend": {
+    "company": "Blend",
+    "relevant_open": 2,
+    "open": 11,
+    "added": "2026-12-25"
+  },
+  "greenhouse:boxinc": {
+    "company": "Box",
+    "relevant_open": 9,
+    "open": 129,
+    "added": "2026-12-25"
+  },
+  "greenhouse:bracebridgecapital": {
+    "company": "Bracebridge Capital",
+    "relevant_open": 1,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "greenhouse:braze": {
+    "company": "Braze",
+    "relevant_open": 37,
+    "open": 328,
+    "added": "2026-12-25"
+  },
+  "greenhouse:brightai": {
+    "company": "Bright AI",
+    "relevant_open": 2,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "greenhouse:browserbaseinc": {
+    "company": "Browserbase",
+    "relevant_open": 2,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "greenhouse:buzzsolutions": {
+    "company": "Buzz Solutions",
+    "relevant_open": 4,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "greenhouse:bwaltpostings": {
+    "company": "Bridgewater Associates LP",
+    "relevant_open": 1,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "greenhouse:calendly": {
+    "company": "Calendly",
+    "relevant_open": 2,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "greenhouse:canopytax": {
+    "company": "Canopy",
+    "relevant_open": 1,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "greenhouse:caredxinc": {
+    "company": "CareDx, Inc.",
+    "relevant_open": 3,
+    "open": 60,
+    "added": "2026-12-25"
+  },
+  "greenhouse:careersday": {
+    "company": "Cloudflare Events",
+    "relevant_open": 1,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "greenhouse:cariadinc": {
+    "company": "Cariad, Inc.",
+    "relevant_open": 3,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "greenhouse:cartesiansystems": {
+    "company": "Cartesian",
+    "relevant_open": 4,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "greenhouse:centralreach": {
+    "company": "CentralReach",
+    "relevant_open": 3,
+    "open": 19,
+    "added": "2026-12-25"
+  },
+  "greenhouse:certumlegalsolutions": {
+    "company": "Certum Legal Solutions",
+    "relevant_open": 1,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "greenhouse:chainguard": {
+    "company": "ChainGuard",
+    "relevant_open": 7,
+    "open": 111,
+    "added": "2026-12-25"
+  },
+  "greenhouse:checkr": {
+    "company": "Checkr",
+    "relevant_open": 5,
+    "open": 38,
+    "added": "2026-12-25"
+  },
+  "greenhouse:clear": {
+    "company": "CLEAR",
+    "relevant_open": 12,
+    "open": 60,
+    "added": "2026-12-25"
+  },
+  "greenhouse:cloverhealth": {
+    "company": "Clover Health",
+    "relevant_open": 3,
+    "open": 54,
+    "added": "2026-12-25"
+  },
+  "greenhouse:constantcontact": {
+    "company": "Constant Contact",
+    "relevant_open": 1,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "greenhouse:conviva": {
+    "company": "Conviva",
+    "relevant_open": 1,
+    "open": 17,
+    "added": "2026-12-25"
+  },
+  "greenhouse:counterparthealth": {
+    "company": "Counterpart Health",
+    "relevant_open": 2,
+    "open": 11,
+    "added": "2026-12-25"
+  },
+  "greenhouse:courierhealth": {
+    "company": "Courier Health",
+    "relevant_open": 4,
+    "open": 18,
+    "added": "2026-12-25"
+  },
+  "greenhouse:cpisecurity": {
+    "company": "CPI Security",
+    "relevant_open": 1,
+    "open": 48,
+    "added": "2026-12-25"
+  },
+  "greenhouse:cssmerge": {
+    "company": "ATOMS Careers page",
+    "relevant_open": 41,
+    "open": 361,
+    "added": "2026-12-25"
+  },
+  "greenhouse:datacor": {
+    "company": "Datacor",
+    "relevant_open": 1,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "greenhouse:diracinc": {
+    "company": "Dirac, Inc.",
+    "relevant_open": 2,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "greenhouse:dvtrading": {
+    "company": "DV Trading",
+    "relevant_open": 6,
+    "open": 70,
+    "added": "2026-12-25"
+  },
+  "greenhouse:earnin": {
+    "company": "EarnIn",
+    "relevant_open": 8,
+    "open": 26,
+    "added": "2026-12-25"
+  },
+  "greenhouse:echo": {
+    "company": "Echo Neurotechnologies",
+    "relevant_open": 5,
+    "open": 26,
+    "added": "2026-12-25"
+  },
+  "greenhouse:echodynecorp": {
+    "company": "Echodyne",
+    "relevant_open": 9,
+    "open": 68,
+    "added": "2026-12-25"
+  },
+  "greenhouse:edmentum": {
+    "company": "edmentum",
+    "relevant_open": 1,
+    "open": 37,
+    "added": "2026-12-25"
+  },
+  "greenhouse:enigmaio": {
+    "company": "Enigma",
+    "relevant_open": 4,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "greenhouse:ensafeinc": {
+    "company": "EnSafe Inc.",
+    "relevant_open": 1,
+    "open": 41,
+    "added": "2026-12-25"
+  },
+  "greenhouse:enveritas": {
+    "company": "Enveritas",
+    "relevant_open": 1,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "greenhouse:eulerity": {
+    "company": "Eulerity",
+    "relevant_open": 4,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "greenhouse:fanaticsfbg": {
+    "company": "Fanatics Betting & Gaming",
+    "relevant_open": 19,
+    "open": 102,
+    "added": "2026-12-25"
+  },
+  "greenhouse:fanaticsinc": {
+    "company": "Fanatics Inc.",
+    "relevant_open": 6,
+    "open": 31,
+    "added": "2026-12-25"
+  },
+  "greenhouse:fashionnova": {
+    "company": "Fashion Nova",
+    "relevant_open": 7,
+    "open": 95,
+    "added": "2026-12-25"
+  },
+  "greenhouse:fervoenergy": {
+    "company": "Fervo Energy",
+    "relevant_open": 1,
+    "open": 62,
+    "added": "2026-12-25"
+  },
+  "greenhouse:flagshippioneeringinc": {
+    "company": "Flagship Pioneering",
+    "relevant_open": 15,
+    "open": 103,
+    "added": "2026-12-25"
+  },
+  "greenhouse:flexe": {
+    "company": "Flexe",
+    "relevant_open": 2,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "greenhouse:flexport": {
+    "company": "Flexport",
+    "relevant_open": 3,
+    "open": 210,
+    "added": "2026-12-25"
+  },
+  "greenhouse:freeformfuturecorp": {
+    "company": "Freeform",
+    "relevant_open": 10,
+    "open": 80,
+    "added": "2026-12-25"
+  },
+  "greenhouse:garnerhealth": {
+    "company": "Garner Health",
+    "relevant_open": 3,
+    "open": 60,
+    "added": "2026-12-25"
+  },
+  "greenhouse:gatikaiinc": {
+    "company": "Gatik AI",
+    "relevant_open": 11,
+    "open": 67,
+    "added": "2026-12-25"
+  },
+  "greenhouse:gelbergroup": {
+    "company": "Gelber Group",
+    "relevant_open": 2,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "greenhouse:genevatrading": {
+    "company": "Geneva Trading",
+    "relevant_open": 1,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "greenhouse:globalhealthcareexchangeinc": {
+    "company": "GHX",
+    "relevant_open": 2,
+    "open": 32,
+    "added": "2026-12-25"
+  },
+  "greenhouse:gotion": {
+    "company": "Gotion, Inc.",
+    "relevant_open": 3,
+    "open": 135,
+    "added": "2026-12-25"
+  },
+  "greenhouse:grafanalabs": {
+    "company": "Grafana Labs",
+    "relevant_open": 9,
+    "open": 136,
+    "added": "2026-12-25"
+  },
+  "greenhouse:grahamcapitalmanagement": {
+    "company": "Graham Capital Management, L.P.",
+    "relevant_open": 4,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "greenhouse:gyde": {
+    "company": "Gyde",
+    "relevant_open": 2,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "greenhouse:hearst": {
+    "company": "Hearst",
+    "relevant_open": 9,
+    "open": 400,
+    "added": "2026-12-25"
+  },
+  "greenhouse:heygen": {
+    "company": "HeyGen",
+    "relevant_open": 6,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "greenhouse:homechef": {
+    "company": "Home Chef",
+    "relevant_open": 1,
+    "open": 29,
+    "added": "2026-12-25"
+  },
+  "greenhouse:homechefinternalemployees": {
+    "company": "Home Chef (Internal Employees)",
+    "relevant_open": 1,
+    "open": 67,
+    "added": "2026-12-25"
+  },
+  "greenhouse:hops": {
+    "company": "Hops",
+    "relevant_open": 3,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "greenhouse:hudl": {
+    "company": "Hudl",
+    "relevant_open": 1,
+    "open": 47,
+    "added": "2026-12-25"
+  },
+  "greenhouse:humaninterestswe1": {
+    "company": "Human Interest SWE 1",
+    "relevant_open": 1,
+    "open": 1,
+    "added": "2026-12-25"
+  },
+  "greenhouse:i360technologiesinc": {
+    "company": "i360technologies, Inc.",
+    "relevant_open": 8,
+    "open": 43,
+    "added": "2026-12-25"
+  },
+  "greenhouse:icapitalnetwork": {
+    "company": "iCapital Network",
+    "relevant_open": 6,
+    "open": 233,
+    "added": "2026-12-25"
+  },
+  "greenhouse:iconcareers": {
+    "company": "ICON",
+    "relevant_open": 4,
+    "open": 66,
+    "added": "2026-12-25"
+  },
+  "greenhouse:idme": {
+    "company": "ID.me",
+    "relevant_open": 17,
+    "open": 47,
+    "added": "2026-12-25"
+  },
+  "greenhouse:imaginepediatrics": {
+    "company": "Imagine Pediatrics",
+    "relevant_open": 1,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "greenhouse:impact": {
+    "company": "Impact.com",
+    "relevant_open": 4,
+    "open": 74,
+    "added": "2026-12-25"
+  },
+  "greenhouse:indiciumai": {
+    "company": "Indicium AI",
+    "relevant_open": 3,
+    "open": 31,
+    "added": "2026-12-25"
+  },
+  "greenhouse:inmobi": {
+    "company": "InMobi",
+    "relevant_open": 2,
+    "open": 78,
+    "added": "2026-12-25"
+  },
+  "greenhouse:inspiremedicalsystemsinc": {
+    "company": "Inspire Medical Systems",
+    "relevant_open": 1,
+    "open": 74,
+    "added": "2026-12-25"
+  },
+  "greenhouse:intersystems": {
+    "company": "InterSystems",
+    "relevant_open": 3,
+    "open": 84,
+    "added": "2026-12-25"
+  },
+  "greenhouse:interwellhealth": {
+    "company": "Interwell Health",
+    "relevant_open": 1,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "greenhouse:itd": {
+    "company": "itD Tech",
+    "relevant_open": 1,
+    "open": 34,
+    "added": "2026-12-25"
+  },
+  "greenhouse:justfoodcompany": {
+    "company": "Just Food Company",
+    "relevant_open": 1,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "greenhouse:justworks": {
+    "company": "justworks",
+    "relevant_open": 11,
+    "open": 107,
+    "added": "2026-12-25"
+  },
+  "greenhouse:juullabs": {
+    "company": "Juul Labs",
+    "relevant_open": 1,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "greenhouse:k2spacecorporation": {
+    "company": "K2 Space ",
+    "relevant_open": 21,
+    "open": 248,
+    "added": "2026-12-25"
+  },
+  "greenhouse:kalshi": {
+    "company": "Kalshi",
+    "relevant_open": 7,
+    "open": 28,
+    "added": "2026-12-25"
+  },
+  "greenhouse:kargo": {
+    "company": "kargo",
+    "relevant_open": 2,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "greenhouse:keepersecurity": {
+    "company": "Keeper Security",
+    "relevant_open": 16,
+    "open": 97,
+    "added": "2026-12-25"
+  },
+  "greenhouse:ketch": {
+    "company": "Ketch",
+    "relevant_open": 3,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "greenhouse:khanacademy": {
+    "company": "Khan Academy",
+    "relevant_open": 1,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "greenhouse:lilasciences": {
+    "company": "LILA Sciences",
+    "relevant_open": 37,
+    "open": 115,
+    "added": "2026-12-25"
+  },
+  "greenhouse:lively43": {
+    "company": "Lively",
+    "relevant_open": 2,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "greenhouse:lodestarspace": {
+    "company": "Lodestar",
+    "relevant_open": 3,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "greenhouse:logicalintelligence": {
+    "company": "Logical Intelligence",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "greenhouse:lynxanalytics": {
+    "company": "Lynx Analytics",
+    "relevant_open": 1,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "greenhouse:m9solutions": {
+    "company": "M9 Solutions",
+    "relevant_open": 8,
+    "open": 52,
+    "added": "2026-12-25"
+  },
+  "greenhouse:machindustries": {
+    "company": "Mach Industries",
+    "relevant_open": 15,
+    "open": 194,
+    "added": "2026-12-25"
+  },
+  "greenhouse:marketechinternationalcorporationusa": {
+    "company": "Marketech International Corporation USA",
+    "relevant_open": 2,
+    "open": 78,
+    "added": "2026-12-25"
+  },
+  "greenhouse:mashurallc": {
+    "company": "Mashura LLC",
+    "relevant_open": 1,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "greenhouse:maymobility": {
+    "company": "May Mobility",
+    "relevant_open": 1,
+    "open": 36,
+    "added": "2026-12-25"
+  },
+  "greenhouse:mesh": {
+    "company": "Mesh",
+    "relevant_open": 3,
+    "open": 22,
+    "added": "2026-12-25"
+  },
+  "greenhouse:microsoftcorporation": {
+    "company": "Microsoft AI",
+    "relevant_open": 22,
+    "open": 80,
+    "added": "2026-12-25"
+  },
+  "greenhouse:mill": {
+    "company": "Mill",
+    "relevant_open": 1,
+    "open": 22,
+    "added": "2026-12-25"
+  },
+  "greenhouse:mixpanel": {
+    "company": "Mixpanel",
+    "relevant_open": 4,
+    "open": 39,
+    "added": "2026-12-25"
+  },
+  "greenhouse:muonspace": {
+    "company": "Muon Space",
+    "relevant_open": 23,
+    "open": 137,
+    "added": "2026-12-25"
+  },
+  "greenhouse:myfitnesspal": {
+    "company": "MyFitnessPal",
+    "relevant_open": 1,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "greenhouse:nametag": {
+    "company": "Nametag",
+    "relevant_open": 2,
+    "open": 15,
+    "added": "2026-12-25"
+  },
+  "greenhouse:nationalpublicradioinc": {
+    "company": "NPR",
+    "relevant_open": 1,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "greenhouse:netdocuments": {
+    "company": "NetDocuments",
+    "relevant_open": 5,
+    "open": 20,
+    "added": "2026-12-25"
+  },
+  "greenhouse:neuralink": {
+    "company": "neuralink",
+    "relevant_open": 8,
+    "open": 74,
+    "added": "2026-12-25"
+  },
+  "greenhouse:nisc": {
+    "company": "National Information Solutions Cooperative (NISC)",
+    "relevant_open": 1,
+    "open": 31,
+    "added": "2026-12-25"
+  },
+  "greenhouse:northbeam": {
+    "company": "Northbeam",
+    "relevant_open": 9,
+    "open": 26,
+    "added": "2026-12-25"
+  },
+  "greenhouse:nscaleoperationsukltd": {
+    "company": "Nscale",
+    "relevant_open": 17,
+    "open": 232,
+    "added": "2026-12-25"
+  },
+  "greenhouse:oddball": {
+    "company": "Oddball",
+    "relevant_open": 4,
+    "open": 11,
+    "added": "2026-12-25"
+  },
+  "greenhouse:omadahealth": {
+    "company": "Omada Health",
+    "relevant_open": 5,
+    "open": 25,
+    "added": "2026-12-25"
+  },
+  "greenhouse:oneimaging": {
+    "company": "OneImaging",
+    "relevant_open": 2,
+    "open": 15,
+    "added": "2026-12-25"
+  },
+  "greenhouse:onetrust": {
+    "company": "OneTrust",
+    "relevant_open": 13,
+    "open": 87,
+    "added": "2026-12-25"
+  },
+  "greenhouse:openeye": {
+    "company": "OpenEye",
+    "relevant_open": 3,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "greenhouse:orenda": {
+    "company": "Orenda",
+    "relevant_open": 1,
+    "open": 17,
+    "added": "2026-12-25"
+  },
+  "greenhouse:otrcapital1": {
+    "company": "OTR Solutions",
+    "relevant_open": 1,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "greenhouse:panthalassa": {
+    "company": "Panthalassa ",
+    "relevant_open": 2,
+    "open": 53,
+    "added": "2026-12-25"
+  },
+  "greenhouse:paretocaptiveservicesllc": {
+    "company": "ParetoHealth",
+    "relevant_open": 2,
+    "open": 37,
+    "added": "2026-12-25"
+  },
+  "greenhouse:parsecautomationcorp": {
+    "company": "Parsec Automation Corp.",
+    "relevant_open": 2,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "greenhouse:pathward": {
+    "company": "Pathward",
+    "relevant_open": 2,
+    "open": 40,
+    "added": "2026-12-25"
+  },
+  "greenhouse:perpay": {
+    "company": "Perpay",
+    "relevant_open": 5,
+    "open": 15,
+    "added": "2026-12-25"
+  },
+  "greenhouse:planetlabs": {
+    "company": "Planet",
+    "relevant_open": 4,
+    "open": 111,
+    "added": "2026-12-25"
+  },
+  "greenhouse:platformscience": {
+    "company": "Platform Science",
+    "relevant_open": 1,
+    "open": 28,
+    "added": "2026-12-25"
+  },
+  "greenhouse:point72": {
+    "company": "Cubist Systematic Strategies",
+    "relevant_open": 14,
+    "open": 202,
+    "added": "2026-12-25"
+  },
+  "greenhouse:portalspacesystems": {
+    "company": "Portal Space Systems",
+    "relevant_open": 1,
+    "open": 27,
+    "added": "2026-12-25"
+  },
+  "greenhouse:promptioinc": {
+    "company": "Prompt.io Inc.",
+    "relevant_open": 2,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "greenhouse:queracomputinginc": {
+    "company": "QuEra Computing",
+    "relevant_open": 10,
+    "open": 78,
+    "added": "2026-12-25"
+  },
+  "greenhouse:quilt": {
+    "company": "Quilt",
+    "relevant_open": 1,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "greenhouse:radixexperienced": {
+    "company": "Radix Trading Experienced Job Board",
+    "relevant_open": 1,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "greenhouse:rangeviewinc": {
+    "company": "Rangeview Inc.",
+    "relevant_open": 1,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "greenhouse:rebuildmanufacturing": {
+    "company": "Re:Build Manufacturing",
+    "relevant_open": 5,
+    "open": 139,
+    "added": "2026-12-25"
+  },
+  "greenhouse:recidiviz": {
+    "company": "Recidiviz",
+    "relevant_open": 1,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "greenhouse:referralsuseonly": {
+    "company": "Referral Board",
+    "relevant_open": 9,
+    "open": 95,
+    "added": "2026-12-25"
+  },
+  "greenhouse:relativity": {
+    "company": "Relativity Space",
+    "relevant_open": 20,
+    "open": 403,
+    "added": "2026-12-25"
+  },
+  "greenhouse:risalabs": {
+    "company": "Risa Labs",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "greenhouse:roboforce": {
+    "company": "RoboForce",
+    "relevant_open": 8,
+    "open": 19,
+    "added": "2026-12-25"
+  },
+  "greenhouse:sapienceaicorporation": {
+    "company": "Sapience AI Corporation",
+    "relevant_open": 7,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "greenhouse:scaleops": {
+    "company": "ScaleOps",
+    "relevant_open": 2,
+    "open": 55,
+    "added": "2026-12-25"
+  },
+  "greenhouse:schonfeld": {
+    "company": "Schonfeld",
+    "relevant_open": 9,
+    "open": 72,
+    "added": "2026-12-25"
+  },
+  "greenhouse:sesco": {
+    "company": "SESCO",
+    "relevant_open": 1,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "greenhouse:sigmacomputing": {
+    "company": "Sigma Computing",
+    "relevant_open": 22,
+    "open": 83,
+    "added": "2026-12-25"
+  },
+  "greenhouse:simplisafe": {
+    "company": "SimpliSafe",
+    "relevant_open": 10,
+    "open": 35,
+    "added": "2026-12-25"
+  },
+  "greenhouse:sirenopt": {
+    "company": "SirenOpt",
+    "relevant_open": 2,
+    "open": 13,
+    "added": "2026-12-25"
+  },
+  "greenhouse:skildai-careers": {
+    "company": "skildai",
+    "relevant_open": 12,
+    "open": 58,
+    "added": "2026-12-25"
+  },
+  "greenhouse:skyryse": {
+    "company": "Skyryse",
+    "relevant_open": 1,
+    "open": 19,
+    "added": "2026-12-25"
+  },
+  "greenhouse:snorkelai": {
+    "company": "Snorkel AI",
+    "relevant_open": 11,
+    "open": 43,
+    "added": "2026-12-25"
+  },
+  "greenhouse:sofitechsolutions": {
+    "company": "SoFi Tech Solutions",
+    "relevant_open": 3,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "greenhouse:sparksoftcorporation": {
+    "company": "Sparksoft",
+    "relevant_open": 2,
+    "open": 18,
+    "added": "2026-12-25"
+  },
+  "greenhouse:specterops": {
+    "company": "SpecterOps",
+    "relevant_open": 1,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "greenhouse:star-catcher": {
+    "company": "Star Catcher",
+    "relevant_open": 2,
+    "open": 43,
+    "added": "2026-12-25"
+  },
+  "greenhouse:starburst": {
+    "company": "Starburst",
+    "relevant_open": 6,
+    "open": 36,
+    "added": "2026-12-25"
+  },
+  "greenhouse:stratacareers": {
+    "company": "Strata Decision Technology",
+    "relevant_open": 1,
+    "open": 15,
+    "added": "2026-12-25"
+  },
+  "greenhouse:striveworks": {
+    "company": "Striveworks",
+    "relevant_open": 14,
+    "open": 33,
+    "added": "2026-12-25"
+  },
+  "greenhouse:superapp": {
+    "company": "SuperApp",
+    "relevant_open": 2,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "greenhouse:sustainment": {
+    "company": "Sustainment",
+    "relevant_open": 2,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "greenhouse:sweetjames": {
+    "company": "Sweet James",
+    "relevant_open": 2,
+    "open": 24,
+    "added": "2026-12-25"
+  },
+  "greenhouse:system": {
+    "company": "System",
+    "relevant_open": 1,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "greenhouse:tailscale": {
+    "company": "tailscale",
+    "relevant_open": 5,
+    "open": 87,
+    "added": "2026-12-25"
+  },
+  "greenhouse:tapestryenergy": {
+    "company": "Tapestry ",
+    "relevant_open": 6,
+    "open": 18,
+    "added": "2026-12-25"
+  },
+  "greenhouse:taskrabbit": {
+    "company": "Taskrabbit",
+    "relevant_open": 4,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "greenhouse:tatari": {
+    "company": "Tatari",
+    "relevant_open": 6,
+    "open": 36,
+    "added": "2026-12-25"
+  },
+  "greenhouse:tegnainc": {
+    "company": "TEGNA Inc.",
+    "relevant_open": 6,
+    "open": 298,
+    "added": "2026-12-25"
+  },
+  "greenhouse:teletrackingtechnologiesinc": {
+    "company": "TeleTracking Technologies, Inc.",
+    "relevant_open": 6,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "greenhouse:tenstorrent": {
+    "company": "Tenstorrent",
+    "relevant_open": 15,
+    "open": 140,
+    "added": "2026-12-25"
+  },
+  "greenhouse:terrapowerllc": {
+    "company": "TerraPower LLC.",
+    "relevant_open": 1,
+    "open": 99,
+    "added": "2026-12-25"
+  },
+  "greenhouse:thealleninstitute": {
+    "company": "Allen Institute for AI",
+    "relevant_open": 5,
+    "open": 20,
+    "added": "2026-12-25"
+  },
+  "greenhouse:thenewyorktimes": {
+    "company": "The New York Times",
+    "relevant_open": 9,
+    "open": 144,
+    "added": "2026-12-25"
+  },
+  "greenhouse:toggleai": {
+    "company": "Reflexivity",
+    "relevant_open": 2,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "greenhouse:tomorrow": {
+    "company": "Tomorrow.io",
+    "relevant_open": 1,
+    "open": 19,
+    "added": "2026-12-25"
+  },
+  "greenhouse:torcrobotics": {
+    "company": "torcrobotics",
+    "relevant_open": 18,
+    "open": 53,
+    "added": "2026-12-25"
+  },
+  "greenhouse:toshibaglobalcommercesolutions": {
+    "company": "Toshiba Global Commerce Solutions",
+    "relevant_open": 12,
+    "open": 94,
+    "added": "2026-12-25"
+  },
+  "greenhouse:translucent": {
+    "company": "Translucent",
+    "relevant_open": 2,
+    "open": 7,
+    "added": "2026-12-25"
+  },
+  "greenhouse:tribalscale": {
+    "company": "TribalScale",
+    "relevant_open": 6,
+    "open": 19,
+    "added": "2026-12-25"
+  },
+  "greenhouse:tubitv": {
+    "company": "Tubi",
+    "relevant_open": 7,
+    "open": 25,
+    "added": "2026-12-25"
+  },
+  "greenhouse:turing": {
+    "company": "Turing",
+    "relevant_open": 11,
+    "open": 35,
+    "added": "2026-12-25"
+  },
+  "greenhouse:twilio": {
+    "company": "Twilio",
+    "relevant_open": 8,
+    "open": 107,
+    "added": "2026-12-25"
+  },
+  "greenhouse:twinhealth": {
+    "company": "Twin Health",
+    "relevant_open": 5,
+    "open": 40,
+    "added": "2026-12-25"
+  },
+  "greenhouse:twosixtechnologies": {
+    "company": "Two Six Technologies",
+    "relevant_open": 14,
+    "open": 91,
+    "added": "2026-12-25"
+  },
+  "greenhouse:ultimagenomics": {
+    "company": "Ultima Genomics",
+    "relevant_open": 1,
+    "open": 21,
+    "added": "2026-12-25"
+  },
+  "greenhouse:unframe": {
+    "company": "Unframe",
+    "relevant_open": 4,
+    "open": 28,
+    "added": "2026-12-25"
+  },
+  "greenhouse:usenourish": {
+    "company": "Nourish",
+    "relevant_open": 6,
+    "open": 90,
+    "added": "2026-12-25"
+  },
+  "greenhouse:vailexa": {
+    "company": "Vailexa",
+    "relevant_open": 10,
+    "open": 59,
+    "added": "2026-12-25"
+  },
+  "greenhouse:valaratomics": {
+    "company": "Valar Atomics",
+    "relevant_open": 3,
+    "open": 125,
+    "added": "2026-12-25"
+  },
+  "greenhouse:vannevarlabs": {
+    "company": "Vannevar Labs",
+    "relevant_open": 7,
+    "open": 35,
+    "added": "2026-12-25"
+  },
+  "greenhouse:vardaspace": {
+    "company": "Varda Space",
+    "relevant_open": 2,
+    "open": 141,
+    "added": "2026-12-25"
+  },
+  "greenhouse:vast": {
+    "company": "Vast",
+    "relevant_open": 10,
+    "open": 203,
+    "added": "2026-12-25"
+  },
+  "greenhouse:veeamsoftware": {
+    "company": "Veeam",
+    "relevant_open": 15,
+    "open": 209,
+    "added": "2026-12-25"
+  },
+  "greenhouse:veras": {
+    "company": "Veras",
+    "relevant_open": 1,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "greenhouse:virtu": {
+    "company": "Virtu Financial",
+    "relevant_open": 4,
+    "open": 44,
+    "added": "2026-12-25"
+  },
+  "greenhouse:vivosenseinc": {
+    "company": "VivoSense, Inc.",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "greenhouse:wimanagementllc": {
+    "company": "WeInfuse",
+    "relevant_open": 1,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "greenhouse:withcoverage": {
+    "company": "WithCoverage",
+    "relevant_open": 2,
+    "open": 22,
+    "added": "2026-12-25"
+  },
+  "greenhouse:wonderschool": {
+    "company": "Wonderschool",
+    "relevant_open": 4,
+    "open": 42,
+    "added": "2026-12-25"
+  },
+  "greenhouse:workstream": {
+    "company": "Workstream",
+    "relevant_open": 2,
+    "open": 20,
+    "added": "2026-12-25"
+  },
+  "greenhouse:yext": {
+    "company": "Yext",
+    "relevant_open": 5,
+    "open": 29,
+    "added": "2026-12-25"
+  },
+  "greenhouse:zscaler": {
+    "company": "Zscaler",
+    "relevant_open": 32,
+    "open": 377,
+    "added": "2026-12-25"
+  },
+  "lever:AIFund": {
+    "company": "AIFund",
+    "relevant_open": 14,
+    "open": 39,
+    "added": "2026-12-25"
+  },
+  "lever:CesiumAstro": {
+    "company": "CesiumAstro",
+    "relevant_open": 12,
+    "open": 379,
+    "added": "2026-12-25"
+  },
+  "lever:Hivemapper": {
+    "company": "Hivemapper",
+    "relevant_open": 5,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "lever:The-Battery-Network": {
+    "company": "The Battery Network",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "lever:acceldata": {
+    "company": "AccelData",
+    "relevant_open": 1,
+    "open": 41,
+    "added": "2026-12-25"
+  },
+  "lever:additionwealth": {
+    "company": "Addition Wealth",
+    "relevant_open": 1,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "lever:aledade": {
+    "company": "Aledade",
+    "relevant_open": 4,
+    "open": 42,
+    "added": "2026-12-25"
+  },
+  "lever:anchorage": {
+    "company": "Anchorage",
+    "relevant_open": 1,
+    "open": 21,
+    "added": "2026-12-25"
+  },
+  "lever:apolloresearch": {
+    "company": "Apollo Research",
+    "relevant_open": 1,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "lever:artera": {
+    "company": "ArteraAI",
+    "relevant_open": 2,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "lever:atomcomputing": {
+    "company": "Atom Computing",
+    "relevant_open": 5,
+    "open": 38,
+    "added": "2026-12-25"
+  },
+  "lever:concurrency": {
+    "company": "Concurrency",
+    "relevant_open": 1,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "lever:crypto": {
+    "company": "Crypto.com",
+    "relevant_open": 5,
+    "open": 93,
+    "added": "2026-12-25"
+  },
+  "lever:dadavidson": {
+    "company": "D.A. Davidson",
+    "relevant_open": 1,
+    "open": 42,
+    "added": "2026-12-25"
+  },
+  "lever:dexterity": {
+    "company": "Dexterity",
+    "relevant_open": 1,
+    "open": 14,
+    "added": "2026-12-25"
+  },
+  "lever:disher": {
+    "company": "DISHER",
+    "relevant_open": 2,
+    "open": 99,
+    "added": "2026-12-25"
+  },
+  "lever:dnb": {
+    "company": "dun bradstreet",
+    "relevant_open": 1,
+    "open": 88,
+    "added": "2026-12-25"
+  },
+  "lever:doxel": {
+    "company": "Doxel",
+    "relevant_open": 3,
+    "open": 16,
+    "added": "2026-12-25"
+  },
+  "lever:egen": {
+    "company": "Egen",
+    "relevant_open": 3,
+    "open": 19,
+    "added": "2026-12-25"
+  },
+  "lever:enablecomp": {
+    "company": "EnableComp",
+    "relevant_open": 1,
+    "open": 18,
+    "added": "2026-12-25"
+  },
+  "lever:espace": {
+    "company": "E-Space",
+    "relevant_open": 5,
+    "open": 99,
+    "added": "2026-12-25"
+  },
+  "lever:extremenetworks": {
+    "company": "Extreme Networks",
+    "relevant_open": 15,
+    "open": 71,
+    "added": "2026-12-25"
+  },
+  "lever:field-ai": {
+    "company": "Field AI",
+    "relevant_open": 33,
+    "open": 86,
+    "added": "2026-12-25"
+  },
+  "lever:finix": {
+    "company": "Finix",
+    "relevant_open": 2,
+    "open": 28,
+    "added": "2026-12-25"
+  },
+  "lever:floqast": {
+    "company": "FloQast",
+    "relevant_open": 11,
+    "open": 37,
+    "added": "2026-12-25"
+  },
+  "lever:genalyte": {
+    "company": "Genalyte, Inc",
+    "relevant_open": 1,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "lever:hatchit": {
+    "company": "Hatch IT",
+    "relevant_open": 8,
+    "open": 29,
+    "added": "2026-12-25"
+  },
+  "lever:hermeus": {
+    "company": "Hermeus",
+    "relevant_open": 8,
+    "open": 79,
+    "added": "2026-12-25"
+  },
+  "lever:hive": {
+    "company": "Hive",
+    "relevant_open": 17,
+    "open": 73,
+    "added": "2026-12-25"
+  },
+  "lever:hmbl-tech": {
+    "company": "HMBL",
+    "relevant_open": 1,
+    "open": 3,
+    "added": "2026-12-25"
+  },
+  "lever:ifm-us": {
+    "company": "Institute of Foundation Models",
+    "relevant_open": 5,
+    "open": 44,
+    "added": "2026-12-25"
+  },
+  "lever:lendbuzz": {
+    "company": "Lendbuzz",
+    "relevant_open": 1,
+    "open": 49,
+    "added": "2026-12-25"
+  },
+  "lever:liatrio": {
+    "company": "Liatrio",
+    "relevant_open": 2,
+    "open": 5,
+    "added": "2026-12-25"
+  },
+  "lever:lyrahealth": {
+    "company": "Lyra Health",
+    "relevant_open": 8,
+    "open": 453,
+    "added": "2026-12-25"
+  },
+  "lever:make-rain": {
+    "company": "Rainmaker",
+    "relevant_open": 3,
+    "open": 26,
+    "added": "2026-12-25"
+  },
+  "lever:makpar": {
+    "company": "Makpar",
+    "relevant_open": 1,
+    "open": 6,
+    "added": "2026-12-25"
+  },
+  "lever:mashgin": {
+    "company": "Mashgin",
+    "relevant_open": 3,
+    "open": 10,
+    "added": "2026-12-25"
+  },
+  "lever:matchgroup": {
+    "company": "Match Group",
+    "relevant_open": 2,
+    "open": 70,
+    "added": "2026-12-25"
+  },
+  "lever:mendix": {
+    "company": "Mendix",
+    "relevant_open": 1,
+    "open": 41,
+    "added": "2026-12-25"
+  },
+  "lever:merlinlabs": {
+    "company": "Merlin Labs",
+    "relevant_open": 1,
+    "open": 24,
+    "added": "2026-12-25"
+  },
+  "lever:moonpay": {
+    "company": "MoonPay",
+    "relevant_open": 2,
+    "open": 18,
+    "added": "2026-12-25"
+  },
+  "lever:nextech": {
+    "company": "Nextech Systems",
+    "relevant_open": 1,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "lever:nitra": {
+    "company": "Nitra",
+    "relevant_open": 5,
+    "open": 67,
+    "added": "2026-12-25"
+  },
+  "lever:onboarded": {
+    "company": "Onboarded",
+    "relevant_open": 2,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "lever:penumbrainc": {
+    "company": "Penumbrainc",
+    "relevant_open": 1,
+    "open": 68,
+    "added": "2026-12-25"
+  },
+  "lever:plus-2": {
+    "company": "PlusAI",
+    "relevant_open": 20,
+    "open": 43,
+    "added": "2026-12-25"
+  },
+  "lever:pointclickcare": {
+    "company": "PointClickCare",
+    "relevant_open": 10,
+    "open": 86,
+    "added": "2026-12-25"
+  },
+  "lever:postera": {
+    "company": "PostEra",
+    "relevant_open": 1,
+    "open": 2,
+    "added": "2026-12-25"
+  },
+  "lever:protolabs": {
+    "company": "Protolabs",
+    "relevant_open": 1,
+    "open": 61,
+    "added": "2026-12-25"
+  },
+  "lever:revealtech": {
+    "company": "Reveal Technology",
+    "relevant_open": 1,
+    "open": 4,
+    "added": "2026-12-25"
+  },
+  "lever:ro": {
+    "company": "Ro",
+    "relevant_open": 12,
+    "open": 56,
+    "added": "2026-12-25"
+  },
+  "lever:runlaminar": {
+    "company": "Laminar",
+    "relevant_open": 5,
+    "open": 21,
+    "added": "2026-12-25"
+  },
+  "lever:sonarsource": {
+    "company": "Sonar",
+    "relevant_open": 5,
+    "open": 110,
+    "added": "2026-12-25"
+  },
+  "lever:sunsrce": {
+    "company": "SunSource",
+    "relevant_open": 1,
+    "open": 241,
+    "added": "2026-12-25"
+  },
+  "lever:teamsnap": {
+    "company": "TeamSnap",
+    "relevant_open": 3,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "lever:thinkahead": {
+    "company": "AHEAD",
+    "relevant_open": 10,
+    "open": 127,
+    "added": "2026-12-25"
+  },
+  "lever:tryjeeves": {
+    "company": "Jeeves",
+    "relevant_open": 1,
+    "open": 76,
+    "added": "2026-12-25"
+  },
+  "lever:unusual": {
+    "company": "Unusual Ventures",
+    "relevant_open": 4,
+    "open": 8,
+    "added": "2026-12-25"
+  },
+  "lever:valdera": {
+    "company": "Valdera",
+    "relevant_open": 3,
+    "open": 11,
+    "added": "2026-12-25"
+  },
+  "lever:veeva": {
+    "company": "Veeva Systems",
+    "relevant_open": 19,
+    "open": 865,
+    "added": "2026-12-25"
+  },
+  "lever:velo3d": {
+    "company": "Velo3D",
+    "relevant_open": 1,
+    "open": 40,
+    "added": "2026-12-25"
+  },
+  "lever:viome": {
+    "company": "Viome Life Sciences",
+    "relevant_open": 1,
+    "open": 1,
+    "added": "2026-12-25"
+  },
+  "lever:waabi": {
+    "company": "Waabi",
+    "relevant_open": 25,
+    "open": 85,
+    "added": "2026-12-25"
+  },
+  "lever:wealthfront": {
+    "company": "Wealthfront",
+    "relevant_open": 2,
+    "open": 20,
+    "added": "2026-12-25"
+  },
+  "lever:weride": {
+    "company": "WeRide",
+    "relevant_open": 6,
+    "open": 12,
+    "added": "2026-12-25"
+  },
+  "lever:xsolla": {
+    "company": "Xsolla",
+    "relevant_open": 5,
+    "open": 189,
+    "added": "2026-12-25"
+  },
+  "lever:zaimler": {
+    "company": "zaimler",
+    "relevant_open": 6,
+    "open": 9,
+    "added": "2026-12-25"
+  },
+  "lever:zoox": {
+    "company": "Zoox",
+    "relevant_open": 56,
+    "open": 246,
+    "added": "2026-12-25"
+  }
+}

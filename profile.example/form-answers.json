@@ -1,0 +1,307 @@
+{
+  "_about": "EXAMPLE for the fictional candidate Alex Rivera. The machine form of answers.md: the form fillers read it directly. Keep it consistent with answers.md and replace every value with your own. Keys that start with '_' are notes and are ignored where the code allows them (top level, address, gpa); do not add '_' keys inside profile, eeo or a rule. Sensitive answers (EEO, disability, veteran) are 'decline' patterns until you choose otherwise.",
+  "profile": {
+    "first_name": "Alex",
+    "middle_name": "",
+    "last_name": "Rivera",
+    "full_name": "Alex Rivera",
+    "preferred_first_name": "Alex",
+    "preferred_name": "Alex",
+    "email": "alex.rivera@example.com",
+    "phone": "(217) 555-0100",
+    "phone_type": "Mobile",
+    "phone_country": "United States",
+    "city": "Springfield",
+    "state": "IL",
+    "state_name": "Illinois",
+    "country": "United States",
+    "location": "Springfield, IL",
+    "location_typed": "Springfield",
+    "location_option": "Springfield, Illinois, United States",
+    "location_rx": "^Springfield,? (IL|Illinois)\\b",
+    "linkedin": "https://www.linkedin.com/in/alex-rivera-example",
+    "github": "https://github.com/alex-rivera-example",
+    "website": "",
+    "portfolio": "",
+    "other": "",
+    "org": "Northwind Analytics",
+    "start_date": "Two weeks after an offer"
+  },
+  "address": {
+    "_about": "Used only when a form REQUIRES a street address; optional address fields stay blank. Fictional values: replace them.",
+    "address1": "123 Example Street",
+    "address2": "",
+    "city": "Springfield",
+    "county": "Sangamon",
+    "state": "IL",
+    "state_name": "Illinois",
+    "zip": "62701",
+    "country": "United States"
+  },
+  "employment": [
+    {
+      "company": "Northwind Analytics",
+      "title": "Software Engineer",
+      "start_month": "February",
+      "start_year": "2025",
+      "current": true,
+      "city": "Chicago",
+      "state": "IL",
+      "zip": "",
+      "country": "United States",
+      "duties": "Built the retrieval API and evaluation harness for an LLM report Q&A agent, an internal LLM gateway, and customer data connectors (Python, FastAPI, PostgreSQL, AWS)."
+    },
+    {
+      "company": "Contoso Health",
+      "title": "Software Engineer",
+      "start_month": "June",
+      "start_year": "2023",
+      "end_month": "January",
+      "end_year": "2025",
+      "current": false,
+      "city": "Springfield",
+      "state": "IL",
+      "zip": "",
+      "country": "United States",
+      "duties": "Built scheduling REST APIs, an event-driven reminder pipeline on AWS SQS and Lambda, React staff screens, and CI/CD with GitHub Actions and Terraform."
+    }
+  ],
+  "education": [
+    {
+      "school": "State University",
+      "degree": "Master's Degree",
+      "major": "Computer Science",
+      "discipline": [
+        "Computer Science",
+        "Computer and Information Science"
+      ],
+      "start_month": "August",
+      "start_year": "2021",
+      "end_month": "May",
+      "end_year": "2023",
+      "city": "Springfield",
+      "state": "IL",
+      "country": "United States",
+      "gpa": "3.4",
+      "graduated": true
+    },
+    {
+      "school": "Lakeside College",
+      "degree": "Bachelor's Degree",
+      "major": "Computer Science",
+      "discipline": [
+        "Computer Science"
+      ],
+      "start_month": "August",
+      "start_year": "2017",
+      "end_month": "May",
+      "end_year": "2021",
+      "city": "Springfield",
+      "state": "IL",
+      "country": "United States",
+      "graduated": true
+    }
+  ],
+  "gpa": {
+    "_about": "Lowercase school-name fragment -> GPA, for forms that REQUIRE a GPA (Workday). Leave empty to be asked.",
+    "state university": "3.4"
+  },
+  "eeo": {
+    "gender": [
+      "decline|don'?t wish|do not wish|prefer not|choose not|not to (say|answer|disclose)|(do not|don'?t) want to (answer|disclose|self)"
+    ],
+    "hispanic_ethnicity": [
+      "decline|don'?t wish|do not wish|prefer not|choose not|not to (say|answer|disclose)|(do not|don'?t) want to (answer|disclose|self)"
+    ],
+    "race": [
+      "decline|don'?t wish|do not wish|prefer not|choose not|not to (say|answer|disclose)|(do not|don'?t) want to (answer|disclose|self)"
+    ],
+    "veteran_status": [
+      "decline|don'?t wish|do not wish|prefer not|choose not|not to (say|answer|disclose)|(do not|don'?t) want to (answer|disclose|self)"
+    ],
+    "disability_status": [
+      "decline|don'?t wish|do not wish|prefer not|choose not|not to (say|answer|disclose)|(do not|don'?t) want to (answer|disclose|self)"
+    ]
+  },
+  "skills_deny": [
+    "Customer Service",
+    "Microsoft Office",
+    "Sales"
+  ],
+  "rules": [
+    {
+      "q": "without (\\S+ ){0,6}sponsorship|without requiring",
+      "a": [
+        "^yes\\b"
+      ],
+      "text": "Yes",
+      "avoid": "\\bnot (eligible|authori)",
+      "src": "answers.md: authorized to work without sponsorship"
+    },
+    {
+      "q": "sponsor|visa (status|support)|h-?1b",
+      "not": "\\bcitizen|without",
+      "a": [
+        "^no\\b",
+        "\\b(do not|don'?t|not|no)\\b.{0,30}\\b(require|need)",
+        "\\bno\\b.{0,12}sponsorship"
+      ],
+      "avoid": "^yes\\b|\\bi (will |would )?(require|need)\\b|\\bmay (require|need)",
+      "text": "No",
+      "src": "answers.md: sponsorship now or in the future = No"
+    },
+    {
+      "q": "authori[sz]|eligible|legally|right to work|permitted to work",
+      "not": "sponsor|citizen",
+      "a": [
+        "^yes\\b",
+        "authori[sz]ed"
+      ],
+      "avoid": "^no\\b|not authori[sz]ed",
+      "text": "Yes",
+      "src": "answers.md: authorized to work in the US"
+    },
+    {
+      "q": "\\bcitizen",
+      "not": "authori[sz]|eligib|sponsor",
+      "a": [
+        "^yes\\b",
+        "\\bu\\.?s\\.? citizen\\b"
+      ],
+      "avoid": "^no\\b|\\bnot a\\b|non-?citizen",
+      "text": "Yes",
+      "kind": "confirm",
+      "src": "answers.md: U.S. citizen (confirm per form)"
+    },
+    {
+      "q": "relocat",
+      "a": [
+        "^yes\\b"
+      ],
+      "text": "Yes",
+      "src": "answers.md: open to relocation"
+    },
+    {
+      "q": "\\b(18|eighteen) years|at least 18|of legal (working )?age",
+      "a": [
+        "^yes\\b"
+      ],
+      "text": "Yes",
+      "src": "answers.md: over 18"
+    },
+    {
+      "q": "background (check|screen|investigation)",
+      "not": "authori[sz]e|consent|disclosure|release",
+      "a": [
+        "^yes\\b"
+      ],
+      "text": "Yes",
+      "src": "answers.md: willing to undergo a background check"
+    },
+    {
+      "q": "drug (test|screen)",
+      "a": [
+        "^yes\\b"
+      ],
+      "text": "Yes",
+      "src": "answers.md: willing to take a drug test"
+    },
+    {
+      "q": "non-?compete|non-?solicit|restrictive covenant",
+      "a": [
+        "^no\\b"
+      ],
+      "text": "No",
+      "src": "answers.md: not bound by a non-compete"
+    },
+    {
+      "q": "start date|when can you start|earliest .{0,20}start|available to start",
+      "date": "+14d",
+      "text": "Two weeks after an offer",
+      "src": "answers.md: start date two weeks after an offer"
+    },
+    {
+      "q": "notice period",
+      "text": "2 weeks",
+      "a": [
+        "\\b2 weeks|two weeks"
+      ],
+      "src": "answers.md: notice period"
+    },
+    {
+      "q": "how did you (hear|learn|find)|hear about (us|this)|referral source|where did you (hear|find)",
+      "when": "linkedin",
+      "a": [
+        "^linkedin\\b"
+      ],
+      "text": "LinkedIn",
+      "src": "answers.md: how did you hear (LinkedIn)"
+    },
+    {
+      "q": "how did you (hear|learn|find)|hear about (us|this)|referral source|where did you (hear|find)",
+      "when": "not_linkedin",
+      "src": "Use the job's recorded source or ask the user",
+      "kind": "ask"
+    },
+    {
+      "q": "(previously|ever|already|before) (applied|submitted an application)|have you (ever )?applied",
+      "not": "worked|employed|employee|interned|contractor",
+      "applied_before": true,
+      "no_when_unknown": false,
+      "src": "job files: earlier applications at this company"
+    },
+    {
+      "q": "(ever|previously)( been)? (worked|employed) (for|at|by|with)",
+      "src": "Ask the user about employment at this company",
+      "kind": "ask"
+    },
+    {
+      "q": "\\b(gpa|grade point average)\\b",
+      "not": "bachelor|undergrad|high school|minimum|at least|or (higher|above|better)",
+      "text": "3.4",
+      "src": "answers.md: graduate GPA"
+    },
+    {
+      "q": "how many years|years of (professional )?(work )?experience",
+      "years_since": "2023-06-01",
+      "generic": true,
+      "src": "answers.md: professional experience since June 2023"
+    },
+    {
+      "q": "(experience (do you have )?(with|in|using) (python))|(python).{0,30}\\b(years?|yrs)\\b|\\b(years?|yrs)\\b.{0,50}(python)",
+      "years_since": "2023-06-01",
+      "skill": true,
+      "src": "experience/skills.md: Python"
+    },
+    {
+      "q": "(experience (do you have )?(with|in|using) (\\baws\\b|amazon web services))|(\\baws\\b|amazon web services).{0,30}\\b(years?|yrs)\\b|\\b(years?|yrs)\\b.{0,50}(\\baws\\b|amazon web services)",
+      "years_since": "2023-06-01",
+      "skill": true,
+      "src": "experience/skills.md: AWS"
+    },
+    {
+      "q": "(experience (do you have )?(with|in|using) (postgres(ql)?|\\bsql\\b))|(postgres(ql)?|\\bsql\\b).{0,30}\\b(years?|yrs)\\b|\\b(years?|yrs)\\b.{0,50}(postgres(ql)?|\\bsql\\b)",
+      "years_since": "2023-06-01",
+      "skill": true,
+      "src": "experience/skills.md: SQL / PostgreSQL"
+    },
+    {
+      "q": "(experience (do you have )?(with|in|using) (\\breact\\b(?!\\s*native)))|(\\breact\\b(?!\\s*native)).{0,30}\\b(years?|yrs)\\b|\\b(years?|yrs)\\b.{0,50}(\\breact\\b(?!\\s*native))",
+      "years_range": [
+        1,
+        2
+      ],
+      "skill": true,
+      "src": "experience/skills.md: React"
+    },
+    {
+      "q": "(experience (do you have )?(with|in|using) (typescript))|(typescript).{0,30}\\b(years?|yrs)\\b|\\b(years?|yrs)\\b.{0,50}(typescript)",
+      "years_range": [
+        1,
+        2
+      ],
+      "skill": true,
+      "src": "experience/skills.md: TypeScript"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_doc": "Explicit opt-ins the pipeline checks before acting for you. Claude asks you about each one once, explains the risk, and records the date and your own words here; never set it on your behalf. A consent counts only when granted is true and date and words are filled in. Set granted back to false to withdraw. linkedin: LinkedIn's User Agreement forbids automated access (bots, scrapers, browser automation), and LinkedIn can restrict or permanently ban an account it detects; every LinkedIn helper (search, job descriptions, Easy Apply, messages) refuses to run without it. ats_terms: lets the form fillers tick an application site's terms of use / privacy policy / data-processing consent boxes for you (Greenhouse GDPR boxes, Workday and similar); without it they leave those boxes unticked and pause for you. Attestations ('my answers are true'), e-signatures, background-check authorizations, arbitration, SMS / marketing opt-ins and anything else legally binding stay yours either way. gmail: lets Claude open your Gmail in the job-search browser to read one verification code or validation link for the application in progress (searching narrowly, never replying, deleting or opening other mail); without it Claude asks you for the code instead. Using Dice's undocumented frontend search key may violate Dice's terms. Automating Wellfound in your signed-in session may result in account restrictions.",
+  "linkedin": {
+    "granted": false,
+    "date": "",
+    "words": ""
+  },
+  "ats_terms": {
+    "granted": false,
+    "date": "",
+    "words": ""
+  },
+  "gmail": {
+    "granted": false,
+    "date": "",
+    "words": ""
+  },
+  "dice": {
+    "granted": false,
+    "date": "",
+    "words": ""
+  },
+  "wellfound": {
+    "granted": false,
+    "date": "",
+    "words": ""
+  }
+}

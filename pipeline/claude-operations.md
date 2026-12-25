@@ -508,6 +508,7 @@ All personal data lives in `profile/` (`answers.md`, `answers-private.md`, `form
 
 ## LinkedIn
 
+> [!WARNING]
 > **Consent gate:** LinkedIn's terms forbid automated access, and the account can be restricted or banned. `toolkit/profile.py` (`linkedin_consent()`) blocks `run/li.py`, `run/ea.py`, and `run/li_msg.py` until explicit user consent (`granted: true`, `date`, `words`) is recorded in `profile/consents.json`. Run LinkedIn scripts serially from the **parent agent only**.
 
 - **Tools:** `toolkit/run/li.py` (`search`, `jds`), `toolkit/run/ea.py` (`open`, `walk`, `page`, `submit`, `status`), `toolkit/run/li_msg.py` (`profile`, `compose`, `send`, `thread`), `toolkit/linkedin.py` (`search_cards`, `fetch_jds`, `known_ids`, `apply_url`, `premium_applicants`, `ea_alive`, `ea_open`, `ea_page`, `ea_resume`, `ea_walk`, `ea_submit`, `ea_click`, `ea_upload`, `radio_q`, `radio_aria`, `sel_q`, `text_lab`, `edit_edu`), `toolkit/cli/li_prefilter.py`, `toolkit/cli/applicants.py`.
@@ -541,6 +542,7 @@ All personal data lives in `profile/` (`answers.md`, `answers-private.md`, `form
 
 ## Wellfound
 
+> [!WARNING]
 > **Consent gate:** Wellfound automation runs from the user's signed-in session and may get the account restricted. `toolkit/profile.py` (`wellfound_consent()`) blocks `run/wellfound_search.py`, `run/wellfound.py`, `run/wf_messages.py`, and any other Wellfound runner until explicit user consent (`granted: true`, `date`, `words`) is recorded in `profile/consents.json`. Ask first, explain the risk, and record the user's words and date.
 
 - **Recognize:** `wellfound.com/jobs/<id>` and public role pages `/role/l/<role>/united-states?page=N`.
@@ -559,6 +561,7 @@ All personal data lives in `profile/` (`answers.md`, `answers-private.md`, `form
 
 ## Dice
 
+> [!WARNING]
 > **Consent gate:** Dice's search API key is an undocumented frontend key, and using it may break Dice's terms. `toolkit/profile.py` (`dice_consent()`) blocks `run/dice_key.py` and `vc_boards.py --source dice` until explicit user consent (`granted: true`, `date`, `words`) is recorded in `profile/consents.json`. Ask first, explain the risk, and record the user's words and date.
 
 - **Recognize:** `www.dice.com/job-detail/<guid>` via `toolkit/cli/vc_boards.py --source dice --jd`.

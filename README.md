@@ -2,6 +2,7 @@
 
 An agentic job-application pipeline for Claude Code that writes every application only from your own true facts.
 
+> [!WARNING]
 > **Consents and site risks.** Five things stay off until you give recorded consent in `profile/consents.json`.
 > Claude asks for each one once, explains the risk, and records the date and your own words.
 >
@@ -15,6 +16,7 @@ An agentic job-application pipeline for Claude Code that writes every applicatio
 > Without a consent, Centoist refuses that step or leaves it to you. Without LinkedIn, Dice and Wellfound it uses
 > company job boards and public feeds only. You are responsible for following each site's terms.
 
+> [!CAUTION]
 > **Centoist submits applications.** It can submit complete applications that score 6 or higher without asking you
 > about each one. Start with `find` (discover and score only) or `fill 1 hold-all` (fill one form, never submit). See
 > the [command table](#5-run). Filling a live form already sends your information to that site, even before Submit.
@@ -248,6 +250,7 @@ cp -r profile.example profile          # macOS/Linux
 In Windows PowerShell, use `Copy-Item profile.example profile -Recurse`. To keep the profile elsewhere, set
 `CENTOIST_PROFILE` to the absolute path of your copy (never `profile.example/` itself, which is tracked in git).
 
+> [!IMPORTANT]
 > **The example is a complete fictional applicant, Alex Rivera.** Its answers already work, including work
 > authorization and sponsorship. Replace every answer, question rule, experience file and resume with your own before
 > you apply. Remove the resume tracks you do not use and update `settings.json` to match.

@@ -1,0 +1,2 @@
+(()=>{const f=document.querySelector('form')||document.body;
+return [...f.querySelectorAll('[class*=_fieldEntry],[class*=fieldEntry],fieldset')].map(e=>{const lab=(e.querySelector('label,legend')||{}).innerText||'';const req=!!e.querySelector('[class*=required]')||/\*\s*$/.test(lab);const ins=[...e.querySelectorAll('input,textarea,select')].filter(i=>i.type!=='hidden').map(i=>({t:i.type,id:i.id,l:(document.querySelector('label[for="'+CSS.escape(i.id)+'"]')||{}).innerText||i.placeholder||''}));return {lab:lab.trim().slice(0,220),req,ins}}).filter(x=>x.lab);})()

@@ -1,0 +1,1 @@
+(()=>[...document.querySelectorAll('input[type=radio]:checked,input[type=checkbox]:checked')].map(i=>{const e=i.closest('[class*=_fieldEntry],fieldset');const l=e?(e.querySelector('label,legend')||{}).innerText||'':'';const o=document.querySelector('label[for="'+CSS.escape(i.id)+'"]');return l.replace(/\s+/g,' ').slice(0,60)+' => '+(o?o.innerText.trim():i.value)}))()

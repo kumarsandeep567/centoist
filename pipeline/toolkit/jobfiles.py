@@ -1,0 +1,539 @@
+"""Job files: where they live, their frontmatter, dates and events. Plain Python, imported by the CLI tools.
+
+jobs/                                active: ready_to_fill, ready_for_review, submitted, interviewing, deferred, and
+                                     found files scored 6+ (or not scored yet)
+jobs/parked/                         found files scored under 6 that are not closed yet (30 days from `found`)
+jobs/closed/applied/                 finished applications: rejected, submitted with outcome no_response, and any
+                                     closed file with an `applied:` date
+jobs/closed/never-applied/YYYY-MM/   finished, never applied: skipped, and found files scored under 6 over 30 days old;
+                                     YYYY-MM is the file name's date prefix, so a file's month folder never changes
+
+folder() is the one placement rule (front matter + file name + today); place() moves a file there, and set_status.py,
+close_stale.py and the writers all go through it. Readers that must see everything (dedup, application limits, resume
+retro, build_db) use paths(); triage, fill and apply order use paths(closed=False), which includes parked/. find()
+resolves a basename (or a stale path) in any folder.
+
+Dates are flat frontmatter fields so every simple parser still works:
+    applied: YYYY-MM-DD
+    outcome: assessment
+    outcome_at: YYYY-MM-DD
+    events: "YYYY-MM-DD submitted; YYYY-MM-DD assessment"
+    viewed (an "application viewed" email) is an event only: it keeps status submitted and never sets outcome
+"""
+import datetime
+import glob
+import json
+import math
+import os
+import re
+import sys
+import time
+
+PIPELINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+JOBS = os.environ.get("CENTOIST_JOBS") or os.path.join(PIPELINE, "jobs")   # override: tests point it at a temp dir
+CLOSED = os.path.join(JOBS, "closed")
+CLOSED_STATUS = {"rejected", "skipped"}
+STALE_DAYS = 30
+NO_RESPONSE_DAYS = 30
+RESULTS = ("rejected", "assessment", "interview", "offer", "role_closed")
+OUTCOME = {"rejected": "rejected", "interviewing": "interview"}
+
+
+PARKED_DIR = "parked"
+APPLIED_DIR = "applied"            # under CLOSED
+NEVER_DIR = "never-applied"        # under CLOSED, then YYYY-MM
+_DATE_PREFIX = re.compile(r"^(\d{4})-(\d{2})-\d{2}")
+
+
+def paths(active=True, closed=True, parked=None, root=None):
+    """Job files, sorted by basename. active: jobs/ plus jobs/parked/ (parked follows active unless given);
+    closed: every folder under jobs/closed/ (applied/, never-applied/YYYY-MM/, and any file still flat in closed/).
+    root: another jobs/ folder to read the same layout from (build_index.py's root argument, tests)."""
+    jobs = root or JOBS
+    cl = os.path.join(root, "closed") if root else CLOSED
+    out = []
+    if active:
+        out += glob.glob(os.path.join(jobs, "*.md"))
+    if active if parked is None else parked:
+        out += glob.glob(os.path.join(jobs, PARKED_DIR, "*.md"))
+    if closed:
+        out += glob.glob(os.path.join(cl, "*.md"))
+        out += glob.glob(os.path.join(cl, APPLIED_DIR, "*.md"))
+        out += glob.glob(os.path.join(cl, NEVER_DIR, "*", "*.md"))
+    return sorted(out, key=os.path.basename)
+
+
+def index(active=True, closed=True, root=None):
+    """{basename: path} for every job file (one scan; relink.py and other bulk lookups use it instead of find())."""
+    return {os.path.basename(p): p for p in paths(active=active, closed=closed, root=root)}
+
+
+def month_of(name, fm=None):
+    """YYYY-MM for jobs/closed/never-applied/: the file name's date prefix (the day the file was created), else the
+    `found` date, else 'undated'."""
+    m = _DATE_PREFIX.match(os.path.basename(name))
+    if m:
+        return "%s-%s" % m.groups()
+    f = str((fm or {}).get("found") or "")
+    return f[:7] if re.match(r"\d{4}-\d{2}", f) else "undated"
+
+
+def find(name, root=None):
+    """A job file by basename (or a stale jobs/ path) wherever it is now; the name unchanged when there is none.
+    A few direct checks (jobs/, parked/, closed/applied/, the name's month folder, the old flat closed/), then one glob
+    over the month folders. root: another jobs/ folder with the same layout (write_jobs.py --out, tests)."""
+    b = os.path.basename(name)
+    jobs = root or JOBS
+    cl = os.path.join(root, "closed") if root else CLOSED
+    never = os.path.join(cl, NEVER_DIR)
+    dirs = [jobs, os.path.join(jobs, PARKED_DIR), os.path.join(cl, APPLIED_DIR)]
+    m = _DATE_PREFIX.match(b)
+    if m:
+        dirs.append(os.path.join(never, "%s-%s" % m.groups()))
+    dirs.append(cl)
+    for d in dirs:
+        p = os.path.join(d, b)
+        if os.path.exists(p):
+            return p
+    hits = glob.glob(os.path.join(glob.escape(never), "*", glob.escape(b)))   # a file whose month is not its prefix
+    return hits[0] if hits else name
+
+
+_JSON = json.JSONDecoder()
+
+
+def _fm_value(v):
+    """Read a single front matter value, preserving quoted strings and embedded punctuation."""
+    v = v.strip()
+    if v.startswith('"'):
+        try:
+            s, end = _JSON.raw_decode(v)
+            rest = v[end:].strip()
+            if isinstance(s, str) and (not rest or rest.startswith("#")):
+                return s
+        except ValueError:
+            pass
+        # not valid JSON (write_jobs puts a raw title between quotes): the text up to the last quote, if only a
+        # comment follows it
+        last = v.rfind('"')
+        rest = v[last + 1:].strip()
+        if last > 0 and (not rest or rest.startswith("#")):
+            return v[1:last]
+    return v.split(" #")[0].strip().strip('"')
+
+
+def frontmatter(text):
+    m = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    fm = {}
+    for line in (m.group(1) if m else "").splitlines():
+        k, _, v = line.partition(":")
+        fm[k.strip()] = _fm_value(v)
+    return fm
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return frontmatter(f.read())
+
+
+def _val(v):
+    if isinstance(v, str) and len(v) >= 2 and v[0] == v[-1] == '"':
+        try:
+            if isinstance(json.loads(v), str):
+                return v
+        except ValueError:
+            pass
+    return json.dumps(v, ensure_ascii=False) if isinstance(v, str) and re.search(r'[:#;\r\n]|^\s|\s$|^"|"$', v) else v
+
+
+def write(path, text, tries=6):
+    """Write a job file with brief retries for transient Windows locks."""
+    for i in range(tries):
+        try:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(0.25 * (i + 1))
+
+
+def set_fields(path, fields, after="status"):
+    """Set frontmatter keys (replace in place, else insert after the `after:` line)."""
+    t = open(path, encoding="utf-8").read()
+    head, sep, body = t.partition("\n---\n")
+    for k, v in fields.items():
+        line = f"{k}: {_val(v)}"
+        if re.search(rf"^{k}:.*$", head, re.M):
+            head = re.sub(rf"^{k}:.*$", lambda m: line, head, count=1, flags=re.M)
+        else:
+            if re.search(rf"^{after}:.*$", head, re.M):
+                head = re.sub(rf"^({after}:.*)$", lambda m: m.group(1) + "\n" + line, head, count=1, flags=re.M)
+            else:
+                head += "\n" + line  # no `after:` line: append at the end of the frontmatter
+            after = k  # keep new keys in the order given
+    write(path, head + sep + body)
+
+
+AI_HOLD = "employer bars AI-assisted applications: you complete it"
+_AI = r"\b(?:generative\s+AI|AI|artificial intelligence|ChatGPT|large language models?|LLMs?)\b"
+_AI_BAR = re.compile(
+    r"\b(?:do not|don't|must not|may not|cannot|can't|please refrain from|not permitted to|never)"
+    r" (?:use|employ|rely on|using|submit|allow|accept)\b[^.!?]{0,80}?" + _AI +
+    r"|\bno (?:use of |use of any |use of any form of )?" + _AI + r"(?:[- ](?:tools?|assist\w*|generated|written|use)\b| allowed\b)"
+    r"|" + _AI + r"[^.!?]{0,70}?\b(?:prohibited|forbidden|not (?:allowed|permitted|accepted)|will (?:be rejected|disqualify))\b"
+    r"|\b(?:without (?:the )?(?:use of |using |assistance (?:of|from) )?|(?:prohibit|ban)s? (?:the )?(?:use of )?)" + _AI +
+    r"|\b(?:did not|have not|haven't|didn't) (?:use|used)\b[^.!?]{0,40}?" + _AI, re.I)
+
+
+def bars_ai(text, *, form=False):
+    """Recognize explicit restrictions on AI use by applicants."""
+    text = " ".join((text or "").replace("’", "'").split())
+    for m in _AI_BAR.finditer(text):
+        context = text[max(0, m.start()-100):m.end()+100]
+        if re.search(r"\b(?:we|our team) (?:do not|don't) use\b", text[max(0, m.start()-12):m.end()], re.I):
+            continue
+        if form or re.search(r"\b(?:applic\w+|apply\w*|cover letters?|resumes?|answers?|responses?|essays?|submissions?|candidates?)\b",
+                     context, re.I) or re.fullmatch(r"(?:please )?" + re.escape(m[0]) + r"(?: tools?)?[.!]?", text, re.I):
+            return True
+    return False
+
+
+def ai_hold(path, form=""):
+    """Persist a non-overridable hold when a posting or live form bars AI assistance."""
+    if path:
+        text = open(path, encoding="utf-8").read()
+        fm = frontmatter(text)
+        if fm.get("hold") == AI_HOLD:
+            return True
+        if bars_ai(text.partition("## Job description")[2]) or bars_ai(form, form=True):
+            set_fields(path, {"status": "ready_for_review", "hold": AI_HOLD})
+            return True
+        return False
+    return bars_ai(form, form=True)
+
+
+def events(fm):
+    out = []
+    for e in (fm.get("events") or "").split(";"):
+        d, _, name = e.strip().partition(" ")
+        if d:
+            out.append((d, name.strip()))
+    return out
+
+
+def add_event(path, day, name):
+    """Record an event; also sets applied (first submit) and outcome / outcome_at (latest result)."""
+    fm = read(path)
+    ev = events(fm)
+    if (day, name) not in ev:
+        ev.append((day, name))
+    ev.sort()
+    fields = {"events": "; ".join(f"{d} {n}" for d, n in ev)}
+    if name == "submitted" and not fm.get("applied"):
+        fields["applied"] = day
+    if name in RESULTS and (day >= (fm.get("outcome_at") or "") or fm.get("outcome") == "no_response"):
+        fields["outcome"], fields["outcome_at"] = name, day
+    elif name == "no_response" and not fm.get("outcome"):
+        fields["outcome"], fields["outcome_at"] = name, day
+    set_fields(path, fields)
+
+
+
+def found_on_linkedin(path):
+    """Check the posting URL and source metadata for LinkedIn attribution."""
+    fm = frontmatter(open(path, encoding="utf-8").read())
+    url = str(fm.get("url") or "")
+    raw = str(fm.get("posted_raw") or "")
+    return "linkedin.com/" in url or bool(re.search(r"linkedin", raw, re.I))
+
+CHANNELS = ("easy_apply", "ats", "indeed", "email", "wellfound", "yc")
+_ATS_VENDORS = {"ashby", "greenhouse", "lever", "workday", "amazon", "avature", "successfactors", "oracle", "icims",
+                "workable", "rippling", "paylocity", "keka", "clearcompany", "smartrecruiters", "taleo", "paycom",
+                "jobvite", "jazzhr"}
+
+_ATS_HOSTS = {
+    "jobs.jobvite.com": "jobvite",
+    "app.jazz.co": "jazzhr",
+    "jobs.ashbyhq.com": "ashby",
+    "boards.greenhouse.io": "greenhouse",
+    "job-boards.greenhouse.io": "greenhouse",
+    "job-boards.eu.greenhouse.io": "greenhouse",
+    "jobs.lever.co": "lever",
+    "jobs.eu.lever.co": "lever",
+    "apply.workable.com": "workable",
+    "jobs.smartrecruiters.com": "smartrecruiters",
+    "ats.rippling.com": "rippling",
+}
+_ATS_HOST_SUFFIXES = (
+    ("applytojob.com", "jazzhr"),
+    ("myworkdayjobs.com", "workday"),
+    ("myworkdaysite.com", "workday"),
+    ("icims.com", "icims"),
+)
+
+
+def ats_from_url(url):
+    """The ATS vendor an apply url's host belongs to (_ATS_HOSTS / _ATS_HOST_SUFFIXES), else None. Only http(s) urls."""
+    import urllib.parse
+    u = str(url or "").strip().strip('"').strip()
+    if not re.match(r"https?://", u, re.I):
+        return None
+    try:
+        host = (urllib.parse.urlsplit(u).hostname or "").rstrip(".").lower()
+    except ValueError:
+        return None
+    if not host:
+        return None
+    if host in _ATS_HOSTS:
+        return _ATS_HOSTS[host]
+    for dom, vendor in _ATS_HOST_SUFFIXES:
+        if host == dom or host.endswith("." + dom):
+            return vendor
+    return None
+
+
+def ats_fix(fm):
+    """(old, new) when the file still says ats: linkedin and its apply_url is on a known ATS host, else None. LinkedIn
+    finds keep ats: linkedin even when the application goes to the employer's ATS."""
+    ats = str(fm.get("ats") or "").strip().strip('"').strip().lower()
+    if ats != "linkedin":
+        return None
+    vendor = ats_from_url(fm.get("apply_url"))
+    return (ats, vendor) if vendor else None
+
+
+def fix_ats(path):
+    """Rewrite ats: from the apply url when ats_fix() says so; returns (old, new) or None. set_status.py on submit."""
+    fix = ats_fix(read(path))
+    if fix:
+        set_fields(path, {"ats": fix[1]})
+    return fix
+
+
+def ats_report(root=None):
+    """Read-only: {vendor: count} of job files (active, parked and closed) whose ats: linkedin would be corrected."""
+    out = {}
+    for p in paths(root=root):
+        try:
+            fm = read(p)
+        except (OSError, UnicodeDecodeError):
+            continue
+        fix = ats_fix(fm)
+        if fix:
+            out[fix[1]] = out.get(fix[1], 0) + 1
+    return out
+
+
+def channel(fm):
+    """Infer the submission channel from the job record."""
+    ch = str(fm.get("channel") or "").strip().strip('"').lower()
+    if ch:
+        return ch
+    ats = str(fm.get("ats") or "").strip().strip('"').lower()
+    au = str(fm.get("apply_url") or "").strip().strip('"').lower()
+    if ats == "linkedin":
+        host = _url_host(au)
+        on_li = host == "linkedin.com" or host.endswith(".linkedin.com") or host == "lnkd.in"
+        off_site = au.startswith("mailto:") or (bool(host) and not on_li)
+        if not off_site:
+            return "easy_apply"
+    elif ats in _ATS_VENDORS:
+        return "ats"
+    # by scheme / parsed host, never a substring (a Lever url ending ?source=indeed.com is not Indeed Apply)
+    if au.startswith("mailto:"):
+        return "email"
+    h = _url_host(au)
+
+    def on(*domains):
+        return any(h == d or h.endswith("." + d) for d in domains)
+    if on("indeed.com"):
+        return "indeed"
+    if on("wellfound.com"):
+        return "wellfound"
+    if on("workatastartup.com", "ycombinator.com"):
+        return "yc"
+    return "ats"
+
+
+def _url_host(url):
+    """Lower-case host of an http(s) url ('' for anything else); userinfo and port dropped."""
+    m = re.match(r"^https?://([^/?#]*)", str(url or "").strip(), re.I)
+    if not m:
+        return ""
+    return m.group(1).rsplit("@", 1)[-1].split(":", 1)[0].lower().rstrip(".")
+
+
+_EA = r"(?:the\s+|an?\s+|linkedin(?:'s)?\s+)*easy[\s-]?apply\b"
+_EA_NEG = re.compile(
+    r"\b(?:instead\s+of|rather\s+than|other\s+than|not|no|never|skip(?:ped|ping|s)?|without"
+    r"|avoid(?:ed|ing|s)?|declin(?:ed|ing)|bypass(?:ed|ing)?)\s+"
+    r"(?:(?:apply|applied|submit|submitted|sent|go|went)\s+)?"
+    r"(?:(?:via|through|with|using|on|use|uses|used)\s+)?" + _EA,
+    re.I,
+)
+_EA_POS = re.compile(
+    r"\b(?:via|through|with|using|on)\s+" + _EA
+    + r"|\(\s*" + _EA + r"\s*\)"
+    + r"|\beasy[\s-]?apply\s*(?::\s*|\s+)(?:application\s+)?(?:submitted|sent|done|completed?)\b",
+    re.I,
+)
+
+
+def note_says_easy_apply(note):
+    """True when a submit note affirms the application went through LinkedIn Easy Apply ("via Easy Apply", "Easy
+    Apply submitted", "applied on Easy Apply"); a negated mention ("instead of Easy Apply") anywhere makes it False."""
+    note = str(note or "")
+    if _EA_NEG.search(note):
+        return False
+    return bool(_EA_POS.search(note))
+
+
+def score_of(fm):
+    """Parse a numeric score, returning None for missing or invalid values."""
+    try:
+        s = float(str(fm.get("score") or "").strip())
+    except ValueError:
+        return None
+    return s if math.isfinite(s) else None   # "nan" / "inf" parse as floats but are not scores
+
+
+def is_closed(fm, today=None):
+    if fm.get("status") in CLOSED_STATUS:
+        return True
+    if fm.get("status") == "submitted" and fm.get("outcome") == "no_response":
+        return True
+    if fm.get("status") == "found" and fm.get("found"):
+        score = score_of(fm)
+        today = today or datetime.date.today()
+        age = (today - datetime.date.fromisoformat(fm["found"][:10])).days
+        # under 6 closes after STALE_DAYS; so does a blank / unparsable score: never triaged, and stale by then
+        return (score is None or score < 6) and age > STALE_DAYS
+    return False
+
+
+def no_response_due(fm, today=None):
+    """The day a submitted file with no outcome passes NO_RESPONSE_DAYS (applied + 30), or None when it has not (or
+    has an outcome, or no readable applied date)."""
+    if fm.get("status") != "submitted" or fm.get("outcome"):
+        return None
+    try:
+        due = datetime.date.fromisoformat(str(fm.get("applied") or "")[:10]) + datetime.timedelta(days=NO_RESPONSE_DAYS)
+    except ValueError:
+        return None
+    return due if due < (today or datetime.date.today()) else None
+
+
+def mark_no_response(path, today=None):
+    """Record outcome no_response (event 'no_response', dated applied + 30) on a silent submitted file. Returns True
+    when it marked one. place() then moves it to closed/applied/; set_status.py with any real result reopens it."""
+    due = no_response_due(read(path), today)
+    if not due:
+        return False
+    add_event(path, due.isoformat(), "no_response")
+    return True
+
+
+def was_applied(fm):
+    """A closed file that went out: an `applied:` date, status rejected (role_closed included), or submitted with
+    outcome no_response."""
+    return bool(str(fm.get("applied") or "").strip()) or fm.get("status") == "rejected" or (
+        fm.get("status") == "submitted" and fm.get("outcome") == "no_response")
+
+
+def folder(fm, name, today=None):
+    """Determine the destination relative to the jobs directory."""
+    if is_closed(fm, today=today):
+        if was_applied(fm):
+            return "closed/" + APPLIED_DIR
+        return "closed/%s/%s" % (NEVER_DIR, month_of(name, fm))
+    if fm.get("status") == "found":
+        s = score_of(fm)
+        # a blank / unparsable score is untriaged: it stays in jobs/ while young (is_closed closes it after 30 days)
+        if s is not None and s < 6:
+            return PARKED_DIR
+    return ""
+
+
+def folder_path(rel):
+    """The absolute directory for a folder() value."""
+    if not rel:
+        return JOBS
+    if rel == "closed" or rel.startswith("closed/"):
+        return os.path.join(CLOSED, *rel.split("/")[1:])
+    return os.path.join(JOBS, *rel.split("/"))
+
+
+def place(path, today=None):
+    """Move the file to the folder folder() names for it (jobs/, parked/, closed/applied/ or
+    closed/never-applied/YYYY-MM/). Returns its path now."""
+    want = folder_path(folder(read(path), os.path.basename(path), today=today))
+    if os.path.normcase(os.path.dirname(os.path.abspath(path))) == os.path.normcase(os.path.abspath(want)):
+        return path
+    dst = os.path.join(want, os.path.basename(path))
+    if os.path.exists(dst) and not os.path.samefile(dst, path):
+        # never overwrite: another file with this name is already there (two copies of one role). Leave this one
+        # where it is and say so; callers keep working with the path they had
+        print("jobfiles.place: NOT MOVED, %s already exists in %s; left at %s" % (
+            os.path.basename(path), want, os.path.dirname(os.path.abspath(path))), file=sys.stderr)
+        return path
+    os.makedirs(want, exist_ok=True)
+    os.replace(path, dst)
+    return dst
+
+
+_TITLE_STOP = {"the", "and", "of", "a", "an", "for", "to", "in", "at", "with", "team"}
+
+
+def near_dups(company, title, existing, ckey=None):
+    """Compare titles at the same company by overlapping words."""
+    ck = ckey or (lambda s: re.sub(r"[^a-z0-9]", "", s.lower()))
+    words = lambda s: {w for w in re.findall(r"[a-z0-9]+", s.lower()) if w not in _TITLE_STOP}
+    t = words(title)
+    out = []
+    for c, ti, base in existing:
+        if ck(c) != ck(company):
+            continue
+        o = words(ti)
+        if o == t:
+            continue           # exact matches are the callers' DUP
+        if len(t & o) >= 4 and len(t ^ o) <= 1:
+            out.append(base)
+    return out
+
+
+def essays(path):
+    """[(prompt, draft)] from a job file's '## Essay drafts' section. Expected layout (CLAUDE.md -> Essay drafts):
+    a heading line `### Prompt: "<prompt>"` (or `**Prompt ...:** "<prompt>"`), the draft, then `Resume facts used:`
+    (or the next prompt / section). A leading 'Draft:' or '(N words)' line is dropped."""
+    text = open(path, encoding="utf-8").read()
+    if "## Essay drafts" not in text:
+        return []
+    sec = text[text.index("## Essay drafts"):]
+    nxt = re.search(r"\n## (?!Essay drafts)", sec)
+    sec = sec[:nxt.start()] if nxt else sec
+    out = []
+    sec = re.sub(r"(?m)^### Prompt:?[ \t]*'(.+)'([^\n']*)$",
+                 lambda m: '### Prompt: "%s"%s' % (m.group(1).replace("''", "'").replace('"', "'"), m.group(2)), sec)
+    sec = re.sub(r'(?m)^### Prompt:[ \t]*(?=[^ \t"\'\n])([^\n]+)$', r"### \1", sec)
+    pat = re.compile(r'(?:(?:### Prompt[^\n"]*|\*\*Prompt[^\n"]*\*\*)\s*"([^"\n]+)"[^\n]*|### (?!Prompt)([^\n]+))\n(.*?)'
+                     r'(?=\n(?:Resume|Bank|Facts|Sources)[^\n]{0,40}?(?:facts )?used|\n### |\n\*\*Prompt|\Z)', re.S)
+    for m in pat.finditer(sec):
+        body = re.sub(r"^\s*(Draft( \(\d+ words\))?:\s*)", "", m.group(3).strip())
+        body = re.sub(r"^\(\d+ words[^)]*\)\s*", "", body).strip()
+        heads = list(re.finditer(r"(?m)^(?:\**Draft\b[^\n]*|[^\n]*(?:pasted|waiting for review)[^\n]*):\**[ \t]*$", body))
+        if heads:
+            body = body[heads[-1].end():].strip()
+        NOTE = (r"status: waiting for review|facts used|STYLE\.md|\(resume[,)]|\(CLAUDE\.md|CLAUDE\.md\s*(?:->|→)|canary|\bpasted\b|"
+                r"waiting for review|^Helper text|^Note:|^\(?Limit|confirm that is your|^\(\d[\d,]* (?:words|characters)\b")
+        paras = [p for p in body.split("\n\n") if p.strip()]
+        while paras and re.search(NOTE, paras[-1], re.I | re.M):
+            paras.pop()
+        while paras and re.search(NOTE, paras[0], re.I | re.M):
+            paras.pop(0)
+        body = "\n\n".join(paras).strip()
+        if body:
+            prompt = re.sub(r"\s*\((?:required|optional)\b[^)]*\)\s*$", "", (m.group(1) or m.group(2)).strip(), flags=re.I)
+            out.append((prompt, body))
+    return out

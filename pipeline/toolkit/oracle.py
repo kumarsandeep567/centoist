@@ -110,12 +110,37 @@ def timeline():
 def ostate():
     """Read-back before submit: each question row with its selected pill / radio, plus every invalid row."""
     return js(safe_fields("[...document.querySelectorAll('.input-row')].map(r=>{const l=(r.querySelector('label')||{}).innerText||'';const p=[...r.querySelectorAll('button.cx-select-pill-section')].filter(b=>b.className.includes('selected')).map(b=>b.innerText.trim());const rd=[...r.querySelectorAll('input[type=radio]')].filter(x=>x.checked).map(x=>(document.querySelector('label[for=\"'+x.id+'\"]')||{}).innerText||x.id);const e=r.querySelector('input:not([type=radio]):not([type=checkbox]),textarea');if(sensitive(e,l))return '';const v=e?.value;return l.trim().slice(0,70)+' => '+(p.concat(rd).join(',')||v||'')+(r.className.includes('invalid')?' [INVALID]':'')}).filter(s=>!s.startsWith(' =>'))"))
+from urllib.parse import urlsplit as _urlsplit
+
+
+def o_code_final():
+    """True unless the code boxes on screen are positively the start-of-flow identity challenge: the tab url
+    (core.page_url: page_info, else location.href) ends in /apply/email, it is not easy-apply, and the page says
+    'Confirm Your Identity'. Everything else (the easy-apply wizard's last step, the code mailed after SUBMIT, an
+    unreadable url or page) counts as final, so the guard runs before the first key."""
+    url = page_url()
+    if not url:
+        return True
+    try:
+        path = _urlsplit(url).path.lower().rstrip("/")
+    except ValueError:
+        return True
+    try:
+        t = js("document.body.innerText") or ""
+    except Exception:  # noqa: BLE001
+        return True
+    return not _submit_policy.oracle_initial_identity(path, _re.search(r"confirm your identity", t, _re.I))
+
+
 def pin_code(code):
     """Emailed 6-digit code (#pin-code-1..6). On easy-apply and on the standard flow's post-SUBMIT step,
-    VERIFY completes the application: only call this after the user's submit go-ahead."""
+    VERIFY completes the application, so submit_guard() runs before the first digit is typed (o_code_final: only the
+    positively identified start-of-flow identity code needs no approval)."""
+    if o_code_final():
+        submit_guard()
     for i, ch in enumerate(code, 1):
         click_expr("document.getElementById('pin-code-%d')" % i); wait(0.2); press_key(ch); wait(0.3)
-    click_expr(_vis_btn('VERIFY')); wait(10)
+    click_expr(_vis_btn('VERIFY'), strict=True); wait(10)
     return js("document.body.innerText.slice(0,400)")
 
 
@@ -520,7 +545,7 @@ def o_open(url, sub=None):
          ".find(e=>e.getBoundingClientRect().width>0))||[...document.querySelectorAll('a,button')].find(e=>"
          "e.getBoundingClientRect().width>0&&/^apply( now)?$/i.test(e.innerText.trim())&&!/\\/requisitions$/.test(e.getAttribute('href')||''))")
     if js("!!(%s)" % b):
-        click_expr(b); wait(6)
+        click_expr(b, strict=True); wait(6)
     if "check_application_policy" in globals():
         check_application_policy()
     em = "document.querySelector('input[type=email],input[id^=\"primary-email\"]')"
@@ -638,8 +663,9 @@ def o_submit():
     """Click SUBMIT (after the user's go-ahead). Returns 'code' when a verification code was mailed (then pin_code),
     'confirmed' on my-profile, else the page head."""
     # Read same-origin iframe forms from their own document.
+    submit_guard()   # unconditionally, before any read decides whether to click
     if js("!!(%s)" % _vis_btn("SUBMIT")):
-        click_expr(_vis_btn("SUBMIT")); wait(10)
+        click_expr(_vis_btn("SUBMIT"), strict=True); wait(10)
     t = js("document.body.innerText") or ""
     if "verification code was sent" in t:
         return "code"

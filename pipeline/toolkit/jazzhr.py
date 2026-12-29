@@ -13,6 +13,20 @@ import answers_log as _jzlog
 import form_rules as _jzrules
 import gate as _jzgate
 import jobfiles as _jzjobs
+import submit_policy as _jzsubmit
+
+
+def _jz_tab():
+    """The attached tab's CDP target id (core.tab_id in the harness), or None."""
+    f = globals().get("tab_id")
+    return f() if callable(f) else None
+
+
+def _jz_job(url):
+    """The job this send is for when none was given: in hold mode the one approved on this tab (run/approve.py), else
+    the one this tab's posting names (gate.gate_job_for: same exact host and posting id)."""
+    tab = _jz_tab() if _jzsubmit.mode() != "auto" else None
+    return (_jzsubmit.bound_job(tab) if tab else None) or _jzgate.gate_job_for(url)
 
 
 def jz_fields():
@@ -231,7 +245,7 @@ def jz_fill(job):
 
 def _jz_passed(job, url, loaded):
     """Require a separate gate pass on this URL since the last full-page reload."""
-    job = job or _jzgate.gate_job_for(url)
+    job = job or _jz_job(url)
     return _jzlog.passed(job, url, loaded)
 
 
@@ -250,7 +264,7 @@ def _jz_gate(job):
 
 
 def _hard_fails(fails):
-    return [x for x in fails or [] if str(x).startswith(("GATE:", "RESUME:"))]
+    return [x for x in fails or [] if str(x).startswith(("GATE:", "RESUME:", "HOLD:"))]
 
 
 def jz_submit(job=None, force=False):
@@ -261,7 +275,7 @@ def jz_submit(job=None, force=False):
     if not before["open"] or before["files"] != 1:
         return "REFUSED: run STEP=resume, then the gate"
     url = js("location.href")
-    job = job or _jzgate.gate_job_for(url)
+    job = job or _jz_job(url)
     if not force and not _jz_passed(job, url, before["loaded"]):
         return "REFUSED: run toolkit/run/gate.py for this tab and job first (GATE PASS required)"
     if before["captcha"] == 0:
@@ -273,9 +287,11 @@ def jz_submit(job=None, force=False):
     if fails and not force:
         return "REFUSED: live gate FAIL %d: %s" % (len(fails), " | ".join(fails))
     forced = (" | FORCE (user's call) over %d FAIL" % len(fails)) if fails else ""
+    _jzsubmit.guard(url, job, tab=_jz_tab())   # hold mode: the user's approval for this job on this tab (run/approve.py)
     ok, pos = hit_test(by_id("resumator-submit-resume"))
     if not ok:
         return "REFUSED: submit link obstructed"
+    control_guard(by_id("resumator-submit-resume"), strict=True)
     click_at_xy(pos["x"], pos["y"])
     s = None
     for _ in range(20):

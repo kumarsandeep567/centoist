@@ -382,7 +382,7 @@ class GateCallSite(unittest.TestCase):
                  mock.patch.object(g, "_ashby_tiers", lambda *a, **k: []), \
                  mock.patch.object(g, "posting_locations", lambda *a, **k: ([], None)), \
                  mock.patch.object(g, "logged_form_upload", lambda *a, **k: None), \
-                 mock.patch.object(g, "sent_resume", lambda url, fm: ("abc", "resumes/x.pdf")), \
+                 mock.patch.object(g, "sent_resume", lambda url, fm, job=None: ("abc", "resumes/x.pdf")), \
                  mock.patch.object(g, "resume_text_check", rt), mock.patch.object(g, "keyword_floor_check", kf), \
                  mock.patch.dict(sys.modules, {"answers_log": fake_log}):
                 fails, warns = g.gate(p, verbose=False)

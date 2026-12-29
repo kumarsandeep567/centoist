@@ -87,6 +87,7 @@ def sf_open_apply(posting_url):
     b = js(safe_fields("(()=>{const e=[...document.querySelectorAll('button,a,input')].filter(e=>!sensitive(e)&&/^apply now\\s*»?$/i.test((e.innerText||e.value||'').trim())&&e.getBoundingClientRect().width>0)[0];if(!e)return null;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()"))
     if not b:
         return "no Apply now button"
+    point_guard(b["x"], b["y"])   # the posting page's Apply now opens the form; the classifier lets it through
     click_at_xy(b["x"], b["y"]); wait(2)
     m = js("(()=>{const e=[...document.querySelectorAll('.dropdown-menu a')].find(e=>e.innerText.trim()==='Apply Now'&&e.getBoundingClientRect().width>0);if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()")
     if m:

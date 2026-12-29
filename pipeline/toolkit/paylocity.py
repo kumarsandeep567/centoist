@@ -140,7 +140,8 @@ def py_send():
     """Submit after the user ticked the acknowledgement; 'confirmed' | 'ack not ticked' | 'no_confirmation'."""
     if not js("(%s||{}).checked" % _pid("applyAcknowledgement")):
         return "ack not ticked"
-    click_expr("[...document.querySelectorAll('button')].find(b=>b.getBoundingClientRect().width>0&&b.innerText.trim()==='Submit')")
+    submit_guard()
+    click_expr("[...document.querySelectorAll('button')].find(b=>b.getBoundingClientRect().width>0&&b.innerText.trim()==='Submit')", strict=True)
     for _ in range(10):
         wait(2)
         if "/Success/" in page_info()["url"] or "has been received" in (js("document.body.innerText") or ""):

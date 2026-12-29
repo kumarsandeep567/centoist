@@ -33,7 +33,8 @@ RUN = TK / "run"
 def common_functions(*names, **namespace):
     """The named functions from run/_common.py, defined in `namespace` (the rest of _common.py is not run)."""
     tree = ast.parse((RUN / "_common.py").read_text(encoding="utf-8"))
-    defs = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
+    defs = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names
+            or isinstance(n, ast.Assign) and any(getattr(t, "id", "") in names for t in n.targets)]
     assert len(defs) == len(names), names
     exec(compile(ast.Module(body=defs, type_ignores=[]), "_common.py", "exec"), namespace)
     return namespace
@@ -138,13 +139,21 @@ class RunnerGate(unittest.TestCase):
             self.gate_calls.append(path)
             return list(fails), []
         envd = {"JOB": "jobs/x.md", "FORCE": "1" if force else ""}
-        ns = common_functions("require_gate", "check_click", load=lambda *a: None, js=lambda *a: "https://example.com/apply",
+        self.guard_calls = []
+        self.control = None
+        import submit_policy
+        ns = common_functions("require_gate", "check_click", "run_job", "gate_blocks", "HARD_FAILS",
+                              load=lambda *a: None, js=lambda *a: "https://example.com/apply",
                               env=lambda k, d=None, required=False: envd.get(k, d), job_path=lambda p: p,
-                              gate_job_for=lambda url: "jobs/x.md", gate=gate, _re=__import__("re"))
+                              gate_job_for=lambda url: "jobs/x.md", gate=gate, _re=__import__("re"), _os=os,
+                              page_url=lambda: "https://example.com/apply", _submit_policy=submit_policy,
+                              control_info=lambda expr: self.control, submit_guard=self.guard_calls.append,
+                              page_signals=lambda: {"host": "example.com"}, tab_id=lambda: "TAB1",
+                              wait=lambda *a: None)
         return ns, log
 
     def call(self, ns, log, fn="require_gate", *args):
-        with mock.patch.dict(sys.modules, {"answers_log": log}):
+        with mock.patch.dict(sys.modules, {"answers_log": log}), mock.patch.dict(os.environ, {}):
             return ns[fn](*args)
 
     def test_no_logged_pass_refuses_without_running_the_gate(self):
@@ -163,21 +172,51 @@ class RunnerGate(unittest.TestCase):
         ns, log = self.gate_ns(passed=True, fails=[])
         self.assertIsNone(self.call(ns, log))
         self.assertEqual(self.gate_calls, ["jobs/x.md"])
+        self.assertEqual(self.guard_calls, ["jobs/x.md"])   # then the submit hold, for the same job
+
+    def test_gate_fail_never_reaches_the_submit_hold(self):
+        ns, log = self.gate_ns(passed=True, fails=["SPONSOR: answer contradicts the profile"])
+        with self.assertRaises(SystemExit):
+            self.call(ns, log)
+        self.assertEqual(self.guard_calls, [])
+
+    def test_force_does_not_skip_the_submit_hold(self):
+        ns, log = self.gate_ns(passed=False, fails=["LOCATION: the user's call"], force=True)
+        self.call(ns, log)
+        self.assertEqual(self.guard_calls, ["jobs/x.md"])
 
     def test_force_over_decided_fails_only(self):
         ns, log = self.gate_ns(passed=False, fails=["LOCATION: the user's call"], force=True)
         self.assertIsNone(self.call(ns, log))
-        for hard in ("GATE: employer bars AI help", "RESUME: no resume attached"):
+        for hard in ("GATE: employer bars AI help", "RESUME: no resume attached", "HOLD: essay drafts waiting"):
             ns, log = self.gate_ns(passed=False, fails=[hard], force=True)
             with self.assertRaises(SystemExit):
                 self.call(ns, log)
+            self.assertEqual(self.guard_calls, [], hard)
 
     def test_generic_click_on_submit_needs_the_gate(self):
         ns, log = self.gate_ns(passed=False, fails=[])
-        for label in ("Submit application", "Send", "Complete application", "One-click apply"):
+        for label in ("Submit application", "Send", "Complete application", "One-click apply", "Apply without saving",
+                      "Apply"):
             with self.assertRaises(SystemExit, msg=label):
                 self.call(ns, log, "check_click", label)
-        self.assertIsNone(self.call(ns, log, "check_click", "Next"))
+        for label in ("Next", "Send code", "Easy Apply"):
+            self.assertIsNone(self.call(ns, log, "check_click", label), label)
+
+    def test_generic_click_reads_the_resolved_control(self):
+        ns, log = self.gate_ns(passed=False, fails=[])
+        # an Apply link that opens the form is navigation
+        self.control = {"label": "Apply", "tag": "a", "href": "/jobs/123/apply", "page_filled": 0, "page_files": 0}
+        self.assertIsNone(self.call(ns, log, "check_click", "Apply", "EXPR"))
+        # the same label on a submit button of a filled form is the final click
+        self.control = {"label": "Apply", "tag": "button", "type": "submit", "in_form": True, "form_filled": 4,
+                        "page_filled": 4, "page_files": 1}
+        with self.assertRaises(SystemExit):
+            self.call(ns, log, "check_click", "Apply", "EXPR")
+        # the caller's pattern does not decide: CLICK=Sub resolving to Submit application is final
+        self.control = {"label": "Submit application", "tag": "button", "type": "submit"}
+        with self.assertRaises(SystemExit):
+            self.call(ns, log, "check_click", "Sub", "EXPR")
 
     def test_every_submit_step_starts_with_require_gate(self):
         for name, steps in self.STEPS.items():
@@ -191,6 +230,10 @@ class RunnerGate(unittest.TestCase):
             for step in steps:
                 first = found.get(step)
                 self.assertIsNotNone(first, (name, step))
+                if (name, step) == ("oracle", "code"):
+                    # the start-of-flow identity code needs no gate; the final code does (o_code_final)
+                    self.assertTrue(isinstance(first, ast.If) and "o_code_final" in ast.unparse(first.test), first)
+                    first = first.body[0]
                 self.assertTrue(isinstance(first, ast.Expr) and isinstance(first.value, ast.Call)
                                 and getattr(first.value.func, "id", "") == "require_gate", (name, step))
 

@@ -97,6 +97,8 @@ def df_q_radio(label_start, want):
 
 
 def df_next(label="Next"):
+    """Click the visible button with this exact text; click_expr classifies it (strict, with the label: "Submit" needs
+    submit_guard, an unreadable control is refused)."""
     b = "[...document.querySelectorAll('button')].find(b=>b.getBoundingClientRect().width>0&&b.innerText.trim()===%s)" % json.dumps(label)
-    click_expr(b); wait(4)
+    click_expr(b, label, strict=True); wait(4)
     return df_errors()

@@ -157,18 +157,31 @@ def ea_page():
 
 
 def ea_click(label):
-    """Click a modal button by text or aria-label (Next, Review, Submit application, Save)."""
+    """Click a modal button by text or aria-label (Next, Review, Submit application, Save). After the scroll, the
+    button goes through core.control_guard (strict, with the label: Submit application needs submit_guard)."""
     _profile.linkedin_consent()
-    r = js("(()=>{const b=[...window.__dlg.querySelectorAll('button')].find(b=>(b.innerText.trim()||b.getAttribute('aria-label'))===" + json.dumps(label) + ");if(!b)return null;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()")
+    b = "[...window.__dlg.querySelectorAll('button')].find(b=>(b.innerText.trim()||b.getAttribute('aria-label'))===" + json.dumps(label) + ")"
+    r = js("(()=>{const b=" + b + ";if(!b)return null;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()")
     if not r:
         raise Exception('no button ' + label)
+    control_guard(b, label, strict=True)
     click_at_xy(r['x'], r['y']); wait(2.5)
 
 
+UPLOAD_LABEL = re.compile(r"\b(upload|resume|r\u00e9sum\u00e9|cv|attach|browse|choose file)\b", re.I)
+
+
 def ea_upload(label='Upload resume', path=None):
+    """Open the resume file chooser and set the file. It clicks only an upload control: the label must name an upload
+    (upload / resume / CV / attach / browse) and not be a final label, and the element must be a <label> for a file
+    input or a button inside the dialog's upload area (one that sits next to an input[type=file])."""
     _profile.linkedin_consent()
+    import submit_policy as _sp
+    if not UPLOAD_LABEL.search(str(label or "")) or _sp.final_action({"label": label})[0]:
+        raise SystemExit("REFUSED: ea_upload clicks only an upload control; %r is not one" % label)
     def click():
-        r = js("(()=>{const b=[...document.querySelectorAll('button,label,[role=button]')].find(b=>b.getBoundingClientRect().width>0&&(b.innerText.trim()||b.getAttribute('aria-label'))===" + json.dumps(label) + ");if(!b)return null;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()")
+        r = js("(()=>{const ok=b=>{if(b.tagName==='LABEL')return !!(b.control&&b.control.type==='file')||!!b.querySelector('input[type=file]');let p=b;for(let k=0;k<4&&p;k++){p=p.parentElement;if(p&&p.querySelector('input[type=file]'))return true}return false};"
+               "const b=[...document.querySelectorAll('button,label,[role=button]')].find(b=>b.getBoundingClientRect().width>0&&(b.innerText.trim()||b.getAttribute('aria-label'))===" + json.dumps(label) + "&&ok(b));if(!b)return null;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()")
         if not r:
             raise Exception('no button ' + label)
         click_at_xy(r['x'], r['y'])
@@ -350,8 +363,9 @@ def ea_submit(expect=None):
     """On the review page: untick 'Follow <company>' (the last checkbox; its label has no stable text match),
     click Submit application, and confirm. Returns True only when 'Application submitted' shows.
     expect = the resume filename that must show in the review page's Resume block (e.g. '<track>.pdf');
-    it refuses to submit otherwise."""
+    it refuses to submit otherwise. Hold mode: refuses without the user's approval (submit_guard)."""
     _profile.linkedin_consent()
+    submit_guard()
     ea_page()
     t = js("window.__dlg.innerText")
     btns = js("[...window.__dlg.querySelectorAll('button')].map(b=>b.innerText.trim())") or []

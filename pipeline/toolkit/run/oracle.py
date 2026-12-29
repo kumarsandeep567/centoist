@@ -6,7 +6,8 @@
 #   STEP=full    o_full() then o_run (easy-apply summary -> full form)
 #   STEP=review  every section: BACK to section 1, o_review() per section, NEXT
 #   STEP=submit  o_submit() (after the user's go-ahead) -> 'code' | 'confirmed'
-#   STEP=code    CODE=123456: o_code(CODE) (VERIFY completes it); closes the tab on 'confirmed'
+#   STEP=code    CODE=123456: o_code(CODE) (VERIFY completes it: the gate and the submit policy first, except for the
+#                start-of-flow identity code); closes the tab on 'confirmed'
 import os
 exec(open((os.environ.get("TOOLKIT") or ("pipeline/toolkit" if os.path.isdir("pipeline/toolkit") else "toolkit")) + "/run/_common.py", encoding="utf-8").read())
 load("oracle")
@@ -58,7 +59,8 @@ else:
         require_gate()
         print("SUBMIT:", o_submit())
     elif step == "code":
-        require_gate()
+        if o_code_final():   # easy-apply's last step or the post-SUBMIT code: VERIFY sends the application
+            require_gate()
         r = o_code(env("CODE", required=True))
         print(r)
         if r.get("state") == "confirmed":

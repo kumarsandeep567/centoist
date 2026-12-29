@@ -165,9 +165,10 @@ class JazzSteps(unittest.TestCase):
         bounce = dict(form, files=0, open=False, loaded=2000, error="Please fix the highlighted errors")
         click = Mock()
         with patch.multiple(jz, create=True, by_id=str, js=lambda _: "url", wait=lambda _: None,
-                            hit_test=lambda _: (True, dict(x=3, y=4)), click_at_xy=click), \
+                            control_guard=Mock(), hit_test=lambda _: (True, dict(x=3, y=4)), click_at_xy=click), \
                 patch.object(jz, "_jz_passed", return_value=False) as passed, \
                 patch.object(jz, "_jz_gate", return_value=[]), \
+                patch.object(jz._jzsubmit, "guard", return_value="approved"), \
                 patch.object(jz, "jz_status", side_effect=[form, form, dict(form, captcha=100),
                                                           RuntimeError("context destroyed"), bounce]):
             self.assertIn("GATE PASS", jz.jz_submit())

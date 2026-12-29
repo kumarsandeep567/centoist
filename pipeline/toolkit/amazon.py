@@ -9,12 +9,15 @@ _VIS = "(e=>e.getBoundingClientRect().width>0)"
 
 
 def amz_click(text, exact=True):
-    """Scroll + click_at_xy on the visible button / link with this text."""
+    """Scroll + click_at_xy on the visible button / link with this text (exact, or its start when exact=False). After
+    the scroll, the control it resolves to goes through core.control_guard (strict, with the text when exact): a final
+    one needs submit_guard, an unreadable one is refused."""
     cond = "(b.innerText||'').trim()===%s" % _json.dumps(text) if exact else "(b.innerText||'').trim().startsWith(%s)" % _json.dumps(text)
     b = "[...document.querySelectorAll('button,a,[role=button]')].find(b=>%s&&b.getBoundingClientRect().width>0)" % cond
     if not js("!!(%s)" % b):
         return False
     js("(%s).scrollIntoView({block:'center'})" % b); wait(0.5)
+    control_guard(b, text if exact else None, strict=True)
     r = js("(()=>{const q=(%s).getBoundingClientRect();return {x:q.x+q.width/2,y:q.y+q.height/2}})()" % b)
     click_at_xy(r["x"], r["y"]); wait(4)
     return True
@@ -154,13 +157,20 @@ def amz_continue():
     return amz_step()
 
 
+def amz_step_expr(step_name):
+    """The visible element whose text is step_name (a progress-list step, or whatever else carries that text)."""
+    return ("[...document.querySelectorAll('a,button,li,span,div')].filter(x=>x.getBoundingClientRect().width>0&&x.children.length<=1"
+            "&&(x.innerText||'').trim()===%s)[0]" % _json.dumps(step_name))
+
+
 def amz_goto(step_name):
-    """Click a step in the progress list (e.g. after a resume upload bounced the page back)."""
-    e = ("[...document.querySelectorAll('a,button,li,span,div')].filter(x=>x.getBoundingClientRect().width>0&&x.children.length<=1"
-         "&&(x.innerText||'').trim()===%s)[0]" % _json.dumps(step_name))
+    """Click a step in the progress list (e.g. after a resume upload bounced the page back). The element it resolves to
+    goes through core.control_guard: STEPNAME="Submit application" is the final click, not navigation."""
+    e = amz_step_expr(step_name)
     if not js("!!(%s)" % e):
         return "NO STEP"
     js("(%s).scrollIntoView({block:'center'})" % e); wait(0.4)
+    control_guard(e, step_name, strict=True)
     r = js("(()=>{const b=(%s).getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2}})()" % e)
     click_at_xy(r["x"], r["y"]); wait(4)
     return amz_step()
@@ -192,6 +202,7 @@ def amz_submit():
     """Submit application (real click), then the result: summary?result=success + the thank-you line."""
     if "Review application and forms" not in (js("document.body.innerText") or ""):
         return "NOT ON REVIEW"
+    submit_guard()
     if not amz_click("Submit application"):
         return "NO SUBMIT BUTTON"
     wait(4)

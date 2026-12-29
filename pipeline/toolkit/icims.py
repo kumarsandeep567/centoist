@@ -13,7 +13,11 @@ def ic_center(expr):
     js("(()=>{const e=%s;e.scrollIntoView({block:'center',behavior:'instant'})})()" % expr); wait(0.5)
     return js("(()=>{const f=document.querySelector('iframe').getBoundingClientRect();const q=(%s).getBoundingClientRect();return {x:f.x+q.x+q.width/2,y:f.y+q.y+q.height/2,w:q.width}})()" % expr)
 def ic_click(expr):
-    r = ic_center(expr); click_at_xy(r['x'], r['y']); wait(0.6)
+    """Click expr (an element in the form iframe); after the scroll, a final button-like control goes through
+    core.control_guard (dropdowns, options and fields never do)."""
+    r = ic_center(expr)
+    control_guard(expr, strict=True)
+    click_at_xy(r['x'], r['y']); wait(0.6)
 def ic_sel(sid, text):
     sel = "%s.getElementById(%r)" % (D, sid)
     cur = js("(()=>{const s=%s;return (s.options[s.selectedIndex]||{}).text||''})()" % sel)

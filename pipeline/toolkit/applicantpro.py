@@ -12,10 +12,13 @@ def _btn(rx):
 
 
 def ap_click(rx):
+    """Click the first visible button matching rx. click_expr classifies the element it resolves to (strict: not rx,
+    and an unreadable control is refused), so ap_click("^Sub") reaching Submit needs submit_guard() like
+    ap_submit()."""
     b = _btn(rx)
     if not js("!!(%s)" % b):
         return "NO BUTTON " + rx
-    click_expr(b); wait(5)
+    click_expr(b, strict=True); wait(5)
     return True
 
 
@@ -151,5 +154,6 @@ def ap_resume():
 
 def ap_submit():
     """The final 'Submit Application' (after the user's read-back go-ahead). Confirmation: /apply/thanks.php."""
+    submit_guard()
     ap_click(r"^Submit Application$"); wait(6)
     return "confirmed" if "thanks.php" in page_info()["url"] or "Application Complete" in ap_text(3000) else ap_text(500)

@@ -4,6 +4,7 @@ import profile_fixture  # noqa: F401  (sets CENTOIST_PROFILE before any pipeline
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -31,7 +32,7 @@ class _Browser:
         self.click = Mock()
         self.js = Mock(return_value=extra.pop("js_value", None))
         p = patch.multiple(mod, create=True, js=self.js, wait=lambda *_: None, click_at_xy=self.click,
-                           hit_test=lambda *_: (True, dict(x=3, y=4)), by_id=str, **extra)
+                           control_guard=Mock(), hit_test=lambda *_: (True, dict(x=3, y=4)), by_id=str, **extra)
         p.start()
         self.addCleanup(p.stop)
 
@@ -87,6 +88,11 @@ class JobviteSubmit(_Browser, unittest.TestCase):
         p = patch.object(jv._jvlog, "entries", return_value=[])
         p.start()
         self.addCleanup(p.stop)
+        # the submit hold (submit_policy.guard) has its own tests (test_submit_hold.py); here it allows the click
+        self.guard = Mock(return_value="approved")
+        p = patch.object(jv._jvsubmit, "guard", self.guard)
+        p.start()
+        self.addCleanup(p.stop)
 
     def run_submit(self, state, logged=True, fails=(), force=False):
         with patch.object(jv, "jv_status", side_effect=[state, jv_state(url=URL + "Confirmation".replace("apply", ""),
@@ -125,6 +131,14 @@ class JobviteSubmit(_Browser, unittest.TestCase):
         g.assert_called_once_with(JOB)
         self.click.assert_called_once_with(3, 4)
         self.assertTrue(out.startswith("Application Sent!"))
+        self.guard.assert_called_once_with(URL, JOB, tab=mock.ANY)
+
+    def test_submit_hold_refusal_stops_the_click(self):
+        import submit_policy
+        self.guard.side_effect = submit_policy.Refused("SUBMIT HOLD: no approval recorded")
+        with self.assertRaises(SystemExit):
+            self.run_submit(jv_state(captcha=420))
+        self.click.assert_not_called()
 
     def test_force_sends_over_decided_fails_but_not_an_unsolved_captcha(self):
         out, g = self.run_submit(jv_state(captcha=420), logged=False, fails=["LINK: no anchor"], force=True)
@@ -161,6 +175,10 @@ class JazzSubmit(_Browser, unittest.TestCase):
     def setUp(self):
         self.stub(jz, js_value=URL)
         self.form = dict(files=1, open=True, confirmed=False, captcha=300, error="", loaded=1000)
+        self.guard = Mock(return_value="approved")   # the submit hold: test_submit_hold.py
+        p = patch.object(jz._jzsubmit, "guard", self.guard)
+        p.start()
+        self.addCleanup(p.stop)
 
     def run_submit(self, state, passed=True, fails=(), force=False):
         with patch.object(jz, "jz_status", side_effect=[state, dict(state, confirmed=True)]), \
@@ -197,6 +215,14 @@ class JazzSubmit(_Browser, unittest.TestCase):
         out, g = self.run_submit(self.form)
         self.click.assert_called_once_with(3, 4)
         self.assertEqual(out, "Your application has been received.")
+        self.guard.assert_called_once_with(URL, JOB, tab=mock.ANY)
+
+    def test_submit_hold_refusal_stops_the_click(self):
+        import submit_policy
+        self.guard.side_effect = submit_policy.Refused("SUBMIT HOLD: no approval recorded")
+        with self.assertRaises(SystemExit):
+            self.run_submit(self.form)
+        self.click.assert_not_called()
 
     def test_force_sends_over_decided_fails_but_not_without_resume_or_captcha(self):
         out, g = self.run_submit(self.form, passed=False, fails=["LINK: no anchor"], force=True)

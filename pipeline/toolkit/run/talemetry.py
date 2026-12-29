@@ -1,5 +1,5 @@
 # Jobvite Talemetry step runner (pipe into browser-harness).
-#   STEP=launch  SUB=<careers posting tab substring>: click the javascript Apply, open the iframe url in its own tab
+#   STEP=launch  [JOB=<file> to save form_url] SUB=<careers posting tab substring>: click the javascript Apply, open the iframe url in its own tab
 #                ('talemetry'), then the dump below
 #   STEP=dump    : step, page text head (N=), visible fields (type | label | value | id tail), buttons
 #   STEP=fill    FILL='[["text","^First Name","<first name>"],["select","^Country","United States"],["id","<id tail>","v"]]'
@@ -20,7 +20,10 @@ if step == "launch":
     print("iframe:", u)
     if not u:
         raise SystemExit("no apply.talemetry.com iframe")
+    if urlsplit(u).hostname != "apply.talemetry.com" or not urlsplit(u).path.startswith("/application/"):
+        raise SystemExit("REFUSED: unexpected Talemetry iframe URL")
     open_tab(u, "talemetry")
+    record_form_url(u.split("?")[0].split("#")[0])
 else:
     attach("talemetry")
 stub_dialogs()
@@ -38,7 +41,7 @@ if step == "fill":
         except Exception as ex:
             print("FAIL", kind, key, str(ex)[:150])
 elif step == "click":
-    check_click(env("CLICK", required=True))
+    check_click(env("CLICK", required=True), tm_button(env("CLICK", required=True), int(env("IDX", "0"))))
     print("clicked:", tm_click(env("CLICK", required=True), int(env("IDX", "0"))))
 elif step == "upload":
     pdf = env("RESUME") or track_pdf(env("TRACK", required=True))

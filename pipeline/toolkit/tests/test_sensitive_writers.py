@@ -139,7 +139,8 @@ class TalemetryNextGate(unittest.TestCase):
         g = {"__name__": "talemetry_test", "env": env, "_re": re, "_json": json, "load": lambda *a: None,
              "attach": lambda *a: None, "stub_dialogs": lambda: None, "check_application_policy": lambda: None,
              "tm_step": lambda: step_label, "require_gate": lambda: calls.append("gate"),
-             "tm_next": lambda: calls.append("next") or "ok", "check_click": lambda label: calls.append("check_click"),
+             "tm_next": lambda: calls.append("next") or "ok", "check_click": lambda label, expr=None: calls.append("check_click"),
+             "tm_button": lambda text, idx=0: "BUTTON",
              "tm_click": lambda label, idx=0: calls.append("click:" + label) or "ok",
              "page_info": lambda: {"url": "https://example.com/apply"}, "js": lambda *a: "", "tm_fields": lambda: [],
              "print": lambda *a, **k: None}

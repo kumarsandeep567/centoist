@@ -1,7 +1,8 @@
 # SmartRecruiters one-click step runner (pipe into browser-harness).
 #   STEP=open       JOB=jobs/FILE.md [URL=<posting or applyUrl>]: opens the posting's applyUrl (the API's
 #                   `...?oga=true` link; a bare oneclick-ui/.../publication/<uuid> without ?dcr_ci showed "Exception
-#                   occurred"), then sr_profile(track PDF) + sr_city; prints the page-1 values
+#                   occurred") and records it as the job file's form_url for job lookup and approval checks,
+#                   then sr_profile(track PDF) + sr_city; prints the page-1 values
 #   STEP=questions  sr_next() to /screening (if still on page 1), then the question list (uuid prefix, type, required,
 #                   label, options) from the screening definition JSON, and the spl-radio-group count / labels
 #   STEP=answer     ANSWERS='[["select","<id>","<school>"],["radio",0,"Yes"],["text","<id>","MM/DD/YYYY"]]'
@@ -31,6 +32,9 @@ def values():
 if step == "open":
     j = job(env("JOB", required=True))
     u = apply_url(env("URL") or j["url"])
+    if "/oneclick-ui/" in u:
+        # the form's own url (publication uuid), for gate_job_for and the approval conflict check
+        jobfiles.set_fields(job_path(env("JOB")), {"form_url": u.split("#")[0]})
     co = (_re.search(r"/(?:company/)?([A-Za-z0-9]+)/", u.split("smartrecruiters.com", 1)[-1]) or [None, ""])[1]
     open_tab(u, "oneclick-ui/company/" + co if co else "smartrecruiters.com")
     cdp("Emulation.setFocusEmulationEnabled", enabled=True)

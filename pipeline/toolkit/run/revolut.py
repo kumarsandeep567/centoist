@@ -129,6 +129,7 @@ elif step == "submit":
     ok, r = hit_test(b)
     if not ok:
         raise SystemExit("submit not clickable (a modal open? STEP=check)")
+    control_guard(b, strict=True)
     click_at_xy(r["x"], r["y"])
     msg = ""
     for _ in range(12):

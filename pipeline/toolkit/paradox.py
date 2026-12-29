@@ -20,7 +20,8 @@ def ox_send(msg, w=6):
 
 
 def ox_pick(opt, w=6):
-    """Click a quick-reply button / option whose text is exactly `opt` (the newest one on the page)."""
+    """Click a quick-reply button / option whose text is exactly `opt` (the newest one on the page). click_expr
+    classifies it: a Submit option goes through submit_guard()."""
     e = "[...document.querySelectorAll('button,[role=button],[role=option],label,li')].filter(e=>e.getBoundingClientRect().width>0&&e.innerText.trim()===%s).pop()" % json.dumps(opt)
     if not js("!!(%s)" % e):
         return 'NO OPTION %r in %s' % (opt, ox_options()[-8:])

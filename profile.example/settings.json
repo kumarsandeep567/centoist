@@ -1,6 +1,7 @@
 {
   "_doc": {
     "_about": "Optional settings. Every filter and check below is off/empty by default; delete a key or leave it empty to keep the default. Keys that start with '_' are ignored.",
+    "submit": "\"hold\" (default; also when absent, null or anything but \"auto\"): Centoist fills forms and stops before the final submit / apply / send click; a form is sent only after you approve that one application (Claude records your words on the form's tab with toolkit/run/approve.py SUB=<tab> JOB=<file> WORDS=<your words>; the approval expires after 24 h and is spent when the job is marked submitted). \"auto\": clean forms that pass the pre-submit gate are submitted under the pipeline/CLAUDE.md rules without asking. CENTOIST_SUBMIT=hold in the environment (the hold-all run option) holds even in auto mode. (submit_policy.py, core.py, run/_common.py)",
     "tracks": "List of resume track folder names under profile/resumes/ in order, e.g. [\"backend\", \"ml\"]. When absent or empty, uses the subfolders that exist under profile/resumes/ (excluding archive). (profile.py)",
     "track_title_rules": "Optional map of {\"<regex>\": \"<track>\"} to default a job title to a track when no resume is picked yet. Empty by default. (profile.py)",
     "resume_basename": "File name of each track resume without the extension; {TRACK} becomes the track label. Default 'Resume-{TRACK}' gives resumes/backend/Resume-Backend.md and .pdf. This is the file name employers see. (profile.py)",
@@ -38,6 +39,7 @@
     "project_style_checks": "When true, enables project-section style checks (capitalization, anchor links, no project years, 2-4 bullets) in the gate's resume-text check and resume_pdf.py. false (default) = off. (content_lint.py, gate.py, cli/resume_pdf.py)",
     "omit_bachelor_dates": "When true, form fillers clear Bachelor's degree dates. false (default) = keep dates. (oracle.py, greenhouse.py, paycom.py)"
   },
+  "submit": "hold",
   "tracks": [
     "backend",
     "ml"

@@ -20,6 +20,7 @@ if TOOLKIT not in sys.path:
 from sensitive_fields import safe_fields
 import profile as _profile
 import resume_archive as _ra
+import submit_policy as _submit_policy
 
 PIPELINE = str(_profile.PIPELINE)
 REPO = str(_profile.ROOT)
@@ -33,7 +34,8 @@ def _log_resume(path):
         if path and (_profile.DRAFTS in Path(ap).parents or "reference" in os.path.basename(ap).lower()):
             return
         if path and (_profile.RESUMES in Path(ap).parents or "resume" in os.path.basename(path).lower()):
-            r = _ra.log_upload(path, page_info().get("url", ""), os.environ.get("BU_NAME", "default"))
+            r = _ra.log_upload(path, page_info().get("url", ""), os.environ.get("BU_NAME", "default"), tab=tab_id(),
+                               job=os.environ.get("JOB"))
             print(f"resume archived: {r['file']}")
     except Exception as e:
         print("resume archive failed:", e)
@@ -149,9 +151,21 @@ def attach(sub, take=False, first=False):
                             % (len(t), sub, ' | '.join(x['url'][:70] for x in t)))
         t = pick
     _check_site(t[0]['url'])
-    _claim(t[0]['targetId'], take)
+    if not _claim(t[0]['targetId'], take):
+        raise Exception("the tab was claimed by another agent")
     switch_tab(t[0])
     _focus()
+    return t[0]["targetId"]
+
+
+# All toolkit URL loads use this harness primitive, including site-specific goto helpers.
+if "_bh_goto_url" not in globals():
+    _bh_goto_url = globals().get("goto_url")
+
+
+def goto_url(url):
+    _submit_policy.clear_tab(tab_id())
+    return _bh_goto_url(url)
 
 
 def open_tab(url, sub=None, new=False):
@@ -164,6 +178,8 @@ def open_tab(url, sub=None, new=False):
         switch_tab(t)
         if page_info()['url'] != url:
             goto_url(url)
+        else:
+            _submit_policy.clear_tab(t['targetId'])
     else:
         tid = cdp("Target.createTarget", url="about:blank", background=True)["targetId"]
         _claim(tid); switch_tab(tid); goto_url(url)
@@ -193,13 +209,20 @@ def center_of(expr):
     return js("(()=>{const e=%s;const b=e.getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2}})()" % expr)
 
 
-def click_expr(expr):
-    r = center_of(expr); click_at_xy(r['x'], r['y']); wait(0.4)
+def click_expr(expr, label=None, strict=False):
+    """Real click on the element expr resolves to. After scrolling it into view (the selector is evaluated again
+    there), control_guard() classifies it: a final button-like control needs submit_guard(); inputs, textareas,
+    labels and options never do (typing into a field never triggers the guard). label / strict: see control_guard."""
+    r = center_of(expr)
+    control_guard(expr, label, strict)
+    click_at_xy(r['x'], r['y']); wait(0.4)
 
 
-def raw_click(expr):
-    """Explicit CDP press/release. Some React menus (some Eightfold tenants) ignore click_at_xy."""
+def raw_click(expr, label=None, strict=False):
+    """Explicit CDP press/release. Some React menus (some Eightfold tenants) ignore click_at_xy. Classified after the
+    scroll, as in click_expr."""
     r = center_of(expr); wait(0.3); r = center_of(expr)
+    control_guard(expr, label, strict)
     cdp("Input.dispatchMouseEvent", type="mouseMoved", x=r['x'], y=r['y'])
     cdp("Input.dispatchMouseEvent", type="mousePressed", x=r['x'], y=r['y'], button="left", clickCount=1); wait(0.08)
     cdp("Input.dispatchMouseEvent", type="mouseReleased", x=r['x'], y=r['y'], button="left", clickCount=1)
@@ -319,8 +342,143 @@ def hit_test(expr):
     return ok, r
 
 
+def record_form_url(url, job=None):
+    """Save the destination of a known form opener. Never replace conflicting evidence with the new tab."""
+    import jobfiles
+    job = job or os.environ.get("JOB")
+    if not job:
+        return
+    path = job if os.path.isfile(job) else jobfiles.find(job)
+    try:
+        fm = jobfiles.read(path)
+        _submit_policy.approval_source(fm, url, opening=True)
+        _submit_policy.check_other_jobs(path, fm, url)
+        jobfiles.set_fields(path, {"form_url": url})
+    except (OSError, ValueError) as exc:
+        raise SystemExit("REFUSED: cannot record form_url for %s. %s" % (os.path.basename(path), exc))
+
+
+def page_url():
+    """The attached tab's url: page_info(), else location.href (a dialog pending in another tab hides page_info's
+    url), else ''."""
+    for read in (lambda: (page_info() or {}).get("url"), lambda: js("location.href")):
+        try:
+            u = read()
+        except Exception:  # noqa: BLE001
+            u = None
+        if isinstance(u, str) and u.startswith(("http://", "https://")):
+            return u
+    return ""
+
+
+def tab_id():
+    """The attached tab's CDP target id, or None when it cannot be read."""
+    try:
+        t = current_tab()
+    except Exception:  # noqa: BLE001
+        return None
+    t = t.get("targetId") if isinstance(t, dict) else None
+    return t if isinstance(t, str) and t else None
+
+
+def submit_guard(job=None):
+    """The submit policy (toolkit/submit_policy.py): call right before any final submit / apply / send-application
+    click or key. Returns in "submit": "auto" mode, or in hold mode when run/approve.py recorded the user's go-ahead for
+    this job on this tab (JOB= from the environment when not given: run/_common.run_job() sets it once per run; else
+    the one approval bound to this tab), the tab is still on the host it was approved on, and the page shows no other
+    posting; otherwise one SystemExit line saying what to do. hold-all (CENTOIST_SUBMIT=hold) always refuses."""
+    return _submit_policy.guard(page_url(), job or os.environ.get("JOB") or None, tab=tab_id())
+
+
+# What a click is about to hit: the control (label, tag, type, role, href, its form) and page signals, for
+# submit_policy.final_action(). Reads the control's own document (same-origin iframes); ADP's Electronic Signature
+# heading / signature field is searched through open shadow roots. A lone location field does not prove a search form.
+CONTROL_JS = r"""/*control*/(()=>{let e=(%s);if(!e||!e.getBoundingClientRect)return null;
+const B='button,a,input[type=submit],input[type=button],input[type=image],[role=button],sdf-button,spl-button';
+e=(e.closest&&e.closest(B))||e;
+const d=e.ownerDocument||document;
+const vis=x=>{const r=x.getBoundingClientRect();return r.width>0&&r.height>0};
+const txt=x=>String((x&&(x.innerText||x.textContent))||'');
+const nm=x=>[x.name,x.id,x.getAttribute('placeholder'),x.getAttribute('aria-label'),x.getAttribute('autocomplete')].filter(Boolean).join(' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ').toLowerCase();
+const Q=/^(q|query|search|keywords?)$/i,L=/\b(location|where|zip|radius|distance)\b/;
+const skip=['hidden','submit','button','checkbox','radio','file','image','reset','password'];
+const fields=r=>[...r.querySelectorAll('input,textarea,select')].filter(x=>!skip.includes((x.type||'').toLowerCase())&&vis(x));
+const searchy=x=>x.type==='search'||Q.test(x.name)||Q.test(x.id);
+const filled=r=>fields(r).filter(x=>x.tagName!=='SELECT'&&String(x.value||'').trim()&&!searchy(x)&&!L.test(nm(x))
+  &&!(x.closest&&x.closest('[role=search],header,nav,footer'))).length;
+const f=e.form||(e.closest&&e.closest('form'))||null;
+let search=!!(e.closest&&e.closest('[role=search]'));
+if(f&&!search){
+  const fs=fields(f);
+  search=f.getAttribute('role')==='search'||(fs.length>0&&!f.querySelector('input[type=file],textarea')&&
+    (searchy(f)||fs.some(searchy))&&fs.every(x=>searchy(x)||L.test(nm(x))));
+}
+const roots=[];(function w(r){roots.push(r);r.querySelectorAll('*').forEach(x=>{if(x.shadowRoot)w(x.shadowRoot)})})(d);
+const all=s=>roots.flatMap(r=>[...r.querySelectorAll(s)]).filter(vis);
+const ES=/\b(electronic signature|e-?signature|e-?sign)\b/i;
+const esign=all('h1,h2,h3,legend,[role=heading],[aria-current=step],[aria-current=page],[aria-current=true]').some(h=>(h.hasAttribute('aria-current')||!(h.closest&&h.closest('nav,ol,ul,[role=list],[role=tablist]')))&&ES.test(txt(h)))
+  ||all('input,textarea,sdf-input').some(x=>/\bsignature\b/i.test(nm(x)+' '+(x.getAttribute('label')||'')));
+const loc=(d.defaultView&&d.defaultView.location)||location;
+const step=/\bSTEP\s+([0-9]+)\s+OF\s+([0-9]+)/i;
+const m=all('[aria-current=step],[role=progressbar],progress').map(x=>step.exec(txt(x)||x.getAttribute('aria-valuetext'))).find(Boolean)
+  ||(/(^|\.)talemetry\.com$/i.test(loc.hostname)&&step.exec(txt(d.body)));
+const files=[...d.querySelectorAll('input[type=file]')].filter(x=>x.files&&x.files.length).length;
+return {label:String(e.innerText||e.value||e.getAttribute('aria-label')||e.textContent||'').trim().slice(0,120),
+  tag:(e.tagName||'').toLowerCase(),type:(e.getAttribute('type')||'').toLowerCase(),role:(e.getAttribute('role')||'').toLowerCase(),
+  href:e.getAttribute('href')||'',in_form:!!f,search:search,form_filled:f?filled(f):0,page_filled:filled(d),page_files:files,
+  esign:esign,step:m?[m[1],m[2]]:null,host:loc.hostname||'',
+  path:loc.pathname||'',identity:/confirm your identity/i.test(txt(d.body))}})()"""
+
+
+def control_info(expr):
+    """CONTROL_JS for expr, or None when the element is missing or the page cannot be read."""
+    try:
+        info = js(CONTROL_JS % expr)
+    except Exception:  # noqa: BLE001
+        return None
+    return info if isinstance(info, dict) else None
+
+
+def page_signals():
+    """The page half of CONTROL_JS (esign, step, host, filled fields), read on document.body; {} when unreadable."""
+    return control_info("document.body") or {}
+
+
+def control_guard(expr, label=None, strict=False):
+    """The shared final-action check (submit_policy.final_action) on the control expr resolves to: its own label, tag,
+    role, href and form, and the page signals; a final one goes through submit_guard(), the user's own step (ADP's
+    Electronic Signature page) is refused outright.
+    The exact label is classified in context. Labeled and strict helpers refuse unreadable controls after one retry.
+    Bare low-level wrappers also focus fields before typing and let unreadable targets pass."""
+    info = control_info(expr)
+    if info is None:
+        wait(0.3)
+        info = control_info(expr)
+    if info is None:
+        if strict or label:
+            _submit_policy.unreadable_control()
+        return None
+    return submit_guard() if _submit_policy.decide(info, label, strict) else None
+
+
+def point_guard(x, y):
+    """control_guard for a coordinate click: the element at (x, y) (elementFromPoint)."""
+    return control_guard("document.elementFromPoint(%f,%f)" % (x, y), strict=True)
+
+
+def submit_click_guard(label):
+    """Label-only form of control_guard, for a caller that knows the label but not the element: a final label goes
+    through submit_guard() (an "Apply" counts as final here, since the page is not read)."""
+    if _submit_policy.final_action({"label": label})[0]:
+        return submit_guard()
+    return None
+
+
 def submit_button(rx=r'^submit( application)?$', do=False, raw=False):
-    """Hit-test the submit button; click only when do=True. Read the confirmation yourself afterwards."""
+    """Hit-test the submit button; click only when do=True (submit_guard() first: hold mode needs the user's
+    approval; the hit-test alone never does). Read the confirmation yourself afterwards."""
+    if do:
+        submit_guard()
     b = button_expr(rx)
     if not js("!!(%s)" % b):
         raise Exception('no button matching ' + rx)
@@ -328,8 +486,9 @@ def submit_button(rx=r'^submit( application)?$', do=False, raw=False):
     print('hit', ok)
     if ok and do:
         if raw:
-            raw_click(b)
+            raw_click(b, strict=True)
         else:
+            control_guard(b, strict=True)
             click_at_xy(r['x'], r['y'])
     return ok
 

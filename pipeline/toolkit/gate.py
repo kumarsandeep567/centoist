@@ -568,7 +568,10 @@ def hold_check(text):
         return []
     out, how = [], " (after the user's go-ahead: toolkit/cli/release_hold.py JOB \"<their words>\")"
     hold = str(fm.get("hold") or "").strip()
-    if hold:
+    import submit_policy as _sp
+    if _sp.is_ready_hold(hold):   # hold mode's clean form: the user's approval (approve.py) releases it
+        out.append("HOLD: %s (with the user's go-ahead on the finished form, run %s)" % (hold, _sp.APPROVE_CMD))
+    elif hold:
         out.append("HOLD: the job file is held: %s%s" % (hold[:160], how))
     try:
         score = float(str(fm.get("score") or "").strip().strip('"'))
@@ -585,25 +588,31 @@ def hold_check(text):
     return out
 
 
-def _url_ids(u):
-    """Job-ish ids in a url (uuids, long tokens, 6+ digit numbers) that contain a digit: path words such as Oracle's
-    'CandidateExperience' or Workday's site name are shared by every job on the host, so they never count."""
-    return {x for x in _gre.findall(r"[0-9a-f]{8}-[0-9a-f-]{27}|(?<![\w])[A-Za-z0-9_-]{10,}|\d{6,}", u or "")
-            if _gre.search(r"\d", x)}
+def _gate_tab():
+    """The attached tab's CDP target id (core.tab_id in the harness), or None outside it."""
+    f = globals().get("tab_id")
+    if callable(f):
+        try:
+            return f()
+        except Exception:  # noqa: BLE001
+            return None
+    return None
 
 
-def logged_form_upload(url, hours=24, row=False):
-    """Find the newest upload on the same form within the time window, matching the posting ID first."""
+def logged_form_upload(url, hours=24, row=False, tab=None, job=None):
+    """Require a matching posting, or the same job / tab for an ID-less step. Conflicts always win."""
     import datetime as _dt
-    from urllib.parse import urlsplit
+    import submit_policy as _sp
     p = _profile.UPLOADS
     try:
         rows = [_gjson.loads(l) for l in open(p, encoding="utf-8") if l.strip()]
     except (OSError, ValueError):
         return None
-    cur = urlsplit(url or "")
-    key = lambda s: (s.netloc.lower(), s.path.rstrip("/"), s.query)
-    ids = _url_ids(cur.path + "?" + cur.query)
+    tab = tab if tab is not None else _gate_tab()
+    host = _sp._host(url)
+    if not host:
+        return None
+    ids = _sp.posting_ids(url)
     now = _dt.datetime.now(_dt.timezone.utc)
     for r in reversed(rows):
         try:
@@ -612,31 +621,50 @@ def logged_form_upload(url, hours=24, row=False):
             continue
         if t.tzinfo is None or (now - t).total_seconds() > hours * 3600:
             continue
-        u = urlsplit(str(r.get("url") or ""))
+        ru = str(r.get("url") or "")
         name = _gos.path.basename(r.get("source") or r.get("file") or "")
         if _gre.sub(r"^[0-9a-f]{12}-", "", name).lower() not in _TRACK_PDF:
             continue
-        same_job = _gre.search(r"/jobs/(\d+)/", u.path) and _gre.search(r"/jobs/(\d+)/", cur.path) and \
-            _gre.search(r"/jobs/(\d+)/", u.path).group(1) == _gre.search(r"/jobs/(\d+)/", cur.path).group(1)
-        if key(u) == key(cur) or (u.netloc.lower() == cur.netloc.lower() and (ids & _url_ids(u.path + "?" + u.query) or same_job)):
+        if _sp.posting_conflict(ru, url):
+            continue
+        logged_job = r.get("job")
+        if logged_job and job and _sp._key(logged_job) != _sp._key(job):
+            continue
+        if ids and _sp.posting_ids(ru):
+            hit = _sp.same_posting(ru, url)
+        else:
+            same_job = job and logged_job and _sp._key(logged_job) == _sp._key(job)
+            hit = host == _sp._host(ru) and (same_job or (tab and r.get("tab") == tab))
+        if hit:
             return r if row else "%s (%s, uploaded %s)" % (r.get("source"), r.get("sha"), r.get("time"))
     return None
 
 
 def gate_job_for(url):
-    """The active job file whose url / apply_url ids appear in this tab url (as audit.py matches them)."""
+    """The one active job file whose url / apply_url / form_url names the posting on this tab
+    (same site and tenant or a recognized handoff, with a shared posting ID). None when no job or several match
+    (then the caller passes JOB=). In hold mode a send resolves its job from the tab-bound approval first
+    (run/_common.run_job)."""
     import jobfiles as _jf
-    from urllib.parse import urlsplit
-
-    def ids(u):
-        s = urlsplit(u or "")
-        return _url_ids(s.path) or _url_ids(s.query)
+    import submit_policy as _sp
+    if not _sp.posting_ids(url):
+        return None
+    found = []
     for p in _jf.paths(closed=False):
-        fm = _jf.read(p)
-        if fm.get("status") in ("ready_to_fill", "ready_for_review") and \
-           any(k in url for u in (fm.get("url"), fm.get("apply_url")) for k in ids(str(u or ""))):
-            return p
-    return None
+        try:
+            fm = _jf.read(p)
+        except (OSError, UnicodeError):
+            continue
+        if fm.get("status") not in ("ready_to_fill", "ready_for_review"):
+            continue
+        if not any(_sp.same_posting(fm.get(k), url, redirects=True) for k in ("url", "apply_url", "form_url")):
+            continue
+        try:
+            _sp.approval_source(fm, url)  # another URL in the same file can still contradict the match
+        except ValueError:
+            continue
+        found.append(p)
+    return found[0] if len(found) == 1 else None
 
 
 def _toolkit_dir():
@@ -802,10 +830,10 @@ def bank_unresolved(fm):
             for s in left]
 
 
-def sent_resume(url, fm):
+def sent_resume(url, fm, job=None):
     """(sha12, pdf path from pipeline/) of the resume this form is sending: the latest upload logged on this form
     (uploads.jsonl), else the job file's resume_file / resume_sha; ('', '') when neither says."""
-    r = logged_form_upload(url, row=True)
+    r = logged_form_upload(url, row=True, job=job)
     if r and r.get("sha"):
         source = r.get("source") or r.get("file")
         return str(r["sha"]), _profile.rel(_profile.PROFILE / source) if source else ""
@@ -874,12 +902,22 @@ def gate(job_path=None, verbose=True):
     """Collect the attached tab's answers and run gate_check. Prints FAIL / WARN lines; returns (fails, warns)."""
     import jobfiles as _jf
     url = page_info().get("url") or js("location.href")  # a dialog pending in another tab hides "url"
-    job_path = job_path or gate_job_for(url)
+    if not job_path:   # the job approved on this tab first (run/approve.py), else the one this tab's posting names
+        import submit_policy as _sp
+        if _sp.mode() == "hold":
+            job_path = _sp.bound_job(_gate_tab())
+        job_path = job_path or gate_job_for(url)
     if not job_path:
         f = ["GATE: no active job file matches this tab (%s); pass JOB=" % url[:80]]
         print("\n".join("   FAIL " + x for x in f))
         return f, []
-    text = open(job_path, encoding="utf-8").read()
+    try:
+        text = open(job_path, encoding="utf-8").read()
+    except (OSError, UnicodeError):
+        failure = "GATE: the job file could not be read"
+        if verbose:
+            print("   FAIL", failure)
+        return [failure], []
     fm = _jf.frontmatter(text)
     jd = text.split("## Job description", 1)[-1] if "## Job description" in text else ""
     notes = text.split("## Notes", 1)[-1].split("## Job description", 1)[0] if "## Notes" in text else ""
@@ -933,12 +971,12 @@ def gate(job_path=None, verbose=True):
     if _NO_RESUME in fails and \
        not _gre.search(r"\b(resume|résumé|cv)\b", data.get("body", ""), _gre.I):
         # a final page with no resume field at all: accept the upload logged earlier on this same form
-        up = logged_form_upload(url)
+        up = logged_form_upload(url, job=job_path)
         if up:
             fails.remove(_NO_RESUME)
             warns.append("RESUME: this page has no resume field; uploaded earlier on this form: %s. Check it is "
                          "this job's tailored copy" % up)
-    sent = sent_resume(url, fm)
+    sent = sent_resume(url, fm, job=job_path)
     kfails, kwarns = keyword_sha_check(fm, *sent)
     warns += kwarns
     for f_, w_ in (resume_text_check(fm, jd, sent), keyword_floor_check(fm, jd, sent)):

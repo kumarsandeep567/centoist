@@ -7,7 +7,8 @@
 #   STEP=set    SUB= SET='[[name, value]]' SELECT='[[name, option text]]' RADIO='[[name, value]]' CHECK='[[name, value]]'
 #               text by input name, select by exact option text, radio /
 #               checkbox by name + value (custom cards: cards[<uuid>][field0])
-#   STEP=send   SUB= [JOB=]  pre-submit gate first (gate.py; FORCE=1 only after the user's call), then lv_send():
+#   STEP=send   SUB= [JOB=]  pre-submit gate first (gate.py; FORCE=1 only after the user's call, never over GATE /
+#               RESUME / HOLD), the submit policy, then lv_send():
 #               'confirmed' (/thanks) closes nothing; read it back, then set_status.py and tabs.py STEP=close
 # Never submits from fill / set. Optional SMS / marketing consents are the user's.
 import os
@@ -62,11 +63,14 @@ elif step == "set":
                 click_expr(e); wait(0.4)
     show()
 elif step == "send":
-    # Refuse a failed gate unless the user explicitly approved an override.
+    path = run_job()   # one job for the gate and every submit guard below
+    # Refuse a failed gate unless the user explicitly approved an override (never for GATE / RESUME / HOLD).
     load("gate")
-    _gf, _gw = gate(job_path(env("JOB")) if env("JOB") else None)
-    if _gf and (env("FORCE") != "1" or any(x.startswith("GATE:") for x in _gf)):
-        raise SystemExit("send: REFUSED by the pre-submit gate (%d FAIL); fix the form or get the user's call, then FORCE=1" % len(_gf))
+    _gf, _gw = gate(path)
+    if gate_blocks(_gf):
+        raise SystemExit("send: REFUSED by the pre-submit gate (%d FAIL); fix the form or get the user's call, then "
+                         "FORCE=1 (never over GATE / RESUME / HOLD)" % len(_gf))
+    submit_guard(path)
     print(lv_send())
     print(page_info()["url"])
 else:

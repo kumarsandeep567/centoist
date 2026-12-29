@@ -4,7 +4,8 @@
 #              gh_autofill(plan entry) (opens the embed form in its own tab), extra answers via gh_fill, then the
 #              resume box, question / EEO values, still-required fields and a submit hit-test (never clicks submit)
 #   STEP=send  JID=<job id> [TOKEN=<board token>] [JOB=] [FORCE=1]: the pre-submit gate (toolkit/gate.py; a FAIL
-#              refuses the click unless FORCE=1), then gh_send(); prints 'confirmed' | 'security_code' (ask the user for the
+#              refuses the click unless FORCE=1, which never overrides GATE: / RESUME: / HOLD:), then the submit hold
+#              (hold mode: the user's approval for this job and this tab from run/approve.py), then gh_send(); prints 'confirmed' | 'security_code' (ask the user for the
 #              emailed code, they type it, run send again) | 'invalid_code' | 'unset: [...]'; closes the tab on 'confirmed'
 #              SAVE=WORK/answers.json: before the click, write every free-text answer in the form ([{"prompt", "answer"}],
 #              textareas over 200 chars) for toolkit/cli/essay_save.py (the user's own edits, saved to the profile essays directory)
@@ -32,6 +33,11 @@ if step == "fill":
         e["track"] = env("TRACK")
     print(e["company"], "|", e["title"], "|", e["track"])
     r = gh_autofill(e, resume_path=env("RESUME") or track_pdf(e["track"]))
+    form = page_url()
+    if (_submit_policy.domain(_submit_policy._host(form) or "", "greenhouse.io")
+            and jid in _submit_policy.posting_ids(form)):
+        record_form_url("https://job-boards.greenhouse.io/embed/job_app?for=%s&token=%s" % (e["token"], jid),
+                        env("JOB") or e.get("file"))
     print("autofill errors:", r.get("errors"))
     extra = _json.loads(env("EXTRA", "[]"))
     for lab, pre in _json.loads(env("ESSAYS", "[]")):
@@ -71,12 +77,15 @@ elif step == "review":
 elif step == "send":
     tok = env("TOKEN") or entry_for(env("PLAN", required=True))["token"]
     attach("token=%s" % jid)
-    # Refuse a failed gate unless the user explicitly approved an override.
+    path = run_job()   # one job for the gate and every submit guard below
+    # Refuse a failed gate unless the user explicitly approved an override (never for GATE / RESUME / HOLD).
     load("gate")
-    _gf, _gw = gate(job_path(env("JOB")) if env("JOB") else None)
-    if _gf and (env("FORCE") != "1" or any(x.startswith("GATE:") for x in _gf)):
-        print("send: REFUSED by the pre-submit gate (%d FAIL); fix the form or get the user's call, then FORCE=1" % len(_gf))
+    _gf, _gw = gate(path)
+    if gate_blocks(_gf):
+        print("send: REFUSED by the pre-submit gate (%d FAIL); fix the form or get the user's call, then FORCE=1 "
+              "(never over GATE / RESUME / HOLD)" % len(_gf))
         raise SystemExit(0)
+    submit_guard(path)   # before SAVE, so a refused send leaves no side effect
     if env("SAVE"):
         ans = js(safe_fields(r"""[...document.querySelectorAll('textarea[id^=question_]')].filter(t=>!sensitive(t)&&(t.value||'').length>200).map(t=>{const l=document.getElementById(t.id+'-label');return {prompt:((l&&l.innerText)||t.id).replace(/\s+/g,' ').replace(/\*$/,'').trim(),answer:t.value}})""")) or []
         save_answers(ans)

@@ -1,6 +1,7 @@
 """Jobvite Talemetry forms. Open the application iframe in its own tab. Check parsed dates and education. A blank page after submission may require reloading to see confirmation."""
 from sensitive_fields import safe_fields
 import json as _json
+import re as _re
 
 
 def tm_launch(wait_s=6):
@@ -59,14 +60,30 @@ def tm_set(id_suffix, value):
 
 
 def tm_click(text, idx=0):
-    """Real mouse click on the idx-th visible button / link whose text is `text` (case-insensitive: the UI uppercases)."""
-    b = ("[...document.querySelectorAll('button,a,[role=button]')].filter(b=>b.offsetParent&&b.textContent.trim().toUpperCase()==%s)[%d]"
-         % (_json.dumps(text.upper()), idx))
+    """Real mouse click on the idx-th visible button / link whose text is `text` (case-insensitive: the UI uppercases).
+    A final control (SUBMIT; raw_click classifies it, strict, with the text) and NEXT on the last or an unnumbered step
+    (tm_final_next, and the shared classifier's step signal) go through submit_guard(); this covers tm_next() and
+    direct calls."""
+    if str(text).strip().upper() == "NEXT" and tm_final_next():
+        submit_guard()
+    b = tm_button(text, idx)
     if not js("!!(%s)" % b):
         return False
     js("(%s).scrollIntoView({block:'center'})" % b); wait(0.4)
-    raw_click(b); wait(3)
+    raw_click(b, text, strict=True); wait(3)
     return True
+
+
+def tm_button(text, idx=0):
+    """The expression tm_click clicks (run/talemetry.py classifies the same element)."""
+    return ("[...document.querySelectorAll('button,a,[role=button]')].filter(b=>b.offsetParent&&b.textContent.trim().toUpperCase()==%s)[%d]"
+            % (_json.dumps(str(text).upper()), idx))
+
+
+def tm_final_next():
+    """True when NEXT may send the application: the last step ("STEP N OF N") or a step the page does not number."""
+    m = _re.fullmatch(r"STEP ([0-9]+) OF ([0-9]+)", tm_step() or "")
+    return not m or not 0 < int(m[1]) < int(m[2])
 
 
 def tm_next():
@@ -81,7 +98,9 @@ def tm_next():
 
 
 def tm_submit():
-    """Click SUBMIT, then reload the application url: 'already been completed' means it went through."""
+    """Click SUBMIT, then reload the application url: 'already been completed' means it went through. submit_guard()
+    first, unconditionally: the send never depends on reading the control."""
+    submit_guard()
     url = page_info()["url"]
     if not tm_click("SUBMIT"):
         return "NO SUBMIT BUTTON"

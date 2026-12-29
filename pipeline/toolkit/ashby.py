@@ -337,12 +337,16 @@ def ashby_autofill(entry, resume_path=None):
 
 
 def submit(do):
-    """Hit-tests 'Submit Application' (elementFromPoint returns an inner span, so compare closest('button'))."""
+    """Hit-tests 'Submit Application' (elementFromPoint returns an inner span, so compare closest('button')); clicks
+    only when do=True, after submit_guard() (hold mode needs the user's approval; the hit-test alone never does)."""
+    if do:
+        submit_guard()
     btn = "[...document.querySelectorAll('button')].find(b=>/^submit application$/i.test(b.innerText.trim()))"
     r = center_of(btn); wait(0.8); r = center_of(btn)
     ok = js("(()=>{const b=%s;const h=document.elementFromPoint(%f,%f);return !!h&&!!h.closest('button')&&h.closest('button')===b})()" % (btn, r['x'], r['y']))
     print('hit', ok)
     if ok and do:
+        control_guard(btn, strict=True)
         click_at_xy(r['x'], r['y']); wait(10)
         print('ERR:', errors()[:500])
         print('AFTER:', js("document.body.innerText")[:500].replace('\n', ' | '))

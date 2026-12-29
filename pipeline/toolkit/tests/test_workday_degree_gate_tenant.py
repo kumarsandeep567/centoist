@@ -18,6 +18,16 @@ from test_profile import SYNTHETIC, use_profile
 TK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+def common_parts(*names, **namespace):
+    """Named functions / constants from run/_common.py, defined in `namespace` (the rest is not run)."""
+    import ast
+    tree = ast.parse(open(os.path.join(TK, "run", "_common.py"), encoding="utf-8").read())
+    keep = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names
+            or isinstance(n, ast.Assign) and any(getattr(t, "id", "") in names for t in n.targets)]
+    exec(compile(ast.Module(body=keep, type_ignores=[]), "_common.py", "exec"), namespace)
+    return {k: namespace[k] for k in names}
+
+
 def wd_ns(js_fn=None):
     with open(os.path.join(TK, "workday.py"), encoding="utf-8") as fh:
         src = fh.read()
@@ -132,7 +142,10 @@ class SubmitGate(unittest.TestCase):
              "jobfiles": type("JF", (), {"read": staticmethod(lambda p: {})}),
              "attach": lambda s: None, "cdp": lambda *a, **k: None,
              "wd_submit": lambda: calls.append(("submit",)) or "Application Submitted",
-             "close_work_tab": lambda: calls.append(("close",))}
+             "close_work_tab": lambda: calls.append(("close",)),
+             # run/_common.py: one job per run, the hard-fail rule, the submit policy
+             "run_job": lambda: envs["JOB"], "submit_guard": lambda p=None: calls.append(("guard", p))}
+        g.update(common_parts("gate_blocks", "HARD_FAILS", env=env))
         g["load"] = lambda *names: g.update(gate=gate_stub) if "gate" in names else None
         fr = type("FR", (), {"set_job": staticmethod(lambda *a, **k: None), "salary_target": staticmethod(lambda: None)})
         gt = type("GT", (), {"_ranges": staticmethod(lambda t: [])})
@@ -159,11 +172,18 @@ class SubmitGate(unittest.TestCase):
 
     def test_gate_pass_submits(self):
         calls, _ = self.run_submit([])
-        self.assertEqual([c[0] for c in calls], ["gate", "submit", "close"])
+        self.assertEqual([c[0] for c in calls], ["gate", "guard", "submit", "close"])
+        self.assertEqual(calls[0][1], calls[1][1])          # the gate and the submit policy check one job
 
     def test_force_overrides(self):
         calls, _ = self.run_submit(["X"], force="1")
         self.assertIn(("submit",), calls)
+
+    def test_force_never_overrides_hard_fails(self):
+        for hard in ("GATE: employer bars AI help", "RESUME: no resume attached", "HOLD: essay drafts waiting"):
+            calls, out = self.run_submit([hard], force="1")
+            self.assertNotIn(("submit",), calls, hard)
+            self.assertIn("REFUSED", out)
 
 
 # ---- wd_audit_skills matches whole tokens -------------------------------------------------------------------------

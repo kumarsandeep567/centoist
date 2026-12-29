@@ -5,7 +5,8 @@
 #                RESUME=<tailored PDF>: upload that copy (and audit skills against its .md) instead of the track PDF
 #   STEP=next    wd_next() on a page the user answered, then wd_run
 #   STEP=review  print wd_review()
-#   STEP=submit  the pre-submit gate (toolkit/gate.py; any FAIL refuses unless FORCE=1), then wd_submit() (after the
+#   STEP=submit  the pre-submit gate (toolkit/gate.py; any FAIL refuses unless FORCE=1, never a GATE / RESUME / HOLD
+#                one), the submit policy, then wd_submit() (after the
 #                re-read) and close the tab on a confirmation
 # KEEP=<label regex> (or the job file's `keep_answers:` field; `keep:` is stale.py's expiry exemption, not read here): questions whose current answer is the user's choice; never changed.
 import os
@@ -53,12 +54,15 @@ else:
     elif step == "review":
         print(wd_step()); print(wd_review())
     elif step == "submit":
-        # Refuse a failed gate unless the user explicitly approved an override.
+        path = run_job()   # one job for the gate and every submit guard below
+        # Refuse a failed gate unless the user explicitly approved an override (never for GATE / RESUME / HOLD).
         load("gate")
-        _gf, _gw = gate(job_path(env("JOB")))
-        if _gf and (env("FORCE") != "1" or any(x.startswith("GATE:") for x in _gf)):
-            print("submit: REFUSED by the pre-submit gate (%d FAIL); fix the form or get the user's call, then FORCE=1" % len(_gf))
+        _gf, _gw = gate(path)
+        if gate_blocks(_gf):
+            print("submit: REFUSED by the pre-submit gate (%d FAIL); fix the form or get the user's call, then FORCE=1 "
+                  "(never over GATE / RESUME / HOLD)" % len(_gf))
             raise SystemExit(0)
+        submit_guard(path)
         r = wd_submit(); print("SUBMIT:", r)
         if r.startswith("Application Submitted") or r.startswith("Candidate Home"):
             if re.search(r"more tasks|tasks to complete|my tasks", r, re.I) and not re.search(r"\bno\s+more\s+tasks\b", r.replace("\xa0", " "), re.I):   # NBSP-safe; the pattern held backspace chars in an earlier version

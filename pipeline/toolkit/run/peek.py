@@ -2,7 +2,8 @@
 #   STEP=open   URL=<url> SUB=<tab substring>: open_tab(URL), then the dump below
 #   STEP=dump   SUB=: url, visible dialog text (or body text), every visible field with its label and value
 #               (inputs, selects, textareas, role=combobox / checkbox / radio with aria-checked), visible buttons
-#   STEP=click  SUB= CLICK=<exact button / link text> [NOTARGET=1]: click it (NOTARGET drops target=_blank so a popup
+#   STEP=click  SUB= CLICK=<exact button / link text> [NOTARGET=1]: click it (a final control needs the gate and the
+#               submit policy first: run/_common.check_click; NOTARGET drops target=_blank so a popup
 #               "Apply" link stays in this tab), then the dump
 #   Options: N=<body chars, default 2000>  MAXF=<max fields, default 80>  FROM=<text to start the body dump at>
 # Read-only except STEP=click; it never fills anything.
@@ -17,14 +18,16 @@ else:
     attach(sub)
 
 if step == "click":
-    check_click(env("CLICK", required=True))
     b = ("[...document.querySelectorAll('button,a,input[type=submit],[role=button]')].filter(e=>e.getBoundingClientRect().width>0)"
          ".find(e=>(e.innerText||e.value||'').trim()===%s)" % _json.dumps(env("CLICK", required=True)))
+    # the classifier reads the control it resolves to: an Apply link that opens the form passes, an Apply that submits
+    # a filled form needs the gate and the submit policy (require_gate)
+    check_click(env("CLICK", required=True), b)
     if js("!!(%s)" % b):
         _check_site(js("(%s).href || ''" % b))
         if env("NOTARGET") == "1":
             js("(%s).removeAttribute('target')" % b)
-        click_expr(b); wait(4)
+        click_expr(b, strict=True); wait(4)
         print("clicked", env("CLICK"))
     else:
         print("NO BUTTON", env("CLICK"))

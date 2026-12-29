@@ -1,11 +1,35 @@
 """ADP myjobs uses sdf-* web components with shadow DOM. Leave sign-in and signatures to the user. Next on the e-sign page can submit the application."""
 import json
+import re
 from sensitive_fields import safe_fields
+_SDF_BUTTON = """(()=>{const roots=[];(function w(r){roots.push(r);r.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)w(e.shadowRoot)})})(document);
+return roots.flatMap(r=>[...r.querySelectorAll('sdf-button,button')]).filter(e=>{const q=e.getBoundingClientRect();return q.width>0&&q.height>0}).find(e=>(e.innerText||e.textContent||'').trim()===%s)||null})()"""
+
+
+def adp_esign_page():
+    """The Electronic Signature step, where Next sends the application (the user signs it and clicks Next): the active
+    heading / current step (aria-current) or a visible signature field says so, with word boundaries ("Product Design
+    Engineer" is not it; a later "Electronic Signature" entry in the step list is not either). core.page_signals()."""
+    return bool(page_signals().get("esign"))
+
+
+def adp_final_guard(expr, label):
+    """The shared final-action check (core.control_guard, strict, with the label) on the control about to be clicked.
+    Next or Submit on the Electronic Signature step is the user's: refused outright, approval or not."""
+    import submit_policy as _sp
+    if str(label or "").strip().lower() in ("next", "submit") and adp_esign_page():
+        if _sp.mode() == "hold-all":
+            _sp._refuse_hold_all()
+        raise _sp.Refused("SUBMIT HOLD: %s: the Electronic Signature step is the user's; they sign it and click "
+                          "Next." % _sp.USER_STEP)
+    control_guard(expr, label, strict=True)
+
+
 def sdf_click(label):
-    r=js("""(()=>{const roots=[];(function w(r){roots.push(r);r.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)w(e.shadowRoot)})})(document);
-const b=roots.flatMap(r=>[...r.querySelectorAll('sdf-button,button')]).filter(e=>{const q=e.getBoundingClientRect();return q.width>0&&q.height>0}).find(e=>(e.innerText||e.textContent||'').trim()===%r);
-if(!b)return null;const q=b.getBoundingClientRect();return {x:q.x+q.width/2,y:q.y+q.height/2}})()""" % label)
-    if not r: raise Exception('no sdf button '+label)
+    b = _SDF_BUTTON % json.dumps(label)
+    if not js("!!(%s)" % b): raise Exception('no sdf button '+label)
+    adp_final_guard(b, label)
+    r=js("(()=>{const q=(%s).getBoundingClientRect();return {x:q.x+q.width/2,y:q.y+q.height/2}})()" % b)
     click_at_xy(r['x'],r['y'])
 def page_text():
     return js("document.body.innerText")
@@ -64,6 +88,7 @@ def adp_expand(label):
     e = "window.__adp.deep(%s)" % json.dumps(label)
     if not js("!!(%s)" % e):
         return False
+    adp_final_guard(e, label)   # a deep "Submit" / e-sign "Next" is a final click, whatever the caller meant
     click_expr(e)
     wait(2)
     return True
@@ -107,11 +132,13 @@ def adp_pick(group, text, filt=None, tries=2):
 
 
 def adp_click(text):
-    """Deep sdf-button / button by exact text (Next, Save, Previous)."""
+    """Deep sdf-button / button by exact text (Next, Save, Previous); a final control (Submit, or Next on the e-sign
+    page) goes through submit_guard() (adp_final_guard)."""
     adp_lib()
     e = "window.__adp.deep(%s,'sdf-button,button')" % json.dumps(text)
     if not js("!!(%s)" % e):
         return False
+    adp_final_guard(e, text)
     click_expr(e)
     wait(5)
     return True

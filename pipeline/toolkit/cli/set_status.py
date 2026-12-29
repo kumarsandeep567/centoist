@@ -8,6 +8,8 @@
 `rejected` status means. Events set applied / outcome / outcome_at (see toolkit/jobfiles.py).
 On `submitted` it also records the resume version sent (toolkit/resume_archive.py): --resume, else the upload
 logged for this job's site in the last 12 hours, else the resume: field's current PDF.
+On `submitted` it first removes the job's submit approval (run/approve.py; toolkit/submit_policy.py), before the
+status is written, so no later step can leave a live approval on a sent form.
 On `submitted` it also writes the job file's Answers sent block from toolkit/answers_log.py's log (the gate records
 every form it reads; cli/answers_sent.py --add covers pages it cannot see).
 The file then moves to the folder jobfiles.folder() names (rejected / skipped to jobs/closed/applied/ or
@@ -46,6 +48,12 @@ if status == "rejected" and (opt.get("--event") or "rejected") == "rejected":
             if _d <= 2 else "rejected %d days after applying" % _d
         note = note.rstrip() + " [" + _tag + "]"
         print("  " + _tag)
+if status == "submitted":
+    # the per-form submit approval (run/approve.py) covers one application: revoke it before `submitted` is written,
+    # so a later failure here (resume archive, answer log, the move) never leaves a live approval behind
+    import submit_policy
+    if submit_policy.clear(fn) is not None:
+        print("  submit approval: cleared")
 t = re.sub(r'^status: .*$', 'status: ' + status, t, count=1, flags=re.M)
 if note.rstrip() not in t:   # a retried call must not add the note twice
     t = t.replace('\n## Job description', note.rstrip() + '\n\n## Job description', 1)

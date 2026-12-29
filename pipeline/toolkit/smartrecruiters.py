@@ -80,8 +80,10 @@ def sr_city():
 
 
 def sr_next(label="Next"):
+    """Click the visible spl-button / button with this exact text; click_expr classifies it (strict, with the label:
+    "Submit" needs submit_guard, an unreadable control is refused)."""
     b = "%s.find(e=>(e.innerText||'').trim()===%s&&e.getBoundingClientRect().width>0)" % (sr_all("spl-button,button"), json.dumps(label))
-    click_expr(b); wait(6)
+    click_expr(b, label, strict=True); wait(6)
     return page_info()["url"]
 
 
@@ -146,7 +148,9 @@ def sr_text(uuid_prefix, v):
 
 
 def sr_submit():
-    """Click Submit on the screening page (the user ticked the privacy / consent boxes); returns the URL (/success)."""
+    """Click Submit on the screening page (the user ticked the privacy / consent boxes); returns the URL (/success).
+    submit_guard() first, unconditionally: the send never depends on reading the control."""
+    submit_guard()
     return sr_next("Submit")
 
 

@@ -14,7 +14,8 @@ class PathTests(unittest.TestCase):
     def test_private_paths_refused(self):
         for p in ("profile/answers.md", "profile/resumes/base.pdf", "profile/form-answers.json", "profile/consents.json",
                   "profile/settings.json", "answers-private.md", "pipeline/.form-log/x.jsonl", "form-answers.json",
-                  "form-answers.json.bak", "pipeline/form-answers.json", "docs/consents.json", "pipeline/interview-prep/acme.md",
+                  "form-answers.json.bak", "pipeline/form-answers.json", "docs/consents.json", "submit-approvals.json",
+                  "pipeline/submit-approvals.json.lock", "pipeline/interview-prep/acme.md",
                   "references.md", "references/a.md", "pipeline/.env", ".env", "resume-evals/x.json",
                   "resumes/archive/drafts/a.pdf", "answers.md", "resumes/backend/Resume-Backend.pdf", "essays/x.md",
                   "experience/skills.md", "pipeline/jobs/2099-11-25-x.md", "pipeline/jobs/closed/applied/x.md",

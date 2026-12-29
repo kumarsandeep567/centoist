@@ -1,5 +1,5 @@
 # amazon.jobs step runner (pipe into browser-harness).
-#   STEP=open    JID=<job id>: the apply page in its own tab (the user signs in when asked), then the page dump
+#   STEP=open    JID=<job id> [JOB=<file> to save form_url]: the apply page in its own tab (the user signs in when asked), then the page dump
 #   STEP=page    JID=: step heading + selects / radios / text boxes (index, label, value)
 #   STEP=set     JID= SEL='[[k|label_rx, "option"]]' RAD='[["NAME_PREFIX","Yes"]]' TXT='[[k|label_rx, "text"]]'
 #                MULTI='[[k|label_rx, ["A","B"]]]' S2='[[idx, "text"]]' DATE='[[k|label_rx, "YYYY-MM-DD"]]'
@@ -20,6 +20,11 @@ sub = "applicant/jobs/" + jid
 if step == "open":
     open_tab("https://www.amazon.jobs/en-US/applicant/jobs/%s/apply" % jid, sub)
     wait(3)
+    form = page_url()
+    if (_submit_policy.domain(_submit_policy._host(form) or "", "amazon.jobs")
+            and _submit_policy._host(form) != "www.amazon.jobs"
+            and jid in _submit_policy.posting_ids(form)):
+        record_form_url(form.split("?")[0].split("#")[0])
 else:
     attach(sub)
 stub_dialogs()
@@ -52,7 +57,9 @@ if step == "set":
 elif step == "next":
     print("next ->", amz_continue())
 elif step == "goto":
-    print("goto ->", amz_goto(env("STEPNAME", required=True)))
+    # the progress list is navigation; STEPNAME="Submit application" would be the final click: gate + policy first
+    check_click(env("STEPNAME", required=True), amz_step_expr(env("STEPNAME")))
+    print("goto ->", amz_goto(env("STEPNAME")))
 elif step == "review":
     print(amz_review())
 elif step == "resume":

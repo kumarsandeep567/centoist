@@ -178,7 +178,8 @@ def t_clear(suffix):
 def t_submit():
     """Review page Submit ([id$=ftf-submitCmdBottom]). Confirmation: 'Process completed. Thank you for your online
     job submission...'. Returns 'confirmed' or the page head."""
+    submit_guard()
     js("window.alert=m=>{};window.confirm=()=>true")
-    click_expr("document.querySelector('[id$=ftf-submitCmdBottom]')"); wait(12); wait_for_load()
+    click_expr("document.querySelector('[id$=ftf-submitCmdBottom]')", strict=True); wait(12); wait_for_load()
     t = tflat(800)
     return "confirmed" if _tre.search(r"Process completed|Application complete|Thank you for your online job submission", t) else t

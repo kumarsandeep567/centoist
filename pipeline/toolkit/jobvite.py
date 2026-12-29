@@ -38,7 +38,23 @@ import answers_log as _jvlog
 import form_rules as _jvrules
 import gate as _jvgate
 import jobfiles as _jvjobs
+import submit_policy as _jvsubmit
+
 import optmatch as _jvopt
+
+
+def _jv_tab():
+    """The attached tab's CDP target id (core.tab_id in the harness), or None."""
+    f = globals().get("tab_id")
+    return f() if callable(f) else None
+
+
+def _jv_job(url):
+    """The job this send is for when none was given: in hold mode the one approved on this tab (run/approve.py), else
+    the one this tab's posting names (gate.gate_job_for: same exact host and posting id)."""
+    tab = _jv_tab() if _jvsubmit.mode() != "auto" else None
+    return (_jvsubmit.bound_job(tab) if tab else None) or _jvgate.gate_job_for(url)
+
 
 JV_CONFIRM_TEXT = "Application Sent!"
 JV_CONFIRM_PATH = "/applyConfirmation"
@@ -406,7 +422,7 @@ def _jv_gate(job):
 
 
 def _hard_fails(fails):
-    return [x for x in fails or [] if str(x).startswith(("GATE:", "RESUME:"))]
+    return [x for x in fails or [] if str(x).startswith(("GATE:", "RESUME:", "HOLD:"))]
 
 
 def jv_next(job=None, force=False):
@@ -417,7 +433,7 @@ def jv_next(job=None, force=False):
         return jv_page(s), ["no Next button on this page"]
     if not s["resume"]:
         return jv_page(s), ["REFUSED: no resume attached on page 1 (STEP=fill RESUME=...)"]
-    job = job or _jvgate.gate_job_for(s["url"])
+    job = job or _jv_job(s["url"])
     fails = _jv_gate(job)
     if force and (not job or _hard_fails(fails)):
         return jv_page(s), ["REFUSED: FORCE never overrides: " + (" | ".join(_hard_fails(fails)) or "no job file")]
@@ -454,7 +470,7 @@ def jv_submit(job=None, force=False):
         return JV_CONFIRM_TEXT
     if not s["send"]:
         return "REFUSED: not on the Send Application page (STEP=next first)"
-    job = job or _jvgate.gate_job_for(s["url"])
+    job = job or _jv_job(s["url"])
     if not s["page2At"]:   # page 2 reached without STEP=next: a page-1 gate PASS must not count
         js("window.__jvPage2At=Date.now()")
         return "REFUSED: page 2 was reached outside STEP=next; run toolkit/run/gate.py on this page now, then submit"
@@ -471,10 +487,12 @@ def jv_submit(job=None, force=False):
         return "REFUSED: FORCE never overrides: " + " | ".join(_hard_fails(fails))
     if fails and not force:
         return "REFUSED: live gate FAIL %d: %s" % (len(fails), " | ".join(fails))
+    _jvsubmit.guard(s["url"], job, tab=_jv_tab())   # hold mode: the user's approval for this job on this tab (run/approve.py)
     b = "[...document.querySelectorAll('button')].find(b=>b.getClientRects().length&&/^Send Application/.test(b.innerText.trim()))"
     ok, pos = hit_test(b)
     if not ok:
         return "REFUSED: Send Application obstructed"
+    control_guard(b, strict=True)
     click_at_xy(pos["x"], pos["y"])
     for _ in range(25):
         wait(1)

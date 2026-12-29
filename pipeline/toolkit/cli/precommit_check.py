@@ -41,6 +41,7 @@ PRIVATE = [
     (r"^profile/", "local profile"),
     (r"(^|/)form-answers\.json(\.[^/]*)?$", "form-answers.json is local only"),
     (r"(^|/)consents\.json$", "consents.json records the user's own consents, local only"),
+    (r"(^|/)submit-approvals\.json(\.[^/]*)?$", "submit-approvals.json holds the user's per-form send approvals, local only"),
     (r"(^|/)answers-private\.md$", "answers-private.md holds the sensitive answers, local only"),
     (r"(^|/)\.form-log/", "the answers-sent log holds raw form answers (address, self-ID), local only"),
     (r"(^|/)references(\.md$|/)", "references hold third-party data, local only"),

@@ -105,12 +105,19 @@ def cc_radio_groups():
     return js(r"""(()=>{const g={};[...document.querySelectorAll('input[type=radio]')].filter(i=>i.getBoundingClientRect().width>0).forEach(i=>{if(g[i.name]!==undefined)return;let p=i,q='';for(let k=0;k<6&&p;k++){p=p.parentElement;const t=((p&&p.innerText)||'').trim().split('\n')[0];if(t&&!/^(Yes|No|Mobile|Home|Work|Other|Later)$/.test(t)){q=t;break}}g[i.name]=q.slice(0,90)});return Object.entries(g)})()""")
 
 
+def cc_button(text):
+    """The expression cc_click clicks (run/clearcompany.py classifies the same element)."""
+    return ("[...document.querySelectorAll('button,a,input[type=submit]')].find(e=>(e.innerText||e.value||'').trim()===%s"
+            "&&e.getBoundingClientRect().width>0)" % _json.dumps(text))
+
+
 def cc_click(text="Continue"):
-    b = ("[...document.querySelectorAll('button,a,input[type=submit]')].find(e=>(e.innerText||e.value||'').trim()===%s"
-         "&&e.getBoundingClientRect().width>0)" % _json.dumps(text))
+    """Click the visible button / link with this exact text; click_expr classifies it (strict, with the text: "Submit"
+    needs submit_guard, an unreadable control is refused)."""
+    b = cc_button(text)
     if not js("!!(%s)" % b):
         return False
-    click_expr(b)
+    click_expr(b, text, strict=True)
     wait(6)
     return True
 

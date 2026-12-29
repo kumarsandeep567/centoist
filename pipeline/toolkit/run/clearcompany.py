@@ -48,7 +48,7 @@ elif step == "fields":
     for row in cc_fields():
         print("FIELD", row)
 elif step == "next":
-    check_click(env("BTN", "Continue"))
+    check_click(env("BTN", "Continue"), cc_button(env("BTN", "Continue")))
     print("clicked:", cc_click(env("BTN", "Continue")))
     print("ERRORS", cc_errors())
     print(cc_page())

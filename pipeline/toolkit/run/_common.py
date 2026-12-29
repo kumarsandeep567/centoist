@@ -42,7 +42,10 @@ def job_path(path):
 def job(path):
     """Read a job record, resolving paths relative to the pipeline and checking archived folders."""
     path = job_path(path)
-    text = open(path, encoding="utf-8").read()
+    try:
+        text = open(path, encoding="utf-8").read()
+    except (OSError, UnicodeError):
+        raise SystemExit("REFUSED: the job file could not be read")
     fm = jobfiles.frontmatter(text)
     if jobfiles.ai_hold(path):
         raise SystemExit("REFUSED: " + jobfiles.AI_HOLD)
@@ -117,21 +120,74 @@ def check_application_policy(path=None):
         raise SystemExit("REFUSED: " + jobfiles.AI_HOLD)
 
 
-def check_click(label):
-    """Generic click commands must not bypass the application gate."""
-    if _re.search(r"\b(submit|send|finish|complete application|quick apply|one.click apply)\b", label, _re.I):
+# Gate failures FORCE=1 (the user's call) never overrides: the AI bar, a missing / wrong resume, an unreleased hold.
+HARD_FAILS = ("GATE:", "RESUME:", "HOLD:")
+
+
+def gate_blocks(fails):
+    """True when the send must stop: any FAIL without FORCE=1, or a HARD_FAILS one even with it."""
+    return bool(fails) and (env("FORCE") != "1" or any(str(x).startswith(HARD_FAILS) for x in fails))
+
+
+def run_job():
+    """The one job file this run sends for: JOB= when given, else inferred once from the tab (hold mode: the one usable
+    approval bound to this tab, submit_policy.infer; auto: gate_job_for, the same exact host and posting id). Exported
+    as JOB, so the gate and every submit guard later in the run (helpers call submit_guard() with no job) use this same
+    job. One-line SystemExit when no single job can be named."""
+    j = env("JOB")
+    if j:
+        path = job_path(j)
+    else:
+        url = page_url()
+        if _submit_policy.mode() == "auto":
+            load("gate")
+            path = gate_job_for(url)
+        else:
+            path = job_path(_submit_policy.infer(tab_id()))
+        if not path:
+            raise SystemExit("REFUSED: no active job file matches this tab (%s); pass JOB=" % url[:80])
+    _os.environ["JOB"] = path
+    return path
+
+
+def check_click(label, expr=None):
+    """Runner click steps (peek, adp, clearcompany, talemetry, amazon goto): classify the element the step will click
+    (expr: the same expression the helper clicks) with the shared classifier (submit_policy.final_action, any element,
+    plus the exact label and the page signals: ADP's Electronic Signature step, Talemetry's last step). A final control
+    needs the gate and the submit policy (require_gate); the user's own step is refused; a control that exists but
+    cannot be read after one retry is refused. Without expr only the label and the page signals are known (then
+    Apply counts as final). A missing element passes: the helper reports it and clicks nothing."""
+    if expr:
+        if not js("!!(%s)" % expr):
+            return None
+        info = control_info(expr)
+        if info is None:
+            wait(0.3)
+            info = control_info(expr)
+        if info is None:
+            _submit_policy.unreadable_control()
+    else:
+        sig = page_signals()
+        info = {k: sig.get(k) for k in ("esign", "step", "host", "path", "identity")}
+        info["label"] = label
+    if _submit_policy.decide(info, label, any_element=True):
         require_gate()
 
 
 def require_gate():
-    """Require a logged PASS on this page and rerun the gate just before submission."""
+    """Require a logged PASS on this page and rerun the gate just before submission, then the submit policy
+    (core.submit_guard: in the default hold mode, the user's approval for this job and this tab from run/approve.py),
+    all for the one job run_job() names. Hold-all refuses first."""
+    if _submit_policy.mode() == "hold-all":   # hold-all refuses before anything else
+        _submit_policy._refuse_hold_all()
     import answers_log
     load("gate")
     url = js("location.href")
-    path = job_path(env("JOB")) if env("JOB") else gate_job_for(url)
+    path = run_job()
     force = env("FORCE") == "1"
     if not force and not answers_log.passed(path, url, js("performance.timeOrigin")):
         raise SystemExit("REFUSED: run toolkit/run/gate.py for this tab and job first (GATE PASS required)")
     fails, _ = gate(path)
-    if fails and (not force or any(x.startswith(("GATE:", "RESUME:")) for x in fails)):
-        raise SystemExit("REFUSED: live gate failed (GATE PASS required)")
+    if gate_blocks(fails):
+        raise SystemExit("REFUSED: live gate failed (GATE PASS required; FORCE never overrides GATE / RESUME / HOLD)")
+    submit_guard(path)

@@ -2,8 +2,9 @@
 #   JOB=jobs/FILE.md STEP=open     the job's own tab (sub = wellfound.com/jobs/<id>), click Apply, dump the dialog
 #   JOB=...          STEP=paste    put each Essay draft into the dialog box whose label matches its prompt; read back
 #   JOB=...          STEP=read     the dialog: text, fields, each box's value (the user may have edited it)
-#   JOB=...          STEP=send     [SAVE=WORK/answers.json] [FORCE=1]: the pre-submit gate, save the boxes for
-#                                  cli/essay_save.py, click "Send application"; Wellfound then holds it ~5 minutes
+#   JOB=...          STEP=send     [SAVE=WORK/answers.json] [FORCE=1]: the pre-submit gate (FORCE never over GATE /
+#                                  RESUME / HOLD), the submit policy (settings "submit"; run/approve.py on this tab in hold mode),
+#                                  save the boxes for cli/essay_save.py, click "Send application"; Wellfound then holds it ~5 minutes
 #                                  ("will be sent in a few minutes", Undo) before it goes out
 #   JOB=...          STEP=confirm  /jobs/applications in the job's tab: the company's row and status (Pending = sent)
 #   PDF=<abs path>   STEP=resume   [FORCE=1]: upload that PDF as the PROFILE resume (Resume / CV page, own tab)
@@ -102,10 +103,13 @@ elif step == "read":
 
 elif step == "send":
     attach(sub)
+    path = run_job()   # one job for the gate and the submit guard
     load("gate")
-    fails, warns = gate(job_path(env("JOB")))
-    if fails and (env("FORCE") != "1" or any(x.startswith("GATE:") for x in fails)):
-        raise SystemExit("GATE FAIL %d: not sent (fix the form, or the user decides and FORCE=1)" % len(fails))
+    fails, warns = gate(path)
+    if gate_blocks(fails):
+        raise SystemExit("GATE FAIL %d: not sent (fix the form, or the user decides and FORCE=1; never over GATE / "
+                         "RESUME / HOLD)" % len(fails))
+    submit_guard(path)   # hold mode: the user's approval for this job and tab (run/approve.py); before SAVE, no side effect
     boxes = js(BOXES) or []
     if env("SAVE"):
         save_answers([{"prompt": b["label"], "answer": b["value"]} for b in boxes])

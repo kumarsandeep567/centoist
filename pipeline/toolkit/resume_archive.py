@@ -75,9 +75,15 @@ def snap(path):
     return rec
 
 
-def log_upload(path, url="", agent=""):
+def log_upload(path, url="", agent="", tab=None, job=None):
+    """Archive the file and log the upload: time, page url, agent and the tab's CDP target id (tab, when known: the
+    gate matches an upload to the form by tab first, see gate.logged_form_upload)."""
     rec = snap(path)
     rec.update(time=datetime.datetime.now().astimezone().isoformat(timespec="seconds"), url=url, agent=agent)
+    if tab:
+        rec["tab"] = str(tab)
+    if job:
+        rec["job"] = os.path.basename(str(job))
     with open(LOG, "a", encoding="utf-8") as f:
         f.write(json.dumps(rec) + "\n")
     return rec

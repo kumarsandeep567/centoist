@@ -1825,7 +1825,8 @@ def wd_submit():
     """On Review only: click Submit and return the confirmation text, or what blocked it."""
     if js("(document.querySelector('[data-automation-id=pageFooterNextButton]')||{}).innerText") != "Submit":
         return "not on Review (footer button is not Submit)"
-    click_expr("document.querySelector('[data-automation-id=pageFooterNextButton]')"); wait(8)
+    submit_guard()
+    click_expr("document.querySelector('[data-automation-id=pageFooterNextButton]')", strict=True); wait(8)
     errs = wd_errors(); wait(3)
     t = js("document.body.innerText") or ""
     i = t.find("Application Submitted")

@@ -5,6 +5,7 @@ wraps). Standard library only; no browser. Run from pipeline/:
 import json
 import os
 import re
+import tempfile
 import unittest
 from profile_fixture import profile
 
@@ -53,6 +54,12 @@ def wd_ns(panels, set_ok=True):
 
 
 class RoleDescriptionTests(unittest.TestCase):
+    def resume(self, text):
+        with tempfile.NamedTemporaryFile("w", suffix=".md", encoding="utf-8", delete=False) as f:
+            self.addCleanup(os.remove, f.name)
+            f.write(text)
+        return f.name
+
     def test_md_roles_parse_and_plain_text(self):
         ns, _ = wd_ns([])
         roles = ns["md_role_bullets"](MD)
@@ -74,10 +81,8 @@ class RoleDescriptionTests(unittest.TestCase):
                   {"id": "w-3--roleDescription", "title": "Platform Software Engineer", "company": "Acme Robotics",
                    "current": False, "sm": "6", "sy": "2091"}]
         ns, sets = wd_ns(panels)
-        p = os.path.join(os.environ.get("TEMP", "."), "rd_test_resume.md")
-        open(p, "w", encoding="utf-8").write(MD)
+        p = self.resume(MD)
         done, problems = ns["wd_role_descriptions"](p)
-        os.remove(p)
         self.assertEqual(problems, [])
         got = dict(sets)
         self.assertTrue(got["w-1--roleDescription"].startswith("• Built a Python"))
@@ -94,10 +99,8 @@ class RoleDescriptionTests(unittest.TestCase):
                   {"id": "w-3--roleDescription", "title": "Platform Software Engineer", "company": "Acme Robotics",
                    "current": False, "sm": "", "sy": ""}]
         ns, sets = wd_ns(panels)
-        p = os.path.join(os.environ.get("TEMP", "."), "rd_test_resume3.md")
-        open(p, "w", encoding="utf-8").write(md)
+        p = self.resume(md)
         done, problems = ns["wd_role_descriptions"](p)
-        os.remove(p)
         self.assertEqual(problems, [])
         got = dict(sets)
         self.assertTrue(got["w-1--roleDescription"].startswith("• Built a Python"))
@@ -107,15 +110,13 @@ class RoleDescriptionTests(unittest.TestCase):
         panels = [{"id": "w-9--roleDescription", "title": "Data Analyst", "company": "Acme Corp", "current": False,
                    "sm": "", "sy": ""}]
         ns, sets = wd_ns(panels)
-        p = os.path.join(os.environ.get("TEMP", "."), "rd_test_resume2.md")
-        open(p, "w", encoding="utf-8").write(MD)
+        p = self.resume(MD)
         done, problems = ns["wd_role_descriptions"](p)
         self.assertEqual(sets, [])
         self.assertEqual(len(problems), 1)
         ns2, _ = wd_ns([{"id": "w-2--roleDescription", "title": "Backend and Data Engineer", "company": "Example Corp",
                          "current": False, "sm": "", "sy": ""}], set_ok=False)
         _, problems2 = ns2["wd_role_descriptions"](p)
-        os.remove(p)
         self.assertEqual(len(problems2), 1)
 
     def test_base_and_tailored_resume_md_come_out_clean(self):

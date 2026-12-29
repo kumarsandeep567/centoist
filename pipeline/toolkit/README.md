@@ -29,6 +29,7 @@ the versioned sample.
 | `ats_terms_consent()` | the `ats_terms` consent: may the fillers tick ATS terms / privacy / data-processing boxes (`gh_consents`, `wd_autofill_page`)? Without it they leave them for the user |
 | `gmail_consent()` | exits unless the `gmail` consent is recorded (ask the user for the code instead); `gmail.gm_search` / `gm_read_first` and `run/gmail.py` call it |
 | `setup_missing(signoff=True)`, `setup_signoff()`, `confirmed_entries()`, `SETUP` | what still stops the pipeline from searching (CLAUDE.md -> Setup -> Ready to search), `[]` when ready; the saved sign-off in `setup.json`; the bank files with a `confirmed: user, <date>` line |
+| `submit_policy.py` (beside it) | **Hold by default.** `guard(page_url, job, tab)` requires an approval under 24 hours old for an open, readable job on the same tab and exact host. Conflicting posting IDs and tenant changes are refused. In hold mode without `JOB=`, `infer` uses the tab's one usable approval. Auto mode (`"submit": "auto"`) needs no approval and still refuses closed jobs. `CENTOIST_SUBMIT=hold` blocks every guarded action. `final_action` recognizes Submit, Send application, Finish, Quick apply, Apply and save, Oracle's final Verify and Talemetry's last Next. Apply can submit a form or be final on a page with a filled field or uploaded file. Navigation links and search forms pass. ADP's Electronic Signature step belongs to the user. |
 | `render_prompt(text)` | expands `{EXPERIENCE}`, `{RESUMES}`, `{ESSAYS}`, `{ANSWERS_MD}`, and `{<TRACK>_MD}` for each configured track in `../prompts/*.md` |
 
 ## Use inside browser-harness
@@ -62,7 +63,7 @@ the `python` on PATH may be the Microsoft Store stub.
 
 | Module | Covers |
 |---|---|
-| `core.py` | `load`, `attach(sub, take=False, first=False)` (refuses an ambiguous match), `open_tab(url, sub, new=False)` (`new=True` never reuses a tab), `tabs`, `close_work_tab` (per-agent tab ownership in `tab-owners.json`; LinkedIn urls check consent), `stub_dialogs`, `click_expr`, `raw_click`, `type_into`, `set_value`, `set_date`, `select_text`, `upload`, `upload_via_chooser`, `upload_file` (every resume upload is archived and logged), `hit_test`, `submit_button(do=False)`, `dump_fields` (never reads or shows password, OTP, or SSN fields), `form_values` / `form_diff`, `page_text`; `resume_pdf(track)` (each track's current PDF, from `profile.resume_pdf`) |
+| `core.py` | `load`, `attach(sub, take=False, first=False)` (refuses an ambiguous match), `open_tab(url, sub, new=False)` (`new=True` never reuses a tab), `tabs`, `close_work_tab` (per-agent tab ownership in `tab-owners.json`; LinkedIn urls check consent), `stub_dialogs`, `click_expr`, `raw_click`, `type_into`, `set_value`, `set_date`, `select_text`, `upload`, `upload_via_chooser`, `upload_file` (every resume upload is archived and logged), `hit_test`, `submit_button(do=False)` (hit-test only; `do=True` clicks after `submit_guard()`), `submit_guard(job=None)` (the submit hold, `submit_policy.py`, for this tab's `tab_id()`; reads the url from `page_info`, else `location.href`, else refuses), `control_guard(expr, label=None, strict=False)` / `point_guard(x, y)` / `submit_click_guard(label)` (resolve the control, ask the classifier, guard when final; strict or labeled calls refuse unreadable targets after a retry; `click_expr` and `raw_click` call `control_guard` after scrolling and before the click, on button-like elements only), `page_signals()` (ADP e-sign heading, Talemetry step, host), `dump_fields` (never reads or shows password, OTP, or SSN fields), `form_values` / `form_diff`, `page_text`; `resume_pdf(track)` (each track's current PDF, from `profile.resume_pdf`) |
 | `ashby.py` | **`ashby_autofill(entry)`** (one call from a `cli/form_prep.py` plan entry: contact, location, resume, rule answers by label, EEO; never consents or essays), `ashby_extra`, `ashby_essays(jobfile)`, `education()`, `open_app`, `labels`, `required`, `ensure` (date pickers via `ensure_date`), `ensure_phone`, `resume(path, force=False)`, `yesno`, `choose`, `combo`, `location`, `report`, `errors`, `send` |
 | `greenhouse.py` | **`gh_autofill(entry)`** (whole form from a plan entry: contact, resume, employment / education rows, rule answers, EEO; never consents or essays), `gh_fill(token, job_id, [(label, value)])`, `gh_api_questions`, `gh_values`, `gh_unset`, `gh_resume`, `gh_consents()` (GDPR data-processing / retention boxes, only with the `ats_terms` consent; demographic-data consent stays the user's), `gh_send` (unset check, submit, confirmation poll; `security_code` -> `gh_code(code)` with the code the user reads out), `txt`, `gcombo`, `click_radio` |
 | `lever.py` | `lv_fill(pdf)`, `lv_location`, `lv_questions()`, `lv_file(label, path)`, `lv_unset()`, `lv_send()` (`confirmed` / `captcha`) |
@@ -72,7 +73,7 @@ the `python` on PATH may be the Microsoft Store stub.
 | `smartrecruiters.py` | One-click apply (shadow DOM): `sr_profile(resume)`, `sr_city`, `sr_questions()`, `sr_select`, `sr_radio`, `sr_text`, `sr_next`, `sr_submit()`; consents, attestations and signature fields stay the user's |
 | `successfactors.py` | SAP SuccessFactors: register basics, open apply, `sf_swap_resume` (upload first: it re-renders the form), dropdowns from the rules, job questions, paginated picklists, shadow-DOM dates |
 | `icims.py` | iCIMS iframe forms: `ic_text`, `ic_sel` |
-| `phenom.py` | Phenom multi-step apply: `ph_dump`, `ph_sel`, `ph_next` |
+| `phenom.py` | Phenom multi-step apply: `ph_apply(url, job)` (saves `form_url`), `ph_dump`, `ph_sel`, `ph_next` |
 | `eightfold.py` | Eightfold career sites: location, picks, text, checks, state; signed-in JSON `ef_api`, `ef_search`, `ef_applied` |
 | `avature.py` | Avature register-and-apply: dump, selects, text, month, select2, choices, rows, skills cleanup |
 | `jazzhr.py` | JazzHR (applytojob.com); `jz_submit()` needs a fresh gate PASS and the user's solved CAPTCHA |
@@ -101,7 +102,7 @@ the `python` on PATH may be the Microsoft Store stub.
 | Module | Covers |
 |---|---|
 | `form_rules.py` | The answering engine: `gh_plan` (Greenhouse board API), `ashby_plan` (Ashby GraphQL), `decide(field, ...)` (one question; Workday uses it per page) against `form-answers.json` -> auto / confirm / consent / essay / ask. `consent_kind()` returns `"user"` for every SMS / text-message box. Rule keys: `q`, `a` (option regexes), `avoid`, `text`, `years`, `date` (start-date fields come from the profile's start-date answer in `form-answers.json` `profile.start_date` / `rules`; when absent, leave blank and hold), `kind`, `company`. `python_years_from_total` (off by default) controls whether general professional years answer Python questions. `load_rules` rejects patterns with control characters (a shell heredoc turns `\b` into a backspace: write rules with a script file). `gh_rules.py` is its old name |
-| `gate.py` | **Pre-submit gate**, read-only: `gate(job_path)` on the attached tab returns (fails, warns). Skips sensitive fields (passwords, OTP / verification codes, SSN). Checks work-authorization / sponsorship / residence answers against the profile, salary currency and the `salary` setting's range rule (every Ashby pay tier; a WARN when the setting is unset), contact email, honeypots and AI-trap boxes, required blanks, essays (empty, reviewer notes, lost breaks, unparsed headings), resume attached, resume wording rules (`resume_only_when_asked`, `wording_avoid`), tailored-vs-base keyword coverage, banked skills, holds (`hold_check`), same-company sign-off, Easy Apply rules, the posting's location. Offline: `gate_check(fm, jd, notes, data)`, `cli/gate_selftest.py` |
+| `gate.py` | **Pre-submit gate** leaves the live form unchanged. `gate(job_path)` on the attached tab returns (fails, warns). Skips sensitive fields (passwords, OTP / verification codes, SSN). Checks work-authorization / sponsorship / residence answers against the profile, salary currency and the `salary` setting's range rule (every Ashby pay tier; a WARN when the setting is unset), contact email, honeypots and AI-trap boxes, required blanks, essays (empty, reviewer notes, lost breaks, unparsed headings), resume attached, resume wording rules (`resume_only_when_asked`, `wording_avoid`), tailored-vs-base keyword coverage, banked skills, holds (`hold_check`), same-company sign-off, Easy Apply rules, the posting's location. Offline: `gate_check(fm, jd, notes, data)`, `cli/gate_selftest.py` |
 | `jobfiles.py` | Job-file layout and front matter: `paths`, `find`, `folder` (the one placement rule), `place`, `frontmatter`, `set_fields`, `add_event`, `essays(path)` -> [(prompt, draft)], `found_on_linkedin`, `score_of`, `is_closed`, `write` (retries a briefly locked file) |
 | `resume_archive.py` | The exact resume per application: `current(track)`, `resolve`, `snap` (`archive/versions.jsonl`), `log_upload` (called by every upload), `record_submit` (called by `cli/set_status.py`) |
 | `answers_log.py` | Every gate run logs the non-sensitive answers the form carries (never passwords, OTP, or SSN) to `pipeline/.form-log/<job>.jsonl` (local only); `set_status.py … submitted` writes a redacted **Answers sent** block into the job file |
@@ -154,6 +155,7 @@ python -I -X utf8 toolkit/cli/ashby_limits.py BOARD[:JOB_ID] ...                
 ```bash
 python -I -X utf8 toolkit/cli/set_status.py jobs/FILE.md STATUS "note" [--date D] [--event E] [--resume PATH] [--hold "..."] [--channel C]
 python -I -X utf8 toolkit/cli/release_hold.py jobs/FILE.md "<user's words>"           # release a hold (gate stops failing it)
+python -I -X utf8 toolkit/cli/approve.py --list | --revoke jobs/FILE.md                 # current approvals; take one back (restores the ready-to-send hold); approving is run/approve.py, on the form's tab
 python -I -X utf8 toolkit/cli/jobnote.py jobs/FILE.md "text" [--section Notes|Gaps]   # dated note; refuses contact details and street addresses
 python -I -X utf8 toolkit/cli/apply_order.py [--limit N] [--all]                      # the fill queue in order
 python -I -X utf8 toolkit/cli/stale.py expire [--days 14] [--keep 8] [--write]        # expire old queued roles under 8
@@ -236,8 +238,22 @@ executable on POSIX and blocks private paths (`profile/`, `pipeline/jobs/`, `pip
 
 ## Step runners (`toolkit/run/`, piped into browser-harness)
 
-Per-portal steps driven by environment variables, so a session needs no per-company scratch scripts. Every submit/send
-runner refuses without a gate pass (`FORCE=1` is the user's override). From `pipeline/`:
+Per-portal steps driven by environment variables, so a session needs no per-company scratch scripts. Application
+submit and send runners rerun the gate on the live form and refuse on a FAIL; those built on `run/_common.require_gate`
+also need a gate pass logged since the page last loaded unless `FORCE=1` is used. `FORCE=1` is the user's override for gate FAILs, except
+`GATE:` (AI bar), `RESUME:` and `HOLD:`, which it never overrides (`_common.gate_blocks`). Each run resolves its job
+once for the gate and every guard. Without `JOB=`, `run_job()` uses the tab's one usable approval in hold mode
+and `gate_job_for` in auto mode.
+The send steps go through the submit hold before any click (`core.submit_guard`: in the default hold mode, the user's
+approval for that job and this tab from `run/approve.py`; `FORCE=1` never overrides it; `CENTOIST_SUBMIT=hold` refuses
+every guarded final action, approved or not). Generic click steps (`run/peek.py STEP=click`, `run/amazon.py
+STEP=goto`, `run/adp.py STEP=click` / `expand`, `run/clearcompany.py`, `run/talemetry.py STEP=click`) pass the element
+the helper will click to `check_click`, which asks the shared classifier and requires the gate when it is final; a
+control still unreadable after one retry is refused. For standalone helpers, run the live gate separately.
+Toolkit URL loads clear the binding and do not restore the ready-to-send hold; the guard then says a navigation cleared the approval, and the form needs a new one from the user. A reused tab can show another form on the same host. When the URL gives no
+comparable posting ID, verify the job. Raw primitives, low-level non-button clicks and bare unlabeled clicks on
+unreadable targets can bypass the guard. Never use them for final actions.
+From `pipeline/`:
 
 ```bash
 BU_CDP_URL=http://127.0.0.1:9222 JOB=jobs/FILE.md STEP=open ../browser-harness < toolkit/run/wd.py
@@ -248,7 +264,8 @@ BU_CDP_URL=http://127.0.0.1:9222 JOB=jobs/FILE.md STEP=open ../browser-harness <
 
 | Script | Steps |
 |---|---|
-| `run/gate.py` | **Pre-submit gate**, read-only: `SUB=<tab> [JOB=]` prints `GATE PASS` or each FAIL. Run it as its own command; submit only on PASS |
+| `run/approve.py` | Hold mode: the user's go-ahead for one form, bound to the tab it is on. `SUB=<unique URL substring>` `JOB=` `WORDS="<their words>"` [`TAKE=1` for a subagent handoff] with the finished form on screen; records the job, the words, the date, the tab id, the page url and host and the posting IDs on the form or job file. Clicks nothing. `cli/approve.py --list` / `--revoke JOB` manage approvals |
+| `run/gate.py` | **Pre-submit gate**, leaves the form unchanged: `SUB=<tab> [JOB=]` prints `GATE PASS` or each FAIL. Run it as its own command; submit only on PASS |
 | `run/audit.py` | Read-only audit of held tabs (every tab matching an active job file, or `SUB=`): blank required fields, unpicked radios, empty file inputs, a wrong email, each essay box vs its draft (`exact` / `EDITED` / `EMPTY` / `JAMMED` / `LEAK`) |
 | `run/greenhouse.py` | `fill` (`PLAN=` `JID=` [`TRACK=` `RESUME=` `EXTRA=` `ESSAYS=` `JOB=`]), `labels`, `extra`, `review` (full read-back), `send` (`JID=` `TOKEN=` [`SAVE=WORK/answers.json`]: gate first; `SAVE=` resolves inside `pipeline/WORK/`; `security_code` = the user reads out the emailed code) |
 | `run/ashby.py` | `fill` (`PLAN=` `KEY=` [`TRACK=` `RESUME=` `ESSAY=` `EXTRA=`]: autofill + extras + essays, hit-test only), `send` (`KEY=`: gate first) |
@@ -259,11 +276,11 @@ BU_CDP_URL=http://127.0.0.1:9222 JOB=jobs/FILE.md STEP=open ../browser-harness <
 | `run/sr.py` | SmartRecruiters one-click: `open`, `questions`, `answer`, `state`, `send` (after the user's signature / consents) |
 | `run/jazzhr.py` | JazzHR: `dump`, `fill` (essays held for review), `resume`, `submit` (after `run/gate.py` passes and the user solves the CAPTCHA) |
 | `run/jobvite.py` | Jobvite: `dump`, `fill`, `next` (logs page 1, since the gate reads only page 2), `submit` (after the gate passes on page 2) |
-| `run/talemetry.py` | Jobvite Talemetry: `launch`, `dump`, `fill`, `click`, `upload`, `next` (on the last step NEXT is the submit: gate first), `submit` |
+| `run/talemetry.py` | Jobvite Talemetry: `launch` (pass `JOB=` to save `form_url`), `dump`, `fill`, `click`, `upload`, `next` (on the last step NEXT is the submit: gate first), `submit` |
 | `run/paycom.py` | Paycom (`PORTAL=`): `page`, `screen`, `resume`, `close`, `history`, `set`, `qselect`, `values`, `wotc`, `applied` |
 | `run/clearcompany.py` | ClearCompany: `start`, `upload`, `page`, `labels`, `radios`, `fields`, `next`, `done` |
 | `run/adp.py` | ADP myjobs: `page`, `resume`, `expand`, `fill`, `click`, `wotc` |
-| `run/amazon.py` | amazon.jobs (`JID=`): `open` (the user signs in), `page`, `set`, `next`, `goto`, `review`, `resume`, `submit` |
+| `run/amazon.py` | amazon.jobs (`JID=`): `open` (pass `JOB=` to save a redirected form, the user signs in), `page`, `set`, `next`, `goto`, `review`, `resume`, `submit` |
 | `run/revolut.py` | Revolut People forms: `open` (iframe form in its own tab), `fields`, `upload`, `fill`, `radio`, `check`, `submit` |
 | `run/wellfound.py` | Wellfound (**`wellfound` consent required**): `resume` (`PDF=`: the profile resume every application sends), `open` / `paste` / `read` (essay drafts with read-back), `send` ([`SAVE=WORK/answers.json`]: gate first; `SAVE=` resolves inside `pipeline/WORK/`; a ~5-minute undo window follows), `confirm` |
 | `run/wellfound_search.py` | Wellfound direct search (**`wellfound` consent required**, parent only, once a day): `WORK=` [`HOURS=48` `PAGES=5` `ROLES=` `JD=1`] -> `WORK/wf.json` board rows; Wellfound-only listings via `cli/wf_filter.py` |
@@ -283,13 +300,14 @@ BU_CDP_URL=http://127.0.0.1:9222 JOB=jobs/FILE.md STEP=open ../browser-harness <
 0. `cli/setup_check.py`: stop on NOT READY and offer `setup`.
 1. Discovery: `cli/watch_boards.py` and `cli/vc_boards.py` (no browser); LinkedIn only with consent (`run/li.py`, then
    `cli/li_prefilter.py`).
-2. Triage: `cli/rows_md.py` -> 1–2 subagents with `../prompts/triage.md` -> `cli/merge_scored.py` ->
+2. Triage: `cli/rows_md.py` -> 1-2 subagents with `../prompts/triage.md` -> `cli/merge_scored.py` ->
    `cli/write_board_jobs.py` / `cli/write_jobs.py` -> `scripts/posted.py backfill`.
 3. Blind resume pick: `cli/resume_eval.py pick` -> subagent with `../prompts/resume_pick.md` -> `pick-apply --write`.
 4. Before tailoring: `cli/stale.py alive`, `cli/company_signoff.py`, `profile/application-limits.md`.
 5. Tailor from the experience bank: `cli/resume_tailor.py apply`, `cli/resume_pdf.py --out`, `cli/resume_eval.py kw -v`
    (`../prompts/tailor_resume.md`; the rules are in `../CLAUDE.md` -> Experience bank and tailored resumes).
-6. Fill with the site runner, hit-test with `submit_button(do=False)`, run the gate, submit only on PASS, confirm.
+6. Fill with the site runner, hit-test with `submit_button(do=False)`, run the gate. Hold mode (default): hold the
+   form, ask the user, `run/approve.py` with their words on the form's tab, then the send step. Auto mode: submit on PASS. Confirm.
 7. `cli/set_status.py`, `scripts/build_index.py`, `cli/digest.py`.
 
 ## Tests

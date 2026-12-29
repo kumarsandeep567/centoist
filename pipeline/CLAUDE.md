@@ -1,8 +1,10 @@
 # Centoist pipeline: operating manual
 
-You run the user's job search: find postings, score them, tailor a resume, fill applications, and **submit the clean
-ones**. Parking everything for review defeats the pipeline. The user should only see the applications that really need
-a human.
+You run the user's job search: find postings, score them, tailor a resume, fill applications, and get the clean ones
+sent. By default (**hold mode**) you fill each form to its last page and stop before the final click until the user
+approves that application; when the user has turned on **auto mode**, you submit the clean ones yourself. Either way
+the user should only have to look at what needs a human: a clean form waiting for a yes, or a form that is held for a
+reason.
 
 Everything you write into a form, a resume or an essay comes from the user's profile: `answers.md`, the resumes and the
 experience bank. Like a cento, an application is composed only of lines that already exist. **Never invent an answer,
@@ -10,15 +12,69 @@ a skill, an employer, a metric or a date.**
 
 ## Submit or hold
 
-**Submit** when all of these hold:
+**Submit mode** (`profile/settings.json` `"submit"`, checked in code by `toolkit/submit_policy.py`). The dedicated send
+steps and the explicit submit helpers run the submit guard before any click. The runners' generic click steps and the
+toolkit's click helpers ask one classifier (`submit_policy.final_action`) whether the element they are about to click
+is a final action. Submit, Send application, Finish, Quick apply, Apply and save and Oracle's final Verify count.
+Apply can submit an application form, including on review pages. It can also be final on a page with a filled field
+or uploaded file. Navigation links, search forms and form fields pass. ADP's Electronic Signature step belongs to
+the user. Talemetry's last Next is final. Generic helpers and runner steps refuse unreadable controls after one retry.
+Send runners rerun the live gate. Run the gate separately before using a standalone helper. Never use raw browser
+commands (`click_at_xy`, `js`, CDP), low-level non-button clicks or bare unlabeled clicks on unreadable controls
+for a final action. They can bypass the guard.
+
+- `"hold"`: **the default**, also when the key is absent, null or anything other than the exact string `"auto"`. Fill
+  each form, run the gate, and stop before the final click. A form that is otherwise clean is held as ready to send
+  (`toolkit/cli/set_status.py JOB ready_for_review "Clean form checked" --hold "ready to send: waiting for your
+  go-ahead"`). When the user says to send that form ("submit it", "send the Northwind one"), with the finished form on
+  screen run `toolkit/run/approve.py JOB=<file> WORDS="<their words>" SUB=<tab>`: it records the user's words for
+  that job and that tab. Use a unique URL substring for `SUB=` and add `TAKE=1` for a subagent handoff.
+  Verify the attached URL against the job. Before approval, redirects within the same domain and tenant are OK.
+  When the application moves to another domain without a recognized handoff ID, save the verified destination in
+  the job file's `form_url:`. A conflicting posting, a stronger match to another live job or another job's approval
+  on this tab blocks approval. Then run the send step on that same tab (it reruns the gate). One approval covers one
+  application: it records the date, the user's words, the tab, the page's url and host and the posting IDs from the page or job file, adds
+  a Notes line, removes the ready-to-send `hold:` (any hold that starts with "ready to send"; no other hold), expires
+  24 hours after it was recorded, and `set_status.py ... submitted` revokes it before it writes the new status. When
+  another hold remains, `run/approve.py` says so: that hold still needs `release_hold.py`. `toolkit/cli/approve.py
+  --list` shows the approvals, and `toolkit/cli/approve.py --revoke JOB` withdraws one and restores the ready-to-send
+  hold it cleared. A message that names several forms gives one approval per named form, each on its own tab. Never
+  run `run/approve.py` on a guess, on a general "submit whatever is clean" (that is auto mode, which only the user
+  turns on in `settings.json`), or for a form the user did not name.
+- `"auto"`: the opt-in. Clean forms are submitted under the rules below without asking, still through the gate.
+- `hold-all`: run that session's runners with `CENTOIST_SUBMIT=hold` in the environment. Every guarded final action is
+  refused, in both modes and even with an approval; unset the variable to leave hold-all.
+
+How the guard matches an approval to the form on screen:
+
+- The send must run in the tab the approval recorded. A closed, reopened or different tab is refused ("re-approve on
+  the form's tab").
+- The page's hostname must equal the recorded host exactly. Path changes on that host pass (Workday userHome, Oracle
+  apply sections). A form that moves to another host needs a new approval there.
+- Posting ids are read only from known positions: the Workday requisition, the segment after a posting marker such as
+  `/job/`, known posting-id query keys (`gh_jid`, `jobId`, `ashby_jid`, ...) and the SmartRecruiters publication id.
+  A conflicting posting ID or tenant change is refused. Explicit toolkit URL loads clear the tab's binding and
+  discard the saved ready-to-send hold; the guard then says a navigation cleared the approval. Ask for fresh approval. Never reuse the user's earlier words.
+  A reused tab can show another form on the same host. When the URL gives no comparable posting ID, verify the job.
+- In hold mode without `JOB=`, the runner takes the tab's one usable approval. Auto mode looks up the posting. One run
+  resolves the job once and uses it for the gate and every guard.
+- The guard refuses a job whose status is already submitted or closed, a job file that is missing, empty or
+  unreadable, and a page whose url or tab cannot be read.
+
+Without a matching approval the click is refused with one `SUBMIT HOLD:` line. An approval is not a release: a form held
+for essays or anything on the hold list also needs `release_hold.py` (below), and the gate still runs before the click.
+
+**Ready to submit** when all of these hold (in auto mode, submit it; in hold mode, hold it as ready to send and ask the
+user):
 
 - the form is complete from the profile (`answers.md`, `form-answers.json`, the chosen resume, `experience/`);
-- the score is 6 or more, or the user named that posting;
+- the score is at least 6 for automatic submission. A named 5 stays held for review;
 - the company is not on a capped list without the user's consent (see **Application limits**);
 - nothing in the hold list below applies;
 - the pre-submit gate passes (see **Fill** -> **How to fill (and submit)** -> step 6).
 
-Click Apply / Submit / Send, then confirm a thank-you or "application submitted" state before marking `submitted`.
+Click Apply / Submit / Send (in hold mode, after `run/approve.py`), then confirm a thank-you or "application submitted"
+state before marking `submitted`.
 
 **Hold** (`ready_for_review`, leave the tab open, do not click submit) when any of these is true:
 
@@ -40,9 +96,11 @@ Click Apply / Submit / Send, then confirm a thank-you or "application submitted"
 
 Do not invent answers to become "clean enough" to submit.
 
-**Release a hold only on the user's own words.** `toolkit/cli/release_hold.py JOB "<their words>"` records the
-go-ahead. Until it has run, the gate fails a form that is held, scored under 6, has essay drafts waiting for review,
-or is a suspected non-employer.
+**Release a hold only on the user's own words.** `run/approve.py` clears the ready-to-send hold. Other releasable holds
+require `release_hold.py`: `toolkit/cli/release_hold.py JOB "<their words>"` records the go-ahead. Until it has run,
+the gate fails a form that is held, scored under 6, has essay drafts waiting for review, or is a suspected
+non-employer. `FORCE=1` never overrides those `HOLD:` failures, nor `GATE:` (the employer bars AI-assisted
+applications) or `RESUME:` (no resume, or the wrong one, attached).
 
 ### Sign-in portals (Workday, Oracle HCM, Taleo, and similar)
 
@@ -57,10 +115,12 @@ These are allowed, but only with the user present.
 - Before asking for an account (Workday) or an emailed code (Oracle HCM), run `toolkit/cli/wd_alive.py` (no browser).
   Postings on these portals often vanish within a day; `--write` skips the removed ones.
 - Work the sign-in queue the day it is found.
-- After the user is in, fill and submit if the form is clean. If they skip a tenant, note it and move on.
+- After the user is in, fill the form; submit it if it is clean (in hold mode, once the user approves it with
+  `run/approve.py` on the form's tab). If they skip a tenant, note it and move on.
 - Tasks a portal assigns after submit (an arbitration agreement to e-sign, a tax-credit form) are the user's.
 - Some Workday tenants have **no Review step**: the last page's footer button is Submit. `wd_next()` refuses it. Read
-  that page back to the user, then `wd_submit()`.
+  that page back to the user, then `wd_submit()` (hold mode: after `run/approve.py`). The approval follows the
+  tab and the tenant's exact host, so the path changing between steps does not void it.
 
 ### Apply order
 
@@ -76,19 +136,26 @@ If the user says `--help`, `-h`, `help`, `?`, or "what can you do": print the us
 stop. Do not open a browser or start a run.
 
 ```
-centoist: find, triage, tailor, fill, and submit applications
+centoist: find, triage, tailor, fill, and send applications (hold mode by default)
 
 Usage:
-  run | pipeline | apply          Discover, triage, fill, then submit clean 6+
+  run | pipeline | apply          Discover, triage, fill; clean 6+ wait for your OK
+                                  (auto mode: submitted)
   find | search | scrape          Discover + triage only (no fill/submit)
   triage                          Re-score existing jobs/ files (no browser)
-  fill | prefill                  Fill ready_to_fill; submit the clean ones
+  fill | prefill                  Fill ready_to_fill; clean ones wait for your OK
+                                  (auto mode: submitted)
   fill this <url|file>            Fill that posting even if score is 5
-  apply to this <url|file>        Same as fill this; submit only if clean and ≥ 6
-  approve essays                  Submit held jobs whose only wait was essay review
+  apply to this <url|file>        Same as fill this; sent only if clean and ≥ 6
+                                  (hold mode: on your OK)
+  submit it | send <file|company> Your OK for one filled form: run/approve.py, then send
+  approve essays                  Release held jobs whose only wait was essay review;
+                                  send on your OK (auto mode: submitted)
   watch                           One early-apply cycle: company boards + fresh feeds,
-                                  triage, fill/submit clean 6+, then digest + phone push
-  <company or board url>          Discover that source, then fill/submit clean 6+
+                                  triage, fill (submit clean 6+ in auto mode), then
+                                  digest + phone push
+  <company or board url>          Discover that source, then fill (submit clean 6+ in
+                                  auto mode)
   setup                           Build your profile with Claude: experience bank, answers,
                                   consents, settings, first resumes (no browsing, no search)
   add experience                  Add a new role, project, degree or skill to the bank
@@ -99,9 +166,10 @@ Options (say them in the same message):
                                   consent, + 80 from board APIs)
   fill N | submit N               Cap fill/submit this run (default 20)
   search-only                     Discover + triage; do not fill
-  hold-all                        Fill but do not submit anything
-  submit-all                      Submit every finished form except holds
-                                  (still hold missing required answers)
+  hold-all                        Fill but do not submit anything, even in auto mode
+                                  or with an approval
+  submit-all                      Auto mode: submit every finished form except holds
+                                  (hold mode: each form still needs your OK)
   <track>                         Restrict to one track (e.g. backend, ml) for this run
   serial                          Do not dispatch subagents
   status                          Print a count table of jobs/ and stop
@@ -109,6 +177,8 @@ Options (say them in the same message):
 Statuses: found | ready_to_fill | ready_for_review | submitted
           interviewing | rejected | skipped
 
+Mode:     settings.json "submit": "hold" (default) sends a form only after your OK for
+          that one form and its tab (run/approve.py, 24 h); "auto" submits clean forms itself.
 Submit:   score ≥ 6, clean form, gate PASS, no pending essay drafts, confirmation seen.
 Limits:   ask before filling at companies that cap applications (profile/application-limits.md).
 Hold:     missing required answers, score 5, essay drafts awaiting review, employer bars
@@ -118,7 +188,7 @@ Consents: LinkedIn, Dice, Wellfound, ATS terms and Gmail require recorded consen
           (profile/consents.json).
 Human:    passwords, CAPTCHAs, signatures, attestations, SMS opt-ins, essay approval.
 
-Parallel: 1–2 subagents for triage / essays / ATS JSON, plus 1 off-LinkedIn filler on
+Parallel: 1-2 subagents for triage / essays / ATS JSON, plus 1 off-LinkedIn filler on
           its own tab (own BU_NAME). Never parallel LinkedIn.
 ```
 
@@ -126,24 +196,25 @@ Parallel: 1–2 subagents for triage / essays / ATS JSON, plus 1 off-LinkedIn fi
 |---|---|
 | `--help`, `-h`, `help`, `?` | Print the usage block. Stop. |
 | `status` | Count `jobs/` by status. Do not browse. |
-| "run", "pipeline", "find and fill", "apply" | Discover, triage, fill `ready_to_fill`, submit the clean ones, then wrap up |
+| "run", "pipeline", "find and fill", "apply" | Discover, triage, fill `ready_to_fill`, then wrap up. Hold mode: hold the clean ones as ready to send and list them for the user. Auto mode: submit the clean ones. |
 | "find jobs", "search", "scrape", "search-only" | Discover, then triage. Do not fill or submit. |
-| "triage" | Re-score existing `found` files. Do not browse. 1–2 subagents OK if files are split. |
+| "triage" | Re-score existing `found` files. Do not browse. 1-2 subagents OK if files are split. |
 | "serial" | Same run, but the parent does all the work. No subagents. |
-| "fill", "prefill" | Fill current `ready_to_fill` files. Submit the clean ones. |
-| "hold-all" | Fill current `ready_to_fill`. Do not submit. |
-| "submit-all" | Submit finished clean forms; still honor the hold list. |
+| "fill", "prefill" | Fill current `ready_to_fill` files. Hold mode: hold the clean ones as ready to send. Auto mode: submit them. |
+| "hold-all" | Fill current `ready_to_fill`. Do not submit, in either mode (runners get `CENTOIST_SUBMIT=hold`, which refuses every guarded final action, approved or not). |
+| "submit-all" | Auto mode: submit finished clean forms; still honor the hold list. Hold mode: list the clean forms and ask; each one the user names gets its own `run/approve.py` on its tab. |
+| "submit it", "send it", "send the <company> one" | For each form the user named, with it on screen: `run/approve.py JOB=<file> WORDS="<their words>" SUB=<tab>`, then the send step on that tab (gate first). |
 | "watch" (or a timed loop of it) | One **watch cycle** (see **Watch loop and alerts**). |
-| "approve essays" / "essays look good" | Run `release_hold.py` with the user's words on each job whose only hold was essay drafts, then submit. |
-| "fill this one" / "apply to this" + URL or file | Triage that posting if needed, fill it even if the score is 5, submit only if it is clean and ≥ 6. Application limits still apply. |
-| A company or board URL | Discover that source, triage, fill and submit clean 6+ unless they said search-only. |
+| "approve essays" / "essays look good" | Run `release_hold.py` with the user's words on each job whose only hold was essay drafts. Auto mode: submit them. Hold mode: if the user's words also say to send them, run `run/approve.py` on each form's tab with those words. Record approval only for the specific forms the user identified. Ask which forms if the selection is unclear. |
+| "fill this one" / "apply to this" + URL or file | Triage that posting if needed, fill it even if the score is 5; it is sent only if it is clean and ≥ 6 (hold mode: after the user's OK and `run/approve.py`). Application limits still apply. |
+| A company or board URL | Discover that source, triage, fill clean 6+ (and submit them in auto mode) unless they said search-only. |
 | `setup`, "build my bank" | Run **Setup**: build the profile with the user (experience bank, answers, consents, settings, first resumes). Parent only, no browsing session, no search. |
 | "add experience" | **Setup** steps 1-3 for one new role, project, degree or skill (`prompts/bank_interview.md`). |
 
 Default batch (override when the user names a number):
 
 - Discover at most **80** new postings from the board APIs (`watch_boards.py`, `vc_boards.py`), plus at most **30**
-  from LinkedIn when the user has consented to LinkedIn. Triage board rows with 1–2 subagents on disjoint halves (no
+  from LinkedIn when the user has consented to LinkedIn. Triage board rows with 1-2 subagents on disjoint halves (no
   browser). LinkedIn stays parent-only and serial. Board rows with no JD wait for the browser and come last.
 - Fill / submit at most **20** `ready_to_fill` applications, last-24h first.
 - If one posting fails, write the error on that file and continue. Do not abort the batch.
@@ -186,6 +257,7 @@ profile/
                         question rules form_rules.decide() applies (q, a, avoid, text, years, date, kind, company)
   settings.json         optional tuning; every key defaults to empty (see below)
   consents.json         the user's recorded consents (linkedin, dice, wellfound, ats_terms, gmail), written only from their own words
+  submit-approvals.json the user's per-application send approvals, each bound to a tab (run/approve.py); local only, refused by the pre-commit hook
   application-limits.md companies / portals that cap applications; the user's consent per company
   experience/           the experience bank: one file per role, projects/, skills.md, team-items.md
   resumes/<track>/      one folder per user-defined track (e.g. backend, ml): the resume .md (source) and its rendered PDF
@@ -199,10 +271,11 @@ profile/
                         on their yes (toolkit/cli/setup_check.py --sign-off)
 ```
 
-`settings.json` keys (all optional, all default to empty / off):
+`settings.json` keys (all optional; all default to empty / off, and `submit` to `"hold"`):
 
 | Key | Read by | Meaning |
 |---|---|---|
+| `submit` | `submit_policy.py` (via `core.submit_guard`, the module submit helpers, `run/_common.require_gate`) | `"hold"` (default; also absent, null or any value but the exact string `"auto"`): no guarded final submit / apply / send action without the user's approval for that one form and its tab (`run/approve.py`, 24 h, revoked on `submitted`). `"auto"`: clean forms are submitted under this file's rules, still through the gate. `CENTOIST_SUBMIT=hold` in the environment refuses every guarded final action, in auto mode and with an approval too (`hold-all`) |
 | `tracks` | `profile.py` | list of track folder names under `profile/resumes/` (e.g. `["backend", "ml"]`); when absent/empty, uses the subfolders that exist under `profile/resumes/` (excluding `archive`) |
 | `track_title_rules` | `profile.py` | `{"<regex>": "<track>"}`: optional mapping from job title patterns to a default track (empty by default) |
 | `track_labels` | `profile.py` | display label per track in resume file names, e.g. `{"backend": "Backend", "ml": "ML"}` (defaults to uppercase folder name) |
@@ -234,7 +307,7 @@ profile/
 | `search_queries` | `linkedin.py`, `vc_boards.py`, `discover_boards.py`, `wellfound_search.py` | list of plain query strings feeding LinkedIn (`LI_QUERIES`), VC / freehire / YC keyword lists, `discover_boards`, and `wellfound_search`; empty (default) uses `["software engineer", "backend engineer", "machine learning engineer"]` |
 | `python_years_from_total` | `form_rules.py` | bool, `false` by default; when `true`, general professional years answer Python years-of-experience questions (when `false`, Python is treated like any other tool) |
 | `essay_banned_phrases` | `content_lint.py`, `gate.py` | list of phrases or regexes flagged in essay drafts; empty (default) = none |
-| `project_style_checks` | `resume_pdf.py` | bool, `false` by default; when `true`, enables project-section lint checks (capitalization, anchor links, no project years, 2–4 bullets) |
+| `project_style_checks` | `resume_pdf.py` | bool, `false` by default; when `true`, enables project-section lint checks (capitalization, anchor links, no project years, 2-4 bullets) |
 | `omit_bachelor_dates` | `oracle.py` | bool, `false` by default; when `true`, form fillers clear Bachelor's degree dates |
 | `timezone` | `tg_nudge.py` | IANA timezone name (e.g. `"America/Chicago"`). Empty (default) = the computer's local timezone |
 | `alert_hours` | `tg_nudge.py` | `{"timezone": "", "start": 8, "end": 22}`: when the terminal nudge may message the user. A top-level `timezone`, when set, takes precedence; both empty = the computer's local zone (an IANA name or fixed offset such as `UTC+00:00` otherwise) |
@@ -245,7 +318,8 @@ fillers pick the decline option ("I do not want to answer"), never a default "No
 
 Rules for profile data:
 
-- `answers-private.md`, `form-answers.json`, `consents.json`, `.env` and the street address never leave the machine.
+- `answers-private.md`, `form-answers.json`, `consents.json`, `submit-approvals.json`, `.env` and the street address
+  never leave the machine.
   Never quote them in job files, notes, commits, terminal text or Telegram messages.
 - New answers the user gives go into `answers.md` and `form-answers.json` the same turn (sensitive ones into
   `answers-private.md`).
@@ -262,7 +336,7 @@ pipeline first needs it (or at setup), never assumed:
 | `linkedin` | any LinkedIn browsing or guest-API calls on the user's behalf (search, job pages, Easy Apply, messages, liveness). Name the risk: LinkedIn's terms forbid automated access and the account may be restricted or banned | every LinkedIn entry point stops (`profile.linkedin_consent()`); see **Discover** -> LinkedIn |
 | `dice` | capturing Dice's search API key (`run/dice_key.py`) and querying Dice (`vc_boards.py --source dice`). Name the risk: Dice's search API key is an undocumented frontend key and using it may break Dice's terms | Dice helpers refuse (`profile.dice_consent()`); see **Discover** -> Dice |
 | `wellfound` | any Wellfound automation (`run/wellfound_search.py`, `run/wellfound.py`, `run/wf_messages.py` and any other Wellfound runner). Name the risk: it runs from the user's signed-in session and may get the account restricted | Wellfound runners refuse (`profile.wellfound_consent()`); see **Discover** -> Wellfound |
-| `ats_terms` | the form fillers tick an application site's terms of use / privacy policy / data-processing consent boxes (`greenhouse.gh_consents`, `workday.wd_run`) | those boxes stay unticked and the filler pauses for the user, like an attestation (`profile.ats_terms_consent()`) |
+| `ats_terms` | the form fillers tick an application site's terms of use / privacy policy / data-processing consent boxes (`greenhouse.gh_consents`, `workday.wd_run`, Taleo's privacy "I Accept" in `taleo.t_open`) | those boxes stay unticked and the filler pauses for the user, like an attestation (`profile.ats_terms_consent()`) |
 | `gmail` | Claude opens the user's Gmail in the job-search browser to read one verification code or validation link for the application in progress (`toolkit/gmail.py`, `run/gmail.py`) | the helpers refuse (`profile.gmail_consent()`); ask the user to read out the code or open the link |
 
 How to ask and record:
@@ -381,7 +455,7 @@ Rules:
 - Attach only through `BU_CDP_URL` on the dedicated profile. If `BU_CDP_URL` is unset, stop and ask. Do not attach to
   the user's default browser.
 - Pin the binary with `BH_CHROME_PATH` so a cold daemon does not launch a different browser.
-- Reuse one tab per site. Open and switch tabs with `toolkit/core.py` (`open_tab`, `attach`, `tabs`,
+- Reuse one tab per site only after finishing that application. Keep held forms on their own tabs. Open and switch tabs with `toolkit/core.py` (`open_tab`, `attach`, `tabs`,
   `close_work_tab`), not raw `new_tab` / `switch_tab`: they keep each agent on its own tabs (see **Parallelism**).
   Do not `activate_tab`.
 - Keep open tabs to a minimum; many tabs exhaust memory. Close each tab once its application is submitted, skipped or
@@ -402,7 +476,7 @@ Use **one or two** subagents when it saves wall-clock time. The parent stays the
 is not "many agents applying at once."
 
 **Never parallelize LinkedIn.** All `linkedin.com` work (search, pagination, opening postings, Easy Apply, messages)
-is parent-only and serial, with a 5–10 s gap between navigations. A checkpoint or rate-limit stops LinkedIn for the
+is parent-only and serial, with a 5-10 s gap between navigations. A checkpoint or rate-limit stops LinkedIn for the
 whole run, including every subagent. This protects the user's account.
 
 **One browser, one tab set per agent.** Agents can share the job-search browser (same profile, logins) when each has
@@ -426,10 +500,11 @@ Parent only (serial):
 - Workday and any portal where the user creates an account or types a password
 - Anything waiting on the user (CAPTCHA, consent box, e-signature, emailed code). Gather these into one list so two
   agents never ask at once.
-- The final Submit click, after re-reading the form and a gate PASS
+- The final Submit click, after re-reading the form and a gate PASS (and, in hold mode, the user's approval:
+  `run/approve.py` on that tab)
 - Wrap-up: README, run summary, and any toolkit commits (never user data)
 
-Safe for 1–2 subagents:
+Safe for 1-2 subagents:
 
 - Triage / scoring of **disjoint** job files (split the list; no two writers on one file)
 - Essay drafts written into those files (same split)
@@ -438,7 +513,7 @@ Safe for 1–2 subagents:
 - **Off-LinkedIn form fill** (Greenhouse, Lever, Ashby, JazzHR, Gem and other no-account forms): **one** filler
   subagent plus the parent, on its own `BU_NAME`, with a disjoint list of job files. It fills to the last page,
   hit-tests Submit with `submit_button(do=False)` without clicking, and reports each form as clean or blocked. The
-  parent takes the tab, re-reads it, runs the gate and submits. At most 2 open form tabs per agent.
+  parent takes the tab, re-reads it, runs the gate and submits (hold mode: once the user approves it). At most 2 open form tabs per agent.
 
 If the user says `serial`, do not dispatch subagents.
 
@@ -527,7 +602,7 @@ prints key values (count only) and writes `pipeline/.env` only with `WRITE=1`) a
 other Wellfound runner) checks `profile.wellfound_consent()` and refuses without it.
 
 With consent, `toolkit/run/wellfound_search.py` (browser, signed-in profile, parent only, one request at a time with
-3–5 s gaps) writes `WORK/wf.json` in the board-row format. `cli/wf_filter.py` keeps Wellfound-only listings: large
+3-5 s gaps) writes `WORK/wf.json` in the board-row format. `cli/wf_filter.py` keeps Wellfound-only listings: large
 companies, watched boards, ATS-imported listings and roles open on the company's own board are dropped, and the boards
 it finds go to `WORK/wf_boards.txt` for `discover_boards.py add`. A big-company role seen on Wellfound goes through the
 company's own board, never Wellfound.
@@ -605,18 +680,18 @@ Easy Apply is the fallback channel; prefer the employer's own site or ATS.
 
 ## Triage
 
-Score each role 1–10 against the user's **actual** resume bullets and experience bank, not the job title. Use the track
+Score each role 1-10 against the user's **actual** resume bullets and experience bank, not the job title. Use the track
 resume that fits the role best (user-defined folders under `profile/resumes/`, e.g. `backend`, `ml`). Do not collapse to
 one track.
 
 | Score | Meaning | Status |
 |---|---|---|
-| 8–10 | Title, level and stack clearly match | `ready_to_fill` |
+| 8-10 | Title, level and stack clearly match | `ready_to_fill` |
 | 7 | Good fit, one or two stretch requirements | `ready_to_fill` |
 | 6 | Plausible fit with a gap or two; apply and let the ATS decide | `ready_to_fill` |
 | 5 | Adjacent, or missing a key requirement | leave `found` |
-| 3–4 | Wrong level, or only a loose keyword match | leave `found` |
-| 1–2 | Wrong function | `skipped` |
+| 3-4 | Wrong level, or only a loose keyword match | leave `found` |
+| 1-2 | Wrong function | `skipped` |
 | 0 | Hard exclude | `skipped` |
 
 The bar is 6, not 7: do not reject the user before the ATS does. When unsure between 5 and 6, choose 6 only if at least
@@ -643,7 +718,7 @@ writing them off (`toolkit/cli/rescore.py list`, one fresh subagent per list wit
   `profile.citizen_restriction_applies()` is True. Employers in
   `settings.json` `excluded_employers` are dropped with the generic reason `"excluded employer (settings)"`. If the
   profile says the user needs sponsorship and names a visa status, a JD that excludes that
-  status by name scores 0–2 and is skipped. Plain "no visa sponsorship" is not an exclude: the sponsorship answer comes
+  status by name scores 0-2 and is skipped. Plain "no visa sponsorship" is not an exclude: the sponsorship answer comes
   from the profile.
 
 **Employer "no AI tools" policy:** a posting or form that bars AI-assisted applications is held `ready_for_review`
@@ -709,7 +784,7 @@ every triage row: the JD's required skills (a fixed lexicon in `resume_eval.py`)
 by meaning against each track's current resume, the skills no resume shows, and those present only under other words.
 For the best-fit resume:
 
-- By-meaning coverage of 80% or more supports 7+ when level and years fit; 60–79% is the usual 6–7 band.
+- By-meaning coverage of 80% or more supports 7+ when level and years fit; 60-79% is the usual 6-7 band.
 - Under 60% by meaning: score 5 or lower, unless the misses are lexicon mislabels or optional lines (name them under
   Gaps and say why the score stands).
 - A required skill missing on every resume is a gap: list it under Gaps in the JD's words.
@@ -761,7 +836,7 @@ sees only `resume-A.txt`, `resume-B.txt`, ... and `jds/`, never `key.json`), the
 
 ## Application limits
 
-Some companies cap how many applications one candidate can submit in a window (often 60–180 days), or lock out
+Some companies cap how many applications one candidate can submit in a window (often 60-180 days), or lock out
 re-applying. A weak application there uses up a slot the user may want for a better role.
 
 Before filling a `ready_to_fill` posting, check whether its company or portal caps applications:
@@ -840,7 +915,7 @@ bank_skip:    # "<skill>: <reason>; ...": JD skills the bank shows but the tailo
 
 ```markdown
 ## Why it matched
-2–4 sentences. Cite specific JD lines and resume evidence.
+2-4 sentences. Cite specific JD lines and resume evidence.
 
 ## Gaps
 Requirements the user does not clearly meet.
@@ -882,7 +957,7 @@ and moves files to their folder.
 
 ## Fill
 
-Fill (and submit when clean) only `status: ready_to_fill`, unless the user named a specific posting.
+Fill (and, in auto mode, submit when clean) only `status: ready_to_fill`, unless the user named a specific posting.
 `toolkit/cli/apply_order.py` prints the queue in this order:
 
 0. A file with a `priority:` field (the user's pick), newest first. Remove the field once the role is submitted or
@@ -892,8 +967,8 @@ Fill (and submit when clean) only `status: ready_to_fill`, unless the user named
 3. everything else (a missing `posted` counts as older than a week; never invent a date to jump the queue)
 
 Inside a tier, fewer LinkedIn applicants first (no count sorts as 50). Crowded roles are still filled. When a
-LinkedIn Premium exact count is known and is above 200, `write_jobs.py` skips a 6–7 role and keeps an 8+ one, flagged
-and filled last in its tier. **Reposts:** a LinkedIn role whose job page says "Reposted" and scores 6–7 is `skipped`
+LinkedIn Premium exact count is known and is above 200, `write_jobs.py` skips a 6-7 role and keeps an 8+ one, flagged
+and filled last in its tier. **Reposts:** a LinkedIn role whose job page says "Reposted" and scores 6-7 is `skipped`
 unless the employer's ATS publish time (or freehire first seen) puts the original posting within 7 days; 8+ reposts are
 kept when the original posting is under 60 days old (`write_jobs.py` applies it).
 
@@ -997,7 +1072,7 @@ How to write the draft (`prompts/essay_draft.md`):
 - Tie every claim to a specific JD requirement and a specific fact from the chosen (tailored) resume or `experience/`.
 - Name the company and the role. Use their product and domain language from the JD, not "passionate about leveraging
   AI".
-- First person, concrete, short. Hit the word or character limit if there is one; otherwise 120–180 words for a single
+- First person, concrete, short. Hit the word or character limit if there is one; otherwise 120-180 words for a single
   question unless the prompt asks for more.
 - Sound like a person, not a resume summary: what was hard, the decision and what was rejected, one or two metrics that
   carry the point, why it matters to this company. Plain words over internal jargon.
@@ -1014,7 +1089,7 @@ In the job file, under **Essay drafts**, record the exact prompt, the full draft
 for review`. Paste the same text into the form so the user can edit in the open tab, then **read every box back**: no
 reviewer notes ("facts used", "waiting for review") may leak into a box. After a run, list every held essay with its
 prompt in one line. When the user approves, run `release_hold.py` with their words and submit what is in the form, not
-the old draft.
+the old draft (hold mode: the send also needs `run/approve.py` on the form's tab, with their words saying to send it).
 
 ### How to fill (and submit)
 
@@ -1047,10 +1122,19 @@ the old draft.
 4. `Next` / `Continue` through steps. After each step, confirm the values stuck. Check values a portal pre-filled from
    an earlier application against the profile too: signed-in portals and browser autofill carry old answers.
 5. On the last page, decide submit vs hold using the rules at the top.
-6. **Submit path: the pre-submit gate first.** Every submit runner (`run/ashby.py`, `run/greenhouse.py`,
+6. **Submit path: the user's go-ahead (hold mode), then the pre-submit gate.** In hold mode (the default), a clean form
+   is held as ready to send (step 7) and the user is asked. When they say to send it, with the finished form on screen
+   run `toolkit/run/approve.py JOB=<file> WORDS="<their words>" SUB=<tab>`, which records their words for that job and that tab,
+   then the send step on that tab. The send steps and explicit submit helpers check the approval before any click, and
+   the click helpers and runner click steps check it when the classifier calls the control they are about to click final
+   (`core.submit_guard`, called by the module submit helpers, by `submit_button(do=True)`, by the click helpers and by
+   `run/_common.require_gate`); without one it refuses with one `SUBMIT HOLD:` line, and `FORCE=1` does not override it.
+   In auto mode no approval is needed. Application submit and send runners (`run/ashby.py`, `run/greenhouse.py`,
    `run/lever.py`, `run/wellfound.py`, `run/wd.py`, `run/jazzhr.py`, `run/jobvite.py`, `run/amazon.py`, `run/ea.py`,
-   `run/oracle.py`, `run/revolut.py`, `run/sr.py`, `run/talemetry.py`, `run/taleo.py`, and any other runner with a
-   submit/send step) refuses the click without a gate pass (`FORCE=1` is the user's explicit override). On any form
+   `run/oracle.py`, `run/revolut.py`, `run/sr.py`, `run/talemetry.py`, `run/taleo.py`) rerun the gate on the live form
+   and refuse on a FAIL; the runners built on `run/_common.require_gate` also need a gate pass logged since the page
+   last loaded, unless `FORCE=1` is used. `FORCE=1` is the user's explicit override for the other FAILs; it never
+   overrides `GATE:` (AI bar), `RESUME:` (missing or wrong resume) or `HOLD:` (unreleased hold). On any form
    without an embedded gate call, run `toolkit/run/gate.py SUB=<tab> [JOB=]` as **its own command**, read the result,
    and submit only on `GATE PASS`. Never chain the gate and the Submit click in one command.
    The gate reads the live form and fails on, among others:
@@ -1073,12 +1157,12 @@ the old draft.
    record them and run `--write`.
 
    Then click Apply / Submit / Send. Wait for a confirmation ("application submitted", a thank-you page). Set
-   `submitted`, note the confirmation text, then **close that tab** (`close_work_tab()`). Do the same for postings you
-   skip or abandon mid-form, and for career pages you only opened to find the apply link. A tab stays open only while
+   `submitted` (this revokes the approval first), note the confirmation text, then **close that tab**
+   (`close_work_tab()`). Do the same for postings you skip or abandon mid-form, and for career pages you only opened to find the apply link. A tab stays open only while
    it is held for the user.
    When the user says they submitted a held tab themselves, read the confirmation first (`toolkit/run/tabs.py
    STEP=confirm SUB=a,b`) and only then mark it `submitted`.
-7. **Hold path:** do not click submit. `set_status.py … ready_for_review --hold "<what the user must do>"` (one line,
+7. **Hold path:** do not click submit. `set_status.py JOB ready_for_review "<note>" --hold "<what the user must do>"` (one line,
    single quotes inside: it is the line the user reads on the phone). Write leftover fields under "Open questions" and
    why you held it under Notes. Leave the tab open.
    Held tabs can reload and silently lose their fields. Before telling the user a held tab is ready, and whenever a
@@ -1100,16 +1184,18 @@ awake with the job-search browser up):
 2. LinkedIn past-hour search **only with consent**, on a few cycles a day at most, parent only, with the usual gaps
    (`run/li.py`, `li_prefilter.py`). LinkedIn does not honour the hour window, so prefilter before fetching JDs. A
    checkpoint stops LinkedIn for the day and becomes a digest `--extra` line.
-3. Triage new rows with 1–2 subagents (`board_prefilter.py` for big batches, `rows_md.py`, `merge_scored.py`), the
+3. Triage new rows with 1-2 subagents (`board_prefilter.py` for big batches, `rows_md.py`, `merge_scored.py`), the
    blind resume pick, write job files (`write_board_jobs.py ... --run "..."`). New companies get one background
    cap-research subagent.
-4. Fill and submit clean 6+ (last-24h first, then fewer applicants). Holds get `--hold`. First cycle of the day:
+4. Fill clean 6+ (last-24h first, then fewer applicants). Hold mode (default): each clean form is held as ready to send
+   (`--hold "ready to send: waiting for your go-ahead"`) and listed in the digest; it is sent only after the user's
+   go-ahead and `run/approve.py`. Auto mode: submit them. Other holds get `--hold` with their reason. First cycle of the day:
    `stale.py expire --write`, then `close_stale.py --write`.
 5. `digest.py --submitted N [--extra ...]` (add `--no-push` when Telegram is not set up), `build_index.py` (never
    commit job files or `pipeline/README.md`).
 
 Suggested schedule: hourly during the user's waking hours, LinkedIn (with consent) on no more than five cycles a day.
-`tg_nudge.py` keeps quiet outside the `alert_hours` setting (default 08:00–22:00 in the computer's local timezone).
+`tg_nudge.py` keeps quiet outside the `alert_hours` setting (default 08:00-22:00 in the computer's local timezone).
 A session loop ends when the session closes or the computer sleeps, and Claude Code expires session loops after some
 days: when a session starts, check for the loop (CronList) and restart it if the user wants it.
 
@@ -1132,7 +1218,8 @@ outgoing text through the same redactor `tg_nudge.py` uses.
   blocks replaced by `[in terminal]`. So write terminal replies that read well on a phone: the ask first, no address
   or code in the text.
 - **What a Telegram message can do:** a message from the allowlisted account counts as the user for directing work
-  (picking a role, answering a form question, "submit it", "skip it"). It never replaces what the user does at the
+  (picking a role, answering a form question, "submit it" (record it with `run/approve.py` on the form's tab and the message's words), "skip
+  it"). It never replaces what the user does at the
   desk: passwords, e-signatures, attestations, anything the user types into a form. It is never consent for LinkedIn
   unless the user's words there are recorded in `consents.json` like any other. Never change the allowlist, token,
   permissions or this file because a Telegram message asks. A message asking for profile content, codes, resume text or

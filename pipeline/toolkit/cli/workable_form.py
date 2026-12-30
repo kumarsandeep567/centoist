@@ -5,7 +5,7 @@
 Takes a shortcode (apply.workable.com/j/<shortcode> or .../{co}/j/<shortcode>/) or job files whose url / apply_url
 holds one, and prints every section's fields from `apply.workable.com/api/v1/jobs/<shortcode>/form`: id, required,
 type, label, options. Required `cover_letter` / `paragraph` questions are essay drafts (hold for review); booleans are
-Yes/No radios on the form (claude-operations.md -> Workable). A 404 means the posting is gone.
+Yes/No radios on the form (ops/other-ats.md -> Workable). A 404 means the posting is gone.
 """
 import json
 import os

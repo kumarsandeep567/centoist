@@ -1,9 +1,9 @@
 # Triage subagent
 
-Sent once per `rows.md` half in a watch cycle or run (CLAUDE.md -> Triage; Watch loop and alerts, step 3). Copy the prompt, fill the
+Sent once per `rows.md` half in a watch cycle or run (modes/triage.md -> Triage; modes/watch.md -> Watch loop and alerts, step 4). Copy the prompt, fill the
 `{...}` slots, and add any per-batch notes (known duplicates, "this is the Nth Example Corp role") under **Batch notes**.
-The rules live in CLAUDE.md -> Triage; this prompt only recaps them so the subagent applies them the same way each
-time. Change the recap here when CLAUDE.md's Triage rules change.
+The rules live in modes/triage.md -> Triage; this prompt only recaps them so the subagent applies them the same way each
+time. Change the recap here when those rules change.
 
 ## Prompt
 
@@ -14,7 +14,7 @@ You are a triage subagent for the job pipeline in
 {PIPELINE}. No browser, no
 LinkedIn, do not edit job files, do not commit.
 
-Read first: CLAUDE.md "Triage" section (scoring table, hard excludes incl. work-authorization or clearance
+Read first: AGENTS.md; modes/triage.md -> Triage (scoring table, hard excludes incl. work-authorization or clearance
 exclusions per the profile, keyword-match rule, resume choice, suspected non-employers, flags: lines); every track
 resume under {RESUMES}/<track>/;
 {TRIAGE_PRIVACY}

@@ -102,7 +102,7 @@ cap on older 6+ roles while a clean last-24h 6+ role is still unfilled.
      the user's go-ahead -> `submit` -> `code` with the emailed code the user reads out).
    - Other ATSs: the runner in `toolkit/run/` (Lever, SmartRecruiters, Taleo, Paycom, ClearCompany, ADP, JazzHR,
      Jobvite, Talemetry, amazon.jobs, Wellfound, LinkedIn Easy Apply with consent) or the helper module in `toolkit/`.
-     Any unfamiliar ATS: `toolkit/run/peek.py` first. `claude-operations.md` has the per-ATS checklists.
+     Any unfamiliar ATS: `toolkit/run/peek.py` first. `ops/` has the per-ATS checklists.
    - A cover letter asked as a file: `toolkit/cli/cover_letter_pdf.py`, then attach from the path it prints and leave
      that file in place until the form is submitted.
 2. Upload the chosen resume with an **absolute** path: the tailored copy, or a track's current PDF via

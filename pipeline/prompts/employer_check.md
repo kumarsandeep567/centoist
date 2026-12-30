@@ -2,7 +2,7 @@
 
 Sent when triage, cap research or the first look at a form flags a **suspected non-employer**: a staffing / recruiting
 firm placing staff with an unnamed client, a resume lead funnel ("partnered employers / recruiters", "apply on your
-behalf"), or a site cloning one JD across cities and functions (CLAUDE.md hold list; `claude-operations.md` ->
+behalf"), or a site cloning one JD across cities and functions (AGENTS.md -> Hold list; `ops/general.md` ->
 Non-employer lead funnels and prescreen knockouts). The user decides
 whether to apply after reading the findings; nothing is uploaded, typed or ticked at that company before then.
 

@@ -8,7 +8,7 @@ SAVE=...` writes it for Greenhouse; for other forms read the boxes with js() and
 paired with the job file's draft for the closest prompt (jobfiles.essays). The file gets, per prompt: the user's answer
 verbatim, Claude's draft, and a "What changed from Claude's draft" stub. Fill that stub in by hand (what the user
 kept, cut, reframed; new facts that live only in their answer), then add anything new about their voice to
-the essays STYLE.md file (CLAUDE.md -> Essay drafts). Refuses to overwrite an existing file without --force.
+the essays STYLE.md file (modes/tailor.md -> Essay drafts). Refuses to overwrite an existing file without --force.
 """
 import argparse
 import datetime

@@ -1,4 +1,4 @@
-"""Apply order for the fill queue (CLAUDE.md -> Fill).
+"""Apply order for the fill queue (modes/fill.md -> Fill).
 
     python -I -X utf8 toolkit/cli/apply_order.py [--limit N] [--all]
 
@@ -9,7 +9,7 @@ Lists `ready_to_fill` job files in the order they are filled:
   3. everything else; a blank or unreadable `posted` counts as older than a week (never invent a date)
 Inside tiers 1-3: a crowded role (LinkedIn Premium count over 200, kept only at 8+) goes last, then fewer LinkedIn
 applicants first (no count sorts as 50), then newest posted first. A date-only board time (T00:00:00Z) is not "within
-24 hours" (CLAUDE.md: it does not count toward 'posted in the last N hours'). --all also lists ready_for_review holds.
+24 hours" (modes/discover.md -> Postings and freshness: it does not count toward 'posted in the last N hours'). --all also lists ready_for_review holds.
 """
 import datetime
 import os

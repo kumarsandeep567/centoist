@@ -38,4 +38,4 @@ Notes for the answers given.
    versioned) refuses a commit that stages any private file, a `.py` file with a control character or parse error, or
    toolkit code while the tests fail. Never bypass it with `--no-verify`; fix the cause.
 5. If you added or changed a helper, commit that separately with what broke and what you changed, and add the lesson to
-   `claude-operations.md`.
+   the matching `ops/` file.

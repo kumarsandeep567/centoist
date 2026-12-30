@@ -65,7 +65,7 @@ Polled **before** LinkedIn (LinkedIn is optional and requires consent). `toolkit
 Greenhouse, Ashby, and Lever board URL that appears in a table row below, regardless of the Priority column (use
 Priority as a human note and tie-breaker for browser-only career sites).
 
-Detect the ATS from the board URL (CLAUDE.md -> Discover -> Company boards in `targets.md`). Greenhouse, Lever and Ashby have public JSON APIs;
+Detect the ATS from the board URL (modes/discover.md -> Discover -> Company boards in `targets.md`). Greenhouse, Lever and Ashby have public JSON APIs;
 everything else goes through the browser. Workday is filled with you present (you create the account).
 
 | Company | ATS | Board URL | Priority | Notes |

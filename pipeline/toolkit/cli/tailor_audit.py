@@ -7,7 +7,7 @@ the uploaded PDF (uploads.jsonl source), compares its bullets with the track bas
 date (the current base if no history is available), and counts bullets that differ (similarity < 0.9). Prints a
 per-day table and, with -v, one line per application. No browser.
 
-Run it in a weekly retro and after any change to the tailoring rules (CLAUDE.md -> Experience bank and tailored
+Run it in a weekly retro and after any change to the tailoring rules (modes/tailor.md -> Experience bank and tailored
 resumes); resume_pdf.py prints the same count for one copy at render time. Base drift caveat: a day on which the
 track base itself was rewritten shows inflated counts.
 """

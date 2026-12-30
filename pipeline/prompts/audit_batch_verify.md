@@ -9,7 +9,7 @@ You are a read-only verifier. Do not edit, stage or commit anything. Return one 
 
 - Repo: `{ROOT}`. Use the repo `.venv` Python (`python -I -X utf8`), run from `pipeline/`.
 - The batch is the uncommitted working-tree change: `git diff` and `git status --short` in `pipeline/`. The
-  parent's task message lists the batch's items and the user's rule for each, quoted from answers.md / CLAUDE.md.
+  parent's task message lists the batch's items and the user's rule for each, quoted from answers.md / AGENTS.md / modes/.
 - Tests: `python -I -X utf8 -m unittest discover -s toolkit/tests`; the gate selftest:
   `python -I -X utf8 toolkit/cli/gate_selftest.py`.
 
@@ -26,7 +26,7 @@ The parent names one of these roles:
 1. Does the changed code do exactly what the user's rule says, including edge cases the rule implies (boundaries,
    rounding, missing data)? Probe it: call the changed functions with your own inputs, not only the tests' inputs.
 2. Did the change alter any other behaviour? Read every changed hunk and its callers. List any behaviour that changed
-   beyond the item, and say whether a CLAUDE.md or answers.md rule allows it.
+   beyond the item, and say whether a rule in AGENTS.md, modes/ or answers.md allows it.
 3. Did any edited existing test change its expectation? If so, does the user's rule back the new expectation?
 
 **Role B, test strength.** For each item:

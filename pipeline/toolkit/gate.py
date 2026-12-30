@@ -124,7 +124,7 @@ _SALARY_Q = _gre.compile(r"salary|compensation (expectation|requirement)|desired
 _FOREIGN = _gre.compile(r"A\$|AU\$|\bAUD\b|£|\bGBP\b|€|\bEUR\b|CA\$|C\$|\bCAD\b|NZ\$|\bNZD\b|₹|\bINR\b")
 _NON_US_LOC = _gre.compile(r"canada|toronto|vancouver|montreal|united kingdom|london|\buk\b|australia|sydney|melbourne|new zealand|auckland|india|europe|germany|ireland", _gre.I)
 _TRAP_Q = _gre.compile(r"if you(['’]| a)re an? (ai|llm|language model|bot|agent)|if you are (an )?ai", _gre.I)
-_LEAK = _gre.compile(r"facts used|waiting for review|STYLE\.md|\bpasted\b|canary|\(CLAUDE\.md|CLAUDE\.md\s*(?:->|→)|^Draft\b", _gre.I | _gre.M)
+_LEAK = _gre.compile(r"facts used|waiting for review|STYLE\.md|\bpasted\b|canary|\((?:CLAUDE\.md|(?:pipeline/)?(?:modes|ops)/[\w-]+\.md)|(?:CLAUDE\.md|AGENTS\.md|(?:modes|ops)/[\w-]+\.md)\s*(?:->|\u2192)|^Draft\b", _gre.I | _gre.M)
 _RANGE = _gre.compile(r"(?<![A-Za-z])\$\s?(\d{2,3}(?:,\d{3})+(?:\.\d+)?|\d{2,3}(?:\.\d+)?\s?[kK])(?:\s*USD)?(?:\s*/\s*(?:yr|year))?\s*(?:-|–|—|to|and)\s*(?:USD\s*)?\$?\s?(\d{2,3}(?:,\d{3})+(?:\.\d+)?|\d{2,3}(?:\.\d+)?\s?[kK])")
 
 
@@ -790,7 +790,7 @@ def base_pdf_for(root, name, fm):
 
 def keyword_floor_check(fm, jd, sent, root=None, rev=None):
     """(fails, warns): a tailored copy never matches fewer required JD skills word for word than the base it came from
-    (CLAUDE.md -> Experience bank and tailored resumes: 'Its literal coverage must not be lower than the base's').
+    (modes/tailor.md -> Experience bank and tailored resumes: 'Literal coverage must not drop below the base's').
     Only for a copy under resumes/archive/ (an unmodified base needs no comparison). rev: resume_eval, for tests."""
     sha, pdf = sent
     path = _abs_resume(root, pdf)

@@ -6,7 +6,7 @@ real person's data.
 
 ## Set up your own profile
 
-The quickest route: say `setup` to Claude in `pipeline/` and it builds this folder with you (`pipeline/CLAUDE.md` ->
+The quickest route: say `setup` to Claude in `pipeline/` and it builds this folder with you (`pipeline/modes/setup.md` ->
 Setup). To do it by hand:
 
 1. Copy this folder to `profile/` at the repository root (next to `pipeline/`):

@@ -10,7 +10,7 @@ and reports. It never commits; the parent reviews the diff, runs the tests and c
 - Files you may edit: `{FILES}` plus your test file `toolkit/tests/test_{BATCH}.py`
 - Batch notes: `{NOTES}`
 
-Repo: `{PIPELINE}` (use the repo `.venv` Python with `-I -X utf8`). Read `CLAUDE.md` and `toolkit/README.md` first.
+Repo: `{PIPELINE}` (use the repo `.venv` Python with `-I -X utf8`). Read `AGENTS.md`, the `modes/` files for what you change and `toolkit/README.md` first.
 
 ## Rules
 

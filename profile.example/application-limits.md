@@ -2,7 +2,7 @@
 
 Companies and portals that cap how many applications one candidate may submit in a window (often 60 days or more),
 or lock out re-applying for a period. A weak application there uses a slot you may want for a better role, so the
-agent asks you before filling at a capped company (`pipeline/CLAUDE.md` -> Application limits).
+agent asks you before filling at a capped company (`pipeline/modes/triage.md` -> Application limits).
 
 Working copy: `profile/application-limits.md` (`profile.APPLICATION_LIMITS`). Keep your consents to apply at capped
 companies here.

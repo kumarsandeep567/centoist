@@ -1,7 +1,7 @@
 # Application-cap research subagent
 
 Sent in the background after triage for companies with a new 6+ role that appear in neither table of
-`profile/application-limits.md` (CLAUDE.md -> Application limits -> Cap research). The parent merges the reply with
+`profile/application-limits.md` (modes/triage.md -> Application limits -> Cap research). The parent merges the reply with
 `toolkit/cli/limits_checked.py`; the subagent edits nothing. Fill the company list, one numbered line each, with
 what helps the search: what the company is, the ATS board / job id, the role.
 

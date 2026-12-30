@@ -17,7 +17,7 @@ Run from `{PIPELINE}` using the repo `.venv` Python (`python -I -X utf8`).
 
 ## Read first (once)
 
-`{RESUMES}/STYLE.md`, `prompts/tailor_resume.md` (steps 4-8 and 6b apply in full), CLAUDE.md -> "Experience bank and
+`{RESUMES}/STYLE.md`, `prompts/tailor_resume.md` (steps 4-8 and 6b apply in full), `AGENTS.md`, `modes/tailor.md` -> "Experience bank and
 tailored resumes" (steps 4-7), and the bank: `{EXPERIENCE}/README.md`, the role files,
 `skills.md`, `team-items.md` (cleared items only, in their approved wording), `projects/`, and any candidate-authored
 write-ups referenced by the role files.

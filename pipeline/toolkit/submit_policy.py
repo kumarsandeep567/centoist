@@ -3,7 +3,7 @@
 settings.json "submit":
     "hold" (the default: also when the key is absent, null or anything other than the exact string "auto"): every final
             submit / apply / send-application click needs a per-form approval recorded with run/approve.py.
-    "auto"  clean forms are submitted under the CLAUDE.md rules (still through the pre-submit gate).
+    "auto"  clean forms are submitted under AGENTS.md -> Submit or hold (still through the pre-submit gate).
 CENTOIST_SUBMIT=hold in the environment is the `hold-all` run option: every guarded click and key is refused, approvals
 included, before anything else is checked. The environment can only make the policy stricter, never turn auto on.
 

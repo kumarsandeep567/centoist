@@ -1,4 +1,4 @@
-"""Same-company sign-off (CLAUDE.md -> Knockout checks).
+"""Same-company sign-off (modes/triage.md -> Knockout checks).
 
     python -I -X utf8 toolkit/cli/company_signoff.py JOBFILES...                list earlier applications at each job's company
     python -I -X utf8 toolkit/cli/company_signoff.py JOBFILE --signoff "apply"  record the user's sign-off

@@ -1,8 +1,8 @@
 # toolkit
 
 The code behind the pipeline: browser helpers per ATS, command-line tools that need no browser, and step runners piped
-into browser-harness. The rules for when to use each one are in `../CLAUDE.md`; site lessons behind them are in
-`../claude-operations.md`. Answers always come from the profile (`profile/`, see `profile.py`), never from here.
+into browser-harness. The rules for when to use each one are in `../AGENTS.md` and `../modes/`; site lessons behind
+them are in `../ops/`. Answers always come from the profile (`profile/`, see `profile.py`), never from here.
 
 Paths below are relative to `pipeline/`. `WORK` is a scratch directory (the session scratchpad): discovery dumps and
 per-application scripts never go in the repo.
@@ -28,7 +28,7 @@ the versioned sample.
 | `wellfound_consent()` | exits unless the `wellfound` consent is recorded; called by `run/wellfound_search.py`, `run/wellfound.py`, `run/wf_messages.py` and any other Wellfound runner |
 | `ats_terms_consent()` | the `ats_terms` consent: may the fillers tick ATS terms / privacy / data-processing boxes (`gh_consents`, `wd_autofill_page`)? Without it they leave them for the user |
 | `gmail_consent()` | exits unless the `gmail` consent is recorded (ask the user for the code instead); `gmail.gm_search` / `gm_read_first` and `run/gmail.py` call it |
-| `setup_missing(signoff=True)`, `setup_signoff()`, `confirmed_entries()`, `SETUP` | what still stops the pipeline from searching (CLAUDE.md -> Setup -> Ready to search), `[]` when ready; the saved sign-off in `setup.json`; the bank files with a `confirmed: user, <date>` line |
+| `setup_missing(signoff=True)`, `setup_signoff()`, `confirmed_entries()`, `SETUP` | what still stops the pipeline from searching (modes/setup.md -> Setup, Ready to search), `[]` when ready; the saved sign-off in `setup.json`; the bank files with a `confirmed: user, <date>` line |
 | `submit_policy.py` (beside it) | **Hold by default.** `guard(page_url, job, tab)` requires an approval under 24 hours old for an open, readable job on the same tab and exact host. Conflicting posting IDs and tenant changes are refused. In hold mode without `JOB=`, `infer` uses the tab's one usable approval. Auto mode (`"submit": "auto"`) needs no approval and still refuses closed jobs. `CENTOIST_SUBMIT=hold` blocks every guarded action. `final_action` recognizes Submit, Send application, Finish, Quick apply, Apply and save, Oracle's final Verify and Talemetry's last Next. Apply can submit a form or be final on a page with a filled field or uploaded file. Navigation links and search forms pass. ADP's Electronic Signature step belongs to the user. |
 | `render_prompt(text)` | expands `{EXPERIENCE}`, `{RESUMES}`, `{ESSAYS}`, `{ANSWERS_MD}`, and `{<TRACK>_MD}` for each configured track in `../prompts/*.md` |
 
@@ -54,7 +54,7 @@ execs `core.py` and pipe it the same way.
 
 A second agent in the same browser sets `BU_NAME=fill-a` (any name other than the parent's `default`). Then `open_tab`
 / `attach` / `close_work_tab` touch only that agent's tabs; the parent takes one over with `attach(sub, take=True)`.
-See `../CLAUDE.md` -> Parallelism.
+See `../AGENTS.md` -> Parallelism.
 
 Use the venv's Python for the CLIs (`.venv/Scripts/python.exe` on Windows, `.venv/bin/python` elsewhere); on Windows
 the `python` on PATH may be the Microsoft Store stub.
@@ -326,7 +326,7 @@ BU_CDP_URL=http://127.0.0.1:9222 JOB=jobs/FILE.md STEP=open ../browser-harness <
 3. Blind resume pick: `cli/resume_eval.py pick` -> subagent with `../prompts/resume_pick.md` -> `pick-apply --write`.
 4. Before tailoring: `cli/stale.py alive`, `cli/company_signoff.py`, `profile/application-limits.md`.
 5. Tailor from the experience bank: `cli/resume_tailor.py apply`, `cli/resume_pdf.py --out`, `cli/resume_eval.py kw -v`
-   (`../prompts/tailor_resume.md`; the rules are in `../CLAUDE.md` -> Experience bank and tailored resumes).
+   (`../prompts/tailor_resume.md`; the rules are in `../modes/tailor.md` -> Experience bank and tailored resumes).
 6. Fill with the site runner, hit-test with `submit_button(do=False)`, run the gate. Hold mode (default): hold the
    form, ask the user, `run/approve.py` with their words on the form's tab, then the send step. Auto mode: submit on PASS. Confirm.
 7. `cli/set_status.py`, `scripts/build_index.py`, `cli/digest.py`.

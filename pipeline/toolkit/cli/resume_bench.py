@@ -7,7 +7,7 @@ comparison runs on the same blind JD set, results/) and OUT_DIR/visual/ (resume-
 side-key.json / visual-key.json that say which label is which. The labels are shuffled per side, so the side-by-side
 and the visual reviewer never see the same letter for the same version. Never show a key file to a reviewer.
 
-Then, per CLAUDE.md (any restyle of a track resume is benchmarked before it replaces the current one):
+Then, per resumes/STYLE.md -> Changing a track base (any restyle of a track resume is benchmarked before it replaces the current one):
   1. one fresh subagent: prompts/resume_pick.md in its two-version form on side/ (it writes side/results/pick.json);
   2. one fresh subagent: prompts/resume_visual.md on visual/ (visual/results/review.md);
   3. join with the keys and write OUT_DIR/SUMMARY.md. Adopt only if the candidate at least ties on fit.

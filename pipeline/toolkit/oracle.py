@@ -267,7 +267,7 @@ def o_address(location=None):
              if js("!!(%s)&&(%s).getBoundingClientRect().width>0" % (sel(p), sel(p)))]
     if not shown:
         return out
-    # optional address fields stay blank (CLAUDE.md -> What you may type); required as o_scan reads it
+    # optional address fields stay blank (modes/fill.md -> What you may type); required as o_scan reads it
     req_js = ("(()=>{const e=%s;const r=e.closest('.input-row')||e.parentElement;const lab=((r.querySelector('label,legend')"
               "||{}).innerText||'');return /\\*/.test(lab)||e.required||e.getAttribute('aria-required')==='true'||"
               "!!r.querySelector('[aria-required=true],[required]')||/required/i.test((r.querySelector('.input-row__validation')"

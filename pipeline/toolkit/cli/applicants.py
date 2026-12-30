@@ -9,7 +9,7 @@ apply" or "· 48 minutes ago · 15 applicants". Two kinds:
 "Over 100" is stored as 101. Job-file fields (set by write_jobs.py at discovery, or by this tool with --write):
     applicants: 101
     applicants_raw: "Over 100 people clicked apply (read 2000-01-01T12:00:00Z, posted 4 hours ago)"
-Apply order (CLAUDE.md -> Fill) uses `applicants` only as a tie-break inside the same freshness tier.
+Apply order (modes/fill.md -> Fill) uses `applicants` only as a tie-break inside the same freshness tier.
 """
 import argparse
 import json

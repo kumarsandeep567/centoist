@@ -29,5 +29,5 @@ Repo: `{PIPELINE}` (use the repo `.venv` Python with `-I -X utf8`; use that abso
 ## Report
 
 A table of every mutant: `file:function | the change | killed by <test> | SURVIVED`. Then, for each survivor, one
-line: the rule it shows unguarded (CLAUDE.md wording), and a one-paragraph test that would kill it (inputs and the
+line: the rule it shows unguarded (the wording in AGENTS.md or modes/), and a one-paragraph test that would kill it (inputs and the
 expected value). Do not write the test into the repo.

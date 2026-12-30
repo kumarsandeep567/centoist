@@ -351,7 +351,7 @@ def bullet_floor_misses(md):
 
 def tailoring_report(md):
     """For a copy under resumes/archive/tailored/: how many bullets differ from its track base (the base .md beside the
-    track PDF). A copy that only touches the Skills line is not tailored (CLAUDE.md -> Experience bank and tailored
+    track PDF). A copy that only touches the Skills line is not tailored (modes/tailor.md -> Experience bank and tailored
     resumes). Prints only; the user's call whether a JD truly needs no bullet change."""
     import difflib
     if _profile.TAILORED not in Path(md).resolve().parents:

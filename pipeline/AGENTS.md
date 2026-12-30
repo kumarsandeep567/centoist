@@ -225,4 +225,5 @@ results and resolves, asks, reassigns or drops the item.
 - Before watch, scheduling or Telegram, read `modes/watch.md`.
 - Before handling recruiter emails or writing job files, statuses or outcomes, read `modes/jobfiles.md`.
 - After every run and before resume or rejection reviews, read `modes/retro.md`.
-- Before opening a host, read its notes in `claude-operations.md`. Append lessons after each run.
+- Before opening a host, read `ops/general.md` and the host's `ops/` file (`toolkit/cli/ops_for.py <url>` names it).
+  Append lessons there after each run.

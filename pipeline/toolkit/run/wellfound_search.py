@@ -10,7 +10,7 @@
 # board watch_boards already polls, listings Wellfound imported from an ATS, and roles also open on the company's own
 # Greenhouse / Ashby / Lever board are dropped: those go through the company's own board. Boards found that way are
 # written to WORK/wf_boards.txt for discover_boards.py add --via wellfound + verify --write. Applications use the
-# profile resume (claude-operations.md -> Wellfound), so only roles it fits untailored are applied.
+# profile resume (ops/discovery-sources.md -> Wellfound), so only roles it fits untailored are applied.
 # Then: toolkit/cli/rows_md.py board WORK/wf.json WORK --name wf, triage, write_board_jobs.py WORK/wf.json SCORED.py.
 import os, random, re, time
 exec(open((os.environ.get("TOOLKIT") or ("pipeline/toolkit" if os.path.isdir("pipeline/toolkit") else "toolkit")) + "/run/_common.py", encoding="utf-8").read())

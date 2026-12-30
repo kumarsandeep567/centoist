@@ -16,7 +16,7 @@ parse / cover archive it and print its version hash. `parse` shows what an ATS t
 the recruiter-screen subagent (outcomes go in a separate key file); `report` joins its results/*.json with the
 outcomes. Run the same `sample` dir for an old and a new resume so the comparison is on identical JDs.
 
-`pick` is the resume check before upload (CLAUDE.md, Resume choice): it writes the batch's JDs plus each track's
+`pick` is the resume check before upload (modes/triage.md -> Resume choice): it writes the batch's JDs plus each track's
 current resume as resume-<label>.txt (labels shuffled; key.json maps them) for one blind subagent with
 prompts/resume_pick.md. `pick-apply` reads results/pick.json and keeps the default resume (title rule, else
 the job's resume) unless another wins by OVERRIDE_GAP fit points or the default has a knockout the winner does
@@ -323,7 +323,7 @@ def keyword_check(jd, resume_raw):
     """Literal keyword coverage of one JD by one resume, as a cheap ATS / keyword filter would see it.
     Per lexicon skill the JD names: 'ok' (every JD wording appears in the resume), 'wording' (the skill is on the
     resume under other words, e.g. JD 'K8s' vs resume 'Kubernetes', or JD 'Django' vs resume 'Flask'), 'missing'.
-    Flags only: suggestions may reword what the resume already shows, never add a skill (CLAUDE.md -> Resume retro)."""
+    Flags only: suggestions may reword what the resume already shows, never add a skill (modes/retro.md -> Resume retro)."""
     hidden = collections.Counter(f"U+{ord(c):04X}" for c in HIDDEN.findall(resume_raw))
     clean = HIDDEN.sub("", resume_raw)
     have = resume_skills(clean)
@@ -401,7 +401,7 @@ _BANK = None
 def bank_skills():
     """{lexicon skill: depth note} for skills the experience bank shows (skills.md rows with evidence in
     the 'Where' column; the note says how far it can be claimed, e.g. C++ 'coursework only').
-    A JD skill missing from a resume but listed here is true and may go on a tailored copy (CLAUDE.md -> Experience
+    A JD skill missing from a resume but listed here is true and may go on a tailored copy (modes/tailor.md -> Experience
     bank and tailored resumes)."""
     global _BANK
     if _BANK is None:

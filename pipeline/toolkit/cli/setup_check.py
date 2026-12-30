@@ -1,4 +1,4 @@
-"""Is the profile ready to search? (CLAUDE.md -> Setup -> Ready to search). No browser, no network.
+"""Is the profile ready to search? (modes/setup.md -> Setup, Ready to search). No browser, no network.
 
     python -I -X utf8 toolkit/cli/setup_check.py                              READY, or NOT READY and what is missing
     python -I -X utf8 toolkit/cli/setup_check.py --sign-off "<the user's words>"  record the user's sign-off

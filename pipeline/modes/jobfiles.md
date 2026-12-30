@@ -4,9 +4,9 @@ Read before creating or updating job files, recording outcomes or setting remind
 ## Repo layout
 
 ```
-pipeline/             working folder (AGENTS.md, targets.md, claude-operations.md, jobs/)
+pipeline/             working folder (AGENTS.md, targets.md, ops/, jobs/)
   targets.md          companies, title / location filters, search queries (ships as an example)
-  claude-operations.md   site-by-site lessons, organized by ATS
+  ops/                site-by-site lessons, organized by ATS (claude-operations.md is the index)
   boards-discovered.json starter list of company ATS boards for watch_boards.py
   jobs/               one markdown file per active posting: the source of truth (private, gitignored)
   jobs/parked/        found files scored < 6 that are not closed yet

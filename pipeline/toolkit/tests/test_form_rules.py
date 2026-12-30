@@ -303,7 +303,7 @@ class TestUnknownQuestions(EngineCase):
     def test_single_option_authorization_is_not_auto_picked(self):
         # BUG: the "only option" fallback (form_rules.py:270-275) picks any lone option that is not agree / accept /
         # confirm / acknowledge / affirm / certify / yes, so a background-check authorization ("I authorize") and an
-        # SSN / WOTC hand-over are auto-answered. CLAUDE.md: background checks and SSN / WOTC are never auto-answered.
+        # SSN / WOTC hand-over are auto-answered. AGENTS.md -> Consents: background checks and SSN / WOTC are never auto-answered.
         self.assertNotEqual(self.D(SEL("Background check authorization", ["I authorize"]))[0], "auto")
         self.assertNotEqual(self.D(SEL("Please provide your SSN for the WOTC tax credit", ["I will provide it"]))[0], "auto")
 

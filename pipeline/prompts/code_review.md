@@ -9,8 +9,8 @@ after normalization. Both quietly return wrong answers.
 - Area: `{AREA}` (files to review, relative to `pipeline/`)
 - Why this area matters: `{WHY}`
 
-Repo: `{PIPELINE}` (use the repo `.venv` Python with `-I -X utf8`). Read `CLAUDE.md` and `toolkit/README.md` first: they
-are the spec. A behaviour that contradicts a CLAUDE.md rule is a bug even when the code "works".
+Repo: `{PIPELINE}` (use the repo `.venv` Python with `-I -X utf8`). Read `AGENTS.md`, the `modes/` files that cover the area and
+`toolkit/README.md` first: they are the spec. A behaviour that contradicts a rule in them is a bug even when the code "works".
 
 ## Rules
 
@@ -36,7 +36,7 @@ are the spec. A behaviour that contradicts a CLAUDE.md rule is a bug even when t
 3. **Record corruption.** Front-matter writes that drop or duplicate fields, status moves that skip `set_status.py`
    logic, CRLF / BOM / encoding breakage, paths that break on Windows backslashes, files written non-atomically
    where a crash leaves half a file.
-4. **Rule drift.** Code that disagrees with CLAUDE.md (statuses, the apply order, the salary rule, the 14-day expiry,
+4. **Rule drift.** Code that disagrees with `AGENTS.md` or `modes/` (statuses, the apply order, the salary rule, the 14-day expiry,
    the hold list, never-SSN, honeypots left empty, the "Workday: wd_next refuses Submit" rule).
 5. **Crashes on real input.** None / empty / missing-key paths that real job files hit (a blank `posted:`, a JD under
    300 chars, a role with no dates).

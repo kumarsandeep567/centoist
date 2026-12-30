@@ -27,7 +27,7 @@ else:
     if step in ("import", "full", "code"):
         check_application_policy()
     if step == "import":
-        # RESUME=<abs path>: the application's tailored copy (CLAUDE.md -> Fill -> Experience bank and tailored resumes)
+        # RESUME=<abs path>: the application's tailored copy (modes/tailor.md -> Experience bank and tailored resumes)
         pdf = env("RESUME") or track_pdf(j["track"])
         if not os.path.isabs(pdf) or not os.path.exists(pdf):
             raise SystemExit("RESUME must be an existing absolute path: %s" % pdf)

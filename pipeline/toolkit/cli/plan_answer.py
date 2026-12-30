@@ -3,7 +3,7 @@
     python -I -X utf8 toolkit/cli/plan_answer.py WORK/plan.json "Company|label prefix|answer" ... [--src "cycle 14:26"]
     python -I -X utf8 toolkit/cli/plan_answer.py WORK/plan.json --left      # print what is still ask / consent / essay
 
-Each answer must come from answers.md, the resume or a posted salary range (CLAUDE.md -> What you may type); this only
+Each answer must come from answers.md, the resume or a posted salary range (modes/fill.md -> What you may type); this only
 records it. The label prefix matches the start of the field label (case-insensitive, whitespace collapsed); for a field
 with options, the answer picks the option that starts with it (so "Illinois" matches "Illinois \xa0").
 Matched fields become kind=auto with the answer and a src note. Prints what is left afterwards. Replaces the

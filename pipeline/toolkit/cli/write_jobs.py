@@ -4,7 +4,7 @@
 
 WORK holds cards.json and jds.json from linkedin.search_cards / fetch_jds. SCORED.py defines
 J = [dict(id=LINKEDIN_ID, company=..., title=..., ats=..., score=0-10, resume='<track>', why=..., gaps=...)].
-Status follows CLAUDE.md triage: >=6 ready_to_fill, 3-5 found, <=2 skipped; a LinkedIn repost (job page "Reposted
+Status follows modes/triage.md -> Triage: >=6 ready_to_fill, 3-5 found, <=2 skipped; a LinkedIn repost (job page "Reposted
 N ago") scoring 6-7 is skipped unless the employer's ATS / freehire dates the original within 7 days (REPOST below). Skips existing company+title
 (prints DUP; update that file instead), and any row whose employer posting (apply url) or LinkedIn id is already on
 file under another title (prints DUP-POSTING). A NEAR-DUP of an applied role (submitted, interviewing, rejected) is

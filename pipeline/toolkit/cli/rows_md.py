@@ -11,7 +11,7 @@ linkedin: fetch_jds() output -> WORK/A/rows.md, WORK/B/rows.md ("======== ROW id
 HTML is stripped and each JD is cut at 9000 characters.
 Each row carries a "keywords:" line: the JD's required skills matched word for word and by meaning against each
 track's current resume (resume_eval.keyword_summary), which the triage subagent folds into the score
-(CLAUDE.md -> Triage -> Keyword match). A "flags:" line appears when the JD is citizen / green-card only (score 0)
+(modes/triage.md -> Triage -> Keyword match). A "flags:" line appears when the JD is citizen / green-card only (score 0)
 or an agency posting for an unnamed client ("Our client is looking for...": Suspected non-employer).
 Each JD sits in an untrusted fence (toolkit/prompt_fence.py, a new random marker per row), so a posting cannot end its
 row, start another or add a flags: / keywords: line; the header fields are kept to one line, and the file ends with

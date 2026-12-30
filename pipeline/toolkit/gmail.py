@@ -12,7 +12,7 @@ gm_read_first refuse, and the caller asks the user for the code or link instead.
     code = pick_code(body)                                # or the code, for code emails (Greenhouse: 8 chars)
     gm_close()                                            # close the Gmail tab
 
-Rules (claude-operations.md -> Gmail): search narrowly (sender + newer_than), open only the matching email, never
+Rules (ops/services.md -> Gmail verification codes and links): search narrowly (sender + newer_than), open only the matching email, never
 reply / forward / delete / archive / mark anything, never open unrelated mail, and never write a code or link to a file,
 job file, note or commit. Account creation, passwords and e-signatures stay the user's; this only finishes a step the
 user already started (an emailed code or a "verify your email" link).

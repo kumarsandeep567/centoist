@@ -8,7 +8,7 @@ expected value contradicts a rule protects the bug instead of catching it. This 
 - Test files: `{FILES}` (relative to `pipeline/`)
 - Rules summary: `{RULES}` (the fixed answers and consent split, as the parent states them)
 
-Repo: `{PIPELINE}` (use the repo `.venv` Python with `-I -X utf8`). The spec is `CLAUDE.md`, `claude-operations.md`,
+Repo: `{PIPELINE}` (use the repo `.venv` Python with `-I -X utf8`). The spec is `AGENTS.md`, the `modes/` and `ops/` files,
 `toolkit/README.md` and the rules summary above. Where they disagree with a test, the test is wrong.
 
 ## Rules
@@ -40,7 +40,7 @@ At most 15 findings, most damaging first:
 ```
 [wrong-expectation|vacuous|wrong-input|stale] tests/file.py:line test_name
   Expects: <what the test asserts>
-  Rule: <the rule and where it is written (CLAUDE.md section, or "rules summary")>
+  Rule: <the rule and where it is written (manual file and section, or "rules summary")>
   Proof: <a python -c showing the test still passes when the code is wrong, or the quoted rule line>
   Fix: <the corrected assertion>
 ```

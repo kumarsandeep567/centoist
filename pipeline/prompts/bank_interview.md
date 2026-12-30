@@ -1,6 +1,6 @@
 # Experience-bank interview (setup and "add experience")
 
-Used by: the parent itself, never a subagent. CLAUDE.md -> Setup, steps 1-3, and the `add experience` command. It is a
+Used by: the parent itself, never a subagent. modes/setup.md -> Setup, steps 1-3, and the `add experience` command. It is a
 conversation with the user: draft the experience bank from what the user dropped into `inbox/`, then interview them
 one role at a time and write each answer into the bank the same turn. No browser, no network, no LinkedIn.
 
@@ -164,7 +164,7 @@ confirmed: user, YYYY-MM-DD
 
 Change nothing else on that yes. A user with no work roles yet (a new graduate) confirms `education.md` or a
 `projects/<slug>.md` file the same way. The pipeline starts searching only once at least one role, education or
-project file carries this line and the setup is signed off (CLAUDE.md -> Setup -> Ready to search). If the user edits
+project file carries this line and the setup is signed off (modes/setup.md -> Setup, Ready to search). If the user edits
 the file later, keep the line and add the new facts with their source.
 
 ## "add experience" (later additions)

@@ -39,6 +39,15 @@ class TestEssayNotes(unittest.TestCase):
         got = parse("### Tell us\nI wrote 200 words of docs.\n\n(Not a count) still text.")
         self.assertIn("(Not a count) still text.", got[0][1])
 
+    def test_a_trailing_manual_citation_is_dropped(self):
+        for note in ("Kept short (modes/tailor.md).", "(pipeline/ops/general.md, essays)", "Per AGENTS.md -> Hold list."):
+            got = parse("### Why us?\nBecause it fits.\n\n" + note)
+            self.assertEqual(got[0][1], "Because it fits.", note)
+
+    def test_a_paragraph_naming_an_instruction_file_is_kept(self):
+        got = parse("### What did you build?\nA test harness.\n\nIts rules live in one file (AGENTS.md).")
+        self.assertIn("(AGENTS.md)", got[0][1])
+
 
 if __name__ == "__main__":
     unittest.main()

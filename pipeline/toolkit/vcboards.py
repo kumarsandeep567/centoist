@@ -62,7 +62,7 @@ def sequoia_browser(out, days=3):
     d = _json.loads(js(_SEQ_JS % days))
     close_work_tab("jobs.sequoiacap.com")
     if d.get("error"):
-        print("sequoia_browser:", d["error"], "- the API changed; read the page DOM instead (claude-operations.md)")
+        print("sequoia_browser:", d["error"], "- the API changed; read the page DOM instead (ops/discovery-sources.md)")
     _json.dump(d["rows"], open(out, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     print(f"sequoia: {len(d['rows'])} rows")
     return len(d["rows"])

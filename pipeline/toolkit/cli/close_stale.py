@@ -1,4 +1,4 @@
-"""Move job files to the folder jobfiles.folder() names (CLAUDE.md -> Repo layout).
+"""Move job files to the folder jobfiles.folder() names (modes/jobfiles.md -> Repo layout).
 
     python -I -X utf8 toolkit/cli/close_stale.py            list what would move (dry run)
     python -I -X utf8 toolkit/cli/close_stale.py --write    move them (git sees renames; commit with the run)

@@ -11,7 +11,7 @@ Every field gets a kind:
     auto      answered from a rule (filled without asking)
     confirm   a kind-confirm rule suggests an answer (citizenship); filled after the user OKs it (form_prep --ok)
     consent   privacy / acknowledgement / certification / e-signature: the user does it in the tab, always
-    essay     required free text with no rule (draft it for review, CLAUDE.md "Essay drafts")
+    essay     required free text with no rule (draft it for review, modes/tailor.md -> Essay drafts)
     ask       required, no rule (or a kind-ask rule): goes on the up-front list for the user
     skip      optional and no rule (left blank)
     profile   name / email / phone / location / resume, filled from the rules file's profile

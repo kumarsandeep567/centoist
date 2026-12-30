@@ -12,7 +12,7 @@ Centoist works the same way. You write down what is true about your work once, i
 
 ## How it works
 
-Claude Code runs the pipeline, following the operating manual in [`pipeline/CLAUDE.md`](pipeline/CLAUDE.md). It drives a real browser through [browser-harness](https://github.com/browser-use/browser-harness), included in this repo.
+Claude Code runs the pipeline, following the operating manual in [`pipeline/AGENTS.md`](pipeline/AGENTS.md) and [`pipeline/modes/`](pipeline/modes). It drives a real browser through [browser-harness](https://github.com/browser-use/browser-harness), included in this repo.
 
 ```mermaid
 flowchart TD
@@ -35,7 +35,7 @@ flowchart TD
 - **Track.** Keeps every application in local job files and a SQLite index, with deadlines, a to-do digest and optional phone alerts.
 - **Research.** Checks application caps, companies, interview processes and salaries with web-only subagents that send no personal data.
 
-Design notes: [`docs/design.md`](docs/design.md) (grounding, runners, the gate, holds). Details: [`pipeline/CLAUDE.md`](pipeline/CLAUDE.md) (rules), [`pipeline/toolkit/README.md`](pipeline/toolkit/README.md) (every helper and CLI).
+Design notes: [`docs/design.md`](docs/design.md) (grounding, runners, the gate, holds). Details: [`pipeline/AGENTS.md`](pipeline/AGENTS.md) (rules), [`pipeline/toolkit/README.md`](pipeline/toolkit/README.md) (every helper and CLI).
 
 ## Before you run it
 
@@ -281,7 +281,7 @@ The last two columns say whether a command clicks the final Submit in each mode 
 | `submit it` (about one held form) | Records your words for that one job on the form's tab (`run/approve.py`, plus `release_hold.py` when the form has another hold, such as essays), then runs the send step through the gate | **Yes**, that form only | **Yes**, that form only |
 | `approve essays` | Releases held forms whose only wait was your essay review | Only the forms you name, each with `run/approve.py` on its tab | **Yes** |
 
-A run fills at most 20 applications (and in auto mode submits at most 20) unless you say `fill N`. The queue normally starts at 6. You can name a 5 for review. Your picks come first, then recent postings with fewer applicants. The full usage block, with every option, is in [`pipeline/CLAUDE.md`](pipeline/CLAUDE.md#what-a-run-is). Claude asks before anything that needs you: an account, a password, a CAPTCHA, an essay review, a consent.
+A run fills at most 20 applications (and in auto mode submits at most 20) unless you say `fill N`. The queue normally starts at 6. You can name a 5 for review. Your picks come first, then recent postings with fewer applicants. The full usage block, with every option, is in [`pipeline/modes/help.md`](pipeline/modes/help.md#centoist-commands-and-options). Claude asks before anything that needs you: an account, a password, a CAPTCHA, an essay review, a consent.
 
 ## What it never does
 
@@ -305,7 +305,7 @@ A run fills at most 20 applications (and in auto mode submits at most 20) unless
 
 ## Supported sites
 
-Each site has its own module in [`pipeline/toolkit/`](pipeline/toolkit/README.md), and many have a step runner in `pipeline/toolkit/run/`. Site lessons are in [`pipeline/claude-operations.md`](pipeline/claude-operations.md). The operating manual requires a live gate check and the configured submission policy on every site. The send steps and click helpers enforce the policy in code for the actions they identify as final; raw browser commands do not (see [Limits](docs/design.md#limits)).
+Each site has its own module in [`pipeline/toolkit/`](pipeline/toolkit/README.md), and many have a step runner in `pipeline/toolkit/run/`. Site lessons are in [`pipeline/ops/`](pipeline/ops), indexed by [`pipeline/claude-operations.md`](pipeline/claude-operations.md). The operating manual requires a live gate check and the configured submission policy on every site. The send steps and click helpers enforce the policy in code for the actions they identify as final; raw browser commands do not (see [Limits](docs/design.md#limits)).
 
 ### Discovery sources
 
@@ -443,7 +443,7 @@ Needs `wellfound` consent (see [Before you run it](#before-you-run-it)) and a si
 
 ### LinkedIn outreach
 
-Needs `linkedin` consent and your approval of every message text. `pipeline/toolkit/outreach.py` and `pipeline/toolkit/run/li_msg.py` refuse a sixth message in a day, a second message to the same person, a poster marked as an agency, and a role whose recorded score is under 7. Whether a 7 qualifies (the policy is 8+, or 7+ at a startup or mid-size company) is a judgment call, not a code check. Each message is logged in the job file's `outreach:` field. Notes: [`pipeline/claude-operations.md`](pipeline/claude-operations.md#outreach--inmail-runli_msgpy).
+Needs `linkedin` consent and your approval of every message text. `pipeline/toolkit/outreach.py` and `pipeline/toolkit/run/li_msg.py` refuse a sixth message in a day, a second message to the same person, a poster marked as an agency, and a role whose recorded score is under 7. Whether a 7 qualifies (the policy is 8+, or 7+ at a startup or mid-size company) is a judgment call, not a code check. Each message is logged in the job file's `outreach:` field. Notes: [`pipeline/ops/linkedin.md`](pipeline/ops/linkedin.md#outreach--inmail-runli_msgpy).
 
 ## Troubleshooting and help
 
@@ -468,8 +468,11 @@ Needs `linkedin` consent and your approval of every message text. `pipeline/tool
 | Document | What it is for |
 |---|---|
 | [`docs/design.md`](docs/design.md) | Design notes: grounding in the profile and experience bank, consents, site-specific helpers and runners, the pre-submit gate, holds and the `submit` setting, and the kinds of mistakes the gate catches |
-| [`pipeline/CLAUDE.md`](pipeline/CLAUDE.md) | Main operating manual Claude Code follows: submit/hold rules, consents, discovery, triage, tailoring, essays, gate, watch loop, Telegram, and status tracking |
-| [`pipeline/claude-operations.md`](pipeline/claude-operations.md) | Site-by-site browser lessons, organized by ATS (Workday, Greenhouse, Ashby, Lever, Oracle, Taleo, iCIMS, SmartRecruiters, etc.), plus Gmail and Calendar notes |
+| [`pipeline/AGENTS.md`](pipeline/AGENTS.md) | Core of the operating manual, loaded every session: what a run does, privacy, consents, submit or hold, browser and parallel rules |
+| [`pipeline/modes/`](pipeline/modes) | The manual's step files, read when a step is reached: discovery, triage, tailoring and essays, filling, watch loop and Telegram, job files, setup |
+| [`pipeline/CLAUDE.md`](pipeline/CLAUDE.md) | Claude Code's entry file: imports `AGENTS.md` and adds Claude-only notes |
+| [`pipeline/ops/`](pipeline/ops) | Site-by-site browser lessons, organized by ATS (Workday, Greenhouse, Ashby, Lever, Oracle, Taleo, iCIMS, SmartRecruiters, etc.), plus Gmail and Calendar notes |
+| [`pipeline/claude-operations.md`](pipeline/claude-operations.md) | Short index of `pipeline/ops/` |
 | [`pipeline/toolkit/README.md`](pipeline/toolkit/README.md) | Reference for every browser helper module, CLI tool, step runner (`pipeline/toolkit/run/`), and test command |
 | [`pipeline/prompts/README.md`](pipeline/prompts/README.md) | Index of every subagent prompt and rubric (triage, blind resume pick, tailoring, essays, cap/employer/interview/salary research, audits) |
 | [`pipeline/targets.md`](pipeline/targets.md) | Example title and location filters, company board watchlist, search queries, and feed notes |
@@ -490,7 +493,7 @@ Needs `linkedin` consent and your approval of every message text. `pipeline/tool
 | [`docs/MCP.md`](docs/MCP.md) | Optional `browser-harness-mcp` stdio server exposing browser helpers as MCP tools |
 | [`docs/snap-linux-headless.md`](docs/snap-linux-headless.md) | Fixing Linux Snap Chromium CDP issues by pointing `BH_CHROME_PATH` at a native browser install |
 | [`AGENTS.md`](AGENTS.md) | Rules for developing the vendored `browser-harness` layer and `agent-workspace/` |
-| [`CLAUDE.md`](CLAUDE.md) | Repo-root pointer directing Claude Code to `AGENTS.md` for harness work and `pipeline/CLAUDE.md` for pipeline work |
+| [`CLAUDE.md`](CLAUDE.md) | Repo-root pointer directing Claude Code to `AGENTS.md` for harness work, and to `pipeline/AGENTS.md` and `pipeline/CLAUDE.md` for pipeline work |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Centoist contribution rules (pipeline tests, pre-commit hook, synthetic fixtures), then the upstream harness guide |
 | [`interaction-skills/`](interaction-skills/) | Reusable browser interaction guides (uploads, dropdowns, iframes, shadow DOM, dialogs, screenshots, recordings/video) |
 | [`agent-workspace/domain-skills/`](agent-workspace/domain-skills/) | Upstream site-specific domain skills (off by default unless `BH_DOMAIN_SKILLS=1`; not gated by Centoist consents) |
@@ -501,14 +504,18 @@ Needs `linkedin` consent and your approval of every message text. `pipeline/tool
 centoist/
   README.md                  this file
   LICENSE                    MIT (Centoist and browser-harness copyright lines)
-  CLAUDE.md                  pointer for Claude Code (AGENTS.md, pipeline/CLAUDE.md)
+  CLAUDE.md                  pointer for Claude Code (AGENTS.md, pipeline/AGENTS.md, pipeline/CLAUDE.md)
   pyproject.toml             package metadata and dependencies (merged from upstream)
   .env.example               optional Browser Use cloud key (copy to .env)
   profile.example/           a made-up sample profile to copy to profile/ (versioned on purpose)
   profile/                   your profile (gitignored; CENTOIST_PROFILE overrides)
   pipeline/                  the job pipeline
-    CLAUDE.md                the operating manual Claude Code follows
-    claude-operations.md     site-by-site lessons, organized by ATS
+    AGENTS.md                the operating manual's core, loaded every session
+    modes/                   the manual's step files
+    CLAUDE.md                imports AGENTS.md, with Claude Code notes
+    GEMINI.md                imports AGENTS.md
+    ops/                     site-by-site lessons, organized by ATS
+    claude-operations.md     index of ops/
     targets.md               companies, filters, search queries (example)
     boards-discovered.json   starter list of company ATS boards
     .env.example             Telegram and Dice settings (copy to pipeline/.env)

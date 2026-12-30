@@ -3,7 +3,7 @@
     python -I -X utf8 toolkit/cli/write_board_jobs.py WORK/vc.json SCORED.py --run "YYYY-MM-DD run 1" [--dry]
 
 SCORED.py defines B = [dict(i=ROW_INDEX_IN_VC_JSON, score=0-10, resume='<track>', why=..., gaps=...,
-ats=optional override, location=optional override)]. Status follows CLAUDE.md triage: >=6 ready_to_fill,
+ats=optional override, location=optional override)]. Status follows modes/triage.md -> Triage: >=6 ready_to_fill,
 3-5 found, <=2 skipped. Skips an existing company + title in jobs/ or jobs/closed/ (prints DUP), and a row whose
 apply_url names a posting already on file (url / apply_url, boards_common.posting_key or a shared url id; prints DUP-URL).
 Refuses a row whose company is a host / board label ("FIX COMPANY": set the employer name and rerun). Staffing rows

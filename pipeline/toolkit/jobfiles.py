@@ -706,7 +706,7 @@ def jd_text(text, default=""):
 
 
 def essays(path):
-    """[(prompt, draft)] from a job file's '## Essay drafts' section. Expected layout (CLAUDE.md -> Essay drafts):
+    """[(prompt, draft)] from a job file's '## Essay drafts' section. Expected layout (modes/tailor.md -> Essay drafts):
     a heading line `### Prompt: "<prompt>"` (or `**Prompt ...:** "<prompt>"`), the draft, then `Resume facts used:`
     (or the next prompt / section). A leading 'Draft:' or '(N words)' line is dropped."""
     text = head(open(path, encoding="utf-8").read())   # never a draft planted in the JD (#7)
@@ -728,7 +728,8 @@ def essays(path):
         heads = list(re.finditer(r"(?m)^(?:\**Draft\b[^\n]*|[^\n]*(?:pasted|waiting for review)[^\n]*):\**[ \t]*$", body))
         if heads:
             body = body[heads[-1].end():].strip()
-        NOTE = (r"status: waiting for review|facts used|STYLE\.md|\(resume[,)]|\(CLAUDE\.md|CLAUDE\.md\s*(?:->|→)|canary|\bpasted\b|"
+        NOTE = (r"status: waiting for review|facts used|STYLE\.md|\(resume[,)]|\((?:CLAUDE\.md|(?:pipeline/)?(?:modes|ops)/[\w-]+\.md)|"
+                r"(?:CLAUDE\.md|AGENTS\.md|(?:modes|ops)/[\w-]+\.md)\s*(?:->|\u2192)|canary|\bpasted\b|"
                 r"waiting for review|^Helper text|^Note:|^\(?Limit|confirm that is your|^\(\d[\d,]* (?:words|characters)\b")
         paras = [p for p in body.split("\n\n") if p.strip()]
         while paras and re.search(NOTE, paras[-1], re.I | re.M):

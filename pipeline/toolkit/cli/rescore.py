@@ -1,4 +1,4 @@
-"""Rescore a track's active roles after a new resume version (CLAUDE.md -> Triage). No browser.
+"""Rescore a track's active roles after a new resume version (modes/triage.md -> Triage). No browser.
 
     python -I -X utf8 toolkit/cli/rescore.py list TRACK WORK/rescore [--scores 4,5] [--status found] [--split 2]
                  [--grep "java|terraform"] [--base REV]

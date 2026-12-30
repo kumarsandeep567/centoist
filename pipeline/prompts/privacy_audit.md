@@ -39,8 +39,8 @@ Places to look in the harness (not a limit): `telemetry.py`, `run.py` (what it p
 checks against PyPI or GitHub, the banner cache), `auth.py` (cloud / API key flows), `daemon.py` (cloud browsers,
 remote CDP, a fetch proxy), `helpers.py` (`http_get` and any proxy, captcha or cloud helpers), `recorder.py`,
 `video.py`, `video_render.py` (recordings: where they are written, whether they upload, whether they are on by
-default), `mcp_cli.py`, and the `browser-harness` launcher script at the repo root. Check what the browser launch flags
-in `pipeline/CLAUDE.md` leave on (remote debugging is bound to 127.0.0.1?).
+default), `mcp_cli.py`, and the `browser-harness` launcher script at the repo root. Check what the launch flags (`pipeline/modes/setup.md` -> Browser)
+leave on (remote debugging is bound to 127.0.0.1?).
 
 In the pipeline: every `http_get` / `urllib` / `requests` call in `toolkit/` and `scripts/` (which hosts, what is
 sent: plain job-board GETs are expected; anything that POSTs user data is a finding), `toolkit/cli/tg.py` and

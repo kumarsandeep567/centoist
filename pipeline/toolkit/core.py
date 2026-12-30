@@ -60,7 +60,7 @@ def js_file(name):
 
 
 def stub_dialogs():
-    # alert() in a background tab freezes it for good (claude-operations.md -> Browser, tabs, focus, parallel agents, and memory); re-run after navigation
+    # alert() in a background tab freezes it for good (ops/general.md -> Browser, tabs, focus, parallel agents, and memory); re-run after navigation
     js("window.__dialogs__=window.__dialogs__||[];window.alert=m=>window.__dialogs__.push(String(m));"
        "window.confirm=m=>{window.__dialogs__.push(String(m));return true}")
 
@@ -274,7 +274,7 @@ def select_text(expr, text, prefix=False):
 def set_date(expr, y, m, d):
     """Fill a date field through its widget and return '<kind> <value>'. jQuery UI datepicker (class
     hasDatepicker, JazzHR): free text like "As soon as possible" bounces the submit, so use setDate and hide the
-    popup. Native <input type=date>: ISO value. Anything else returns 'widget? ...' (see claude-operations.md -> Filling inputs and date widgets)."""
+    popup. Native <input type=date>: ISO value. Anything else returns 'widget? ...' (see ops/general.md -> Filling inputs and date widgets)."""
     return js("""(()=>{const e=%s;
       if(window.jQuery&&jQuery.fn.datepicker&&jQuery(e).hasClass('hasDatepicker')){const $e=jQuery(e);$e.datepicker('setDate',new Date(%d,%d,%d));
         $e.trigger('change');jQuery('#ui-datepicker-div').hide();return 'jqui('+$e.datepicker('option','dateFormat')+') '+e.value}

@@ -320,7 +320,7 @@ def resume_pdf(track):
     return str(path)
 
 
-# --- setup readiness (CLAUDE.md -> Setup -> Ready to search; cli/setup_check.py) ---------------------------------
+# --- setup readiness (modes/setup.md -> Setup, Ready to search; cli/setup_check.py) ---------------------------------
 
 SETUP = PROFILE / "setup.json"
 SAMPLE_MARKERS = ("Alex Rivera", "alex.rivera@example.com")   # the fictional sample in profile.example/

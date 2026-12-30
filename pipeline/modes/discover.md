@@ -66,10 +66,13 @@ job file like this.
    recreate a closed role.
 2. Get the full job description: the listing API under [Company boards in `targets.md`](#company-boards-in-targetsmd)
    for Greenhouse, Lever and Ashby, else the browser. A LinkedIn link needs the `linkedin` consent: ask for it, or
-   ask for the employer's own posting.
+   ask for the employer's own posting. With consent, use `run/li.py STEP=jds IDS=<job id>` for it, score it and write
+   it with `write_jobs.py` instead of steps 3 and 4.
 3. Score it per [triage](triage.md#triage). Write one row to `WORK/one.json`:
-   `[{"source": "link", "ats": "greenhouse", "company": "...", "title": "...", "apply_url": "...", "jd": "..."}]`
-   (add `posted` when the ATS publish time is known) and `WORK/one.py`:
+   `[{"source": "link", "ats": "greenhouse", "company": "...", "title": "...", "apply_url": "...", "locations": ["City, ST"], "jd": "..."}]`
+   `locations` is a list of the posting's own location text (`"Remote (US)"` for a US remote role), copied from the
+   posting, never from the profile: the gate FAILs when the posting names cities and the job file names none of them.
+   Add `posted` when the ATS publish time is known. Then write `WORK/one.py`:
    `B = [dict(i=0, score=7, resume="<track>", why="...", gaps="...")]`
 4. Run `toolkit/cli/write_board_jobs.py WORK/one.json WORK/one.py --run "YYYY-MM-DD link"`. `DUP` / `DUP-URL`: use
    the file it names. `NEAR-DUP?`: check the named file before filling. `FIX COMPANY`: set the employer's name and

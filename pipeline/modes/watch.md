@@ -7,11 +7,9 @@ Run one cycle for "watch". Aim to find roles within hours and alert the user whe
 Keep the computer awake and the dedicated browser available for browser steps. Follow the core's
 readiness, consent, browser and approval rules on every cycle.
 
-**Unattended cycles do discovery and triage only.** Skip step 5 and report the results in step 6. Never fill or submit without a person nearby,
-even with auto mode, a prior approval or a Telegram request. Leave blockers for an attended run.
-A cycle the user asked for in chat and is there to answer, the first one included, is attended and may run step 5
-under the core's submit rules. An OS-scheduled or headless run is always unattended. A loop cycle is attended only
-while the user is there to answer; on any doubt it is unattended.
+**A watch cycle does discovery and triage only.** It never fills or submits, attended or not: not in auto mode, with
+a prior approval or on a Telegram request, and not when it runs in place of a missing scheduler. To fill, the user
+gives an explicit `fill` or `run` command, which follows the core's rules. Leave blockers for an attended run.
 
 1. With Telegram enabled and no background listener, run `toolkit/cli/tg.py inbox` at the start.
    Keep one poller per bot. See Telegram below.
@@ -29,24 +27,23 @@ while the user is there to answer; on any doubt it is unattended.
    `merge_scored.py`), the blind resume pick and writing jobs (`write_board_jobs.py ... --run "..."`).
    Use 1-2 fresh children for triage and one background researcher for new companies' caps if
    supported. Otherwise work solo and say so. Leave unavailable blind checks pending.
-5. **Attended runs only.** On the first cycle of the day run `stale.py expire --write` then
-   `close_stale.py --write`. Tailor and fill clean 6+ in queue order (last 24 hours first,
-   then fewer applicants). In hold mode list each clean form in the digest with
-   `--hold "ready to send: waiting for your go-ahead"`. Require the user's go-ahead and
-   `run/approve.py` on its tab. In auto mode submit clean forms. Record other holds with
-   `--hold` and the reason.
-6. Wrap up per `modes/retro.md`. Run `build_index.py` and `digest.py --submitted N [--extra ...]`
+5. Fill nothing here: `ready_to_fill` roles stay queued. Only in a cycle the user asked for in chat and is there to
+   answer, never a scheduled, looped or headless one, and only on the first cycle of the day, run
+   `stale.py expire --write` then `close_stale.py --write`.
+6. Wrap up per `modes/retro.md`. Run `build_index.py` and `digest.py [--extra ...]`
    once, adding `--no-push` without Telegram. Never commit job files or `pipeline/README.md`.
+   Say how many roles are `ready_to_fill` and that `fill` works them.
 
 ## Scheduling
 
 Prefer hourly cycles during the user's waking hours. Keep cycles from overlapping.
 
 - In Claude Code use `/loop` as described in [CLAUDE.md](../CLAUDE.md).
-- A CLI without a built-in loop runs one cycle now. Installing an OS scheduled task needs the user's OK: ask first,
-  with their waking hours. Schedule the CLI in headless mode for discovery and triage only, set so a second instance
-  never starts while one runs (Task Scheduler: "Do not start a new instance"; cron on Linux: `flock -n`). If you
-  cannot ensure that, do not install it. Use the installed CLI's executable, arguments and actual paths.
+- A CLI without a built-in loop runs one cycle now (discovery and triage, like every cycle). Installing an OS
+  scheduled task needs the user's OK: ask first, with their waking hours. Schedule the CLI in headless mode for
+  discovery and triage only, set so a second instance never starts while one runs (Task Scheduler: "Do not start a
+  new instance"; cron on Linux: `flock -n`). If you cannot ensure that, do not install it. Use the installed CLI's
+  executable, arguments and actual paths.
   Give the task the repo venv, required environment and access to the intended profile. Scheduled
   runs must be able to read the boards and write local job files. Skip unavailable sources.
 
@@ -63,7 +60,7 @@ Add arguments     exec "Read AGENTS.md and modes/watch.md. One unattended cycle.
 An equivalent Linux cron entry for 08:00 through 21:00 local time uses the same prompt.
 
 ```cron
-0 8-21 * * * cd /opt/centoist/pipeline && flock -n /tmp/centoist-watch.lock /usr/local/bin/codex exec "Read AGENTS.md and modes/watch.md. One unattended cycle. Discovery and triage only. Never fill or submit."
+0 8-21 * * * cd /opt/centoist/pipeline && flock -n "$HOME/.centoist-watch.lock" /usr/local/bin/codex exec "Read AGENTS.md and modes/watch.md. One unattended cycle. Discovery and triage only. Never fill or submit."
 ```
 
 ### Telegram

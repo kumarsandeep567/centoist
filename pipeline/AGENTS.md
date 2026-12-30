@@ -21,9 +21,9 @@ Map the request, read the relevant modes below and continue across phases unless
 | find, search, scrape, search-only | Discover and triage only. No fill or submit. |
 | triage | Rescore existing `found` jobs without browsing. |
 | fill, prefill | Work the `ready_to_fill` queue under the submit rules below. |
-| fill, fill this, apply to this + URL or file | Triage if needed ([a URL with no job file](modes/discover.md#one-posting-from-a-link)). Fill even a named 5, but hold it for review. Below 5, report and ask. Apply caps. |
+| fill, fill this, apply to this + URL or file | Triage if needed ([a URL with no job file](modes/discover.md#one-posting-from-a-link)). Fill even a named 5, but hold it for review. At 1-4, report and ask; 0 stays unfilled. Apply caps. |
 | Company or board URL | Run on that source, filling clean 6+ unless search-only. |
-| watch | Run one watch cycle. Unattended work is discovery and triage only. |
+| watch | Run one watch cycle: discovery and triage only, never fill or submit. All unattended work is discovery and triage only. |
 | hold-all, submit-all, submit it, send it, send a named form | Follow Submit or hold below. |
 | approve essays, essays look good | Release only identified essay-only holds with the user's words. Ask if unclear. Send the current form in auto mode. In hold mode require explicit send approval too. |
 
@@ -135,7 +135,7 @@ Set `ready_for_review` with `--hold`, leave the tab open and do not submit when 
 - Missing required answers, including authorization, sponsorship, salary, location, EEO, disability,
   veteran or background questions. Never guess. Record Open questions.
 - A residence question names a location different from the profile.
-- A named score 5, unfinished form, lost values or uncertain final button.
+- A named score under 6, unfinished form, lost values or uncertain final button.
 - Drafted essays, cover letters, "why us" or experience answers awaiting review.
 - Take-home, coding test or unpaid work sample. Leave it to the user.
 - Employer bars AI-assisted applications. Use `"employer bars AI-assisted applications: you complete it"`.

@@ -65,7 +65,7 @@ never save a code or link. Without the consent, ask the user for the code.
 These are allowed, but only with the user present.
 
 - Each Workday tenant needs its own candidate account. Pause at Create Account / Sign In, tell the user which tenant it
-  is, and wait. They type the password and finish account creation.
+  is, and leave the tab waiting for them. They type the password and finish account creation.
 - **Sensitive fields are never read, dumped, stored or logged**: every form reader skips `input[type=password]`,
   `autocomplete="one-time-code"`, and fields matching password / passcode / SSN / OTP / verification code, and
   `answers_log.py` never records them. Never type passwords or SSNs; the agent types a verification code only when the

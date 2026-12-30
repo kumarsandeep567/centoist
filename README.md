@@ -276,7 +276,7 @@ The last two columns say whether a command clicks the final Submit in each mode 
 | `run` / `apply` | Discovers, scores and fills; clean 6+ applications are submitted in auto mode, held in hold mode | No, holds for approval | **Yes**, clean 6+ |
 | `fill` / `prefill` | Fills the queue | No, holds for approval | **Yes**, clean ones |
 | `fill this <url or file>` | Fills that posting | No, holds for approval | **Yes**, if clean and 6+ |
-| `watch` | One cycle: checks the boards and feeds for new postings, scores them, fills the 6+ ones | No, holds for approval | **Yes**, clean 6+ |
+| `watch` | One cycle: checks the boards and feeds for new postings and scores them. Fills nothing: say `fill` or `run` for that | No | No |
 | A company or board URL | Discovers that source and fills its 6+ postings | No, holds for approval | **Yes**, clean 6+ |
 | `submit it` (about one held form) | Records your words for that one job on the form's tab (`run/approve.py`, plus `release_hold.py` when the form has another hold, such as essays), then runs the send step through the gate | **Yes**, that form only | **Yes**, that form only |
 | `approve essays` | Releases held forms whose only wait was your essay review | Only the forms you name, each with `run/approve.py` on its tab | **Yes** |

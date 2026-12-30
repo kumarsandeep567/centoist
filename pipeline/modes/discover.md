@@ -14,7 +14,7 @@ published in the last 48 h that have no job file yet, so an untriaged row comes 
 watchlist.
 
 `toolkit/cli/discover_boards.py` grows the list: `harvest` reads the boards behind freehire rows that pass the
-filters, `add` takes boards from a web-search subagent (WebSearch with `allowed_domains` set to the ATS hosts), and
+filters, `add` takes boards from web search restricted to ATS hosts (use a fresh child agent if available), and
 `verify --write` keeps the live ones with a relevant posting. Search engines find boards, not fresh postings; their
 results are often weeks old.
 
@@ -54,12 +54,12 @@ new-grad list and YC's public job board. It writes new matching US postings with
   to get around rate limits.
 - YC applications go through the user's Work at a Startup account: pause for their sign-in. The founder note is an
   essay draft held for review.
-- These are safe for a subagent (no browser, no LinkedIn).
+- These are safe for a child agent (no browser, no LinkedIn).
 
 ### Dice (optional, only with the user's consent)
 
 **Dice's search API key is an undocumented frontend key, and using it may break Dice's terms.** Ask for the `dice`
-consent first, explain the risk, and record the user's words and date in `profile/consents.json` (see **Consents**).
+consent first, explain the risk, and record the user's words and date in `profile/consents.json` (see [Consents](../AGENTS.md#consents)).
 Both `toolkit/run/dice_key.py` and `vc_boards.py --source dice` check `profile.dice_consent()` and refuse without it.
 
 With consent, `vc_boards.py WORK/dice.json --source dice --jd` (once a day) adds direct-employer, full-time Dice roles
@@ -72,7 +72,7 @@ prints key values (count only) and writes `pipeline/.env` only with `WRITE=1`) a
 
 **Wellfound automation runs from the user's signed-in session and may get the account restricted.** Ask for the
 `wellfound` consent first, explain the risk, and record the user's words and date in `profile/consents.json` (see
-**Consents**). Every Wellfound runner (`run/wellfound_search.py`, `run/wellfound.py`, `run/wf_messages.py` and any
+[Consents](../AGENTS.md#consents)). Every Wellfound runner (`run/wellfound_search.py`, `run/wellfound.py`, `run/wf_messages.py` and any
 other Wellfound runner) checks `profile.wellfound_consent()` and refuses without it.
 
 With consent, `toolkit/run/wellfound_search.py` (browser, signed-in profile, parent only, one request at a time with
@@ -91,7 +91,7 @@ role at 7+ on the blind pick, and put the per-job tailoring into the written not
 **LinkedIn's user agreement forbids automated access.** Using the LinkedIn features (search, job pages, Easy Apply,
 messages) on the user's behalf can get their account restricted or permanently banned.
 
-Before any LinkedIn browsing on the user's behalf, ask for the `linkedin` consent and record it (see **Consents**).
+Before any LinkedIn browsing on the user's behalf, ask for the `linkedin` consent and record it (see [Consents](../AGENTS.md#consents)).
 Name the risk: LinkedIn's terms forbid automated access, and their account may be restricted or banned. Ask whether
 they still want you to use LinkedIn.
 
@@ -114,7 +114,7 @@ With consent:
 - `toolkit/run/li.py` runs it: `STEP=search` (cards), then `toolkit/cli/li_prefilter.py` (dups, agencies, senior
   titles; newest first, cap 30), then `STEP=jds` (it prints the ids whose JD fetch failed; rerun those with `KEEP=`).
   A link the user shares: `STEP=jds IDS=<id>`.
-- On a login page, checkpoint or rate limit: stop LinkedIn for the run (parent and every subagent) and say so.
+- On a login page, checkpoint or rate limit: stop LinkedIn for the run (parent and every child agent) and say so.
 - Save the full JD verbatim. Record `posted` / `posted_raw` with `scripts/posted.py backfill --cards <cards.json>
   --cards <jds.json> --write`. Pass `jds.json` too: search cards say "Posted" even for reposts, and only the job page
   says "Reposted".
@@ -132,7 +132,7 @@ Easy Apply is the fallback channel; prefer the employer's own site or ATS.
    role is not a repost; it scores 6+, or 7+ with over 100 applicants. Otherwise it is `skipped` with the reason, or
    `found` when only the score bar misses.
 3. **An agency's Easy Apply is resume sharing.** An agency can pass the resume to its other clients. A staffing or
-   recruiter post, or "our client", gets the **Suspected non-employer** heads-up, and nothing is uploaded until the user
+   recruiter post, or "our client", gets the [Suspected non-employer](triage.md#suspected-non-employers) heads-up, and nothing is uploaded until the user
    says so.
 4. **Indeed:** use Indeed Apply only for a job the employer posted on Indeed directly. Otherwise apply on the company's
    site.

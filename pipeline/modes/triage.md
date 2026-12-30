@@ -25,7 +25,7 @@ Triage runs from `toolkit/cli/rows_md.py` (it writes `rows.md` halves with `keyw
 batch of 150+ rows goes through `board_prefilter.py` first.
 
 When the user saves a new version of a track resume, rescore that track's active `found` / `ready_to_fill` roles before
-writing them off (`toolkit/cli/rescore.py list`, one fresh subagent per list with `prompts/resume_rescore.md`, then
+writing them off (`toolkit/cli/rescore.py list`, one fresh child agent per list if available with `prompts/resume_rescore.md`, then
 `apply`). Held forms with the old PDF attached get the new one before submit, and their essays are re-checked.
 
 ### Hard excludes (score 0, do not fill)
@@ -70,8 +70,8 @@ Staffing and lead-gen sites, "apply on your behalf" services, and recruiter post
 looking for...") are flagged on the `flags:` line. Non-employer checks are per posting. Signs:
 the form names no employer; it offers to share the resume with "partnered employers"; the same JD is cloned across
 cities and functions; ad-funnel tags in the apply url; Terms with no legal entity. Score the role as usual, write
-`Suspected non-employer: <signs>` under Gaps, and give the user the heads-up plus a research-subagent recommendation
-(`prompts/employer_check.md`) before that role is filled.
+`Suspected non-employer: <signs>` under Gaps. Before filling, alert the user and recommend web-only research
+with `prompts/employer_check.md`. Use a fresh child agent if available. Keep personal data out of the research.
 
 ### Knockout checks
 
@@ -147,8 +147,10 @@ with the sample tracks:
 Never switch a general backend role to an ML track just because one line mentions AI tools.
 
 **Blind resume check.** After triage, before the first upload, run one blind pick per batch of new 6+ roles:
-`toolkit/cli/resume_eval.py pick WORK/pick JOBFILES...`, then one fresh subagent with `prompts/resume_pick.md` (it
+`toolkit/cli/resume_eval.py pick WORK/pick JOBFILES...`, then one fresh child agent with `prompts/resume_pick.md` (it
 sees only `resume-A.txt`, `resume-B.txt`, ... and `jds/`, never `key.json`), then `pick-apply WORK/pick --write`.
+If the CLI cannot start a fresh, isolated reviewer or the user requested serial work, mark the check
+"blind review pending". Never use your own informed assessment as a blind result.
 
 - The default stays (any match from `settings.json` `track_title_rules`, else the triage choice) unless another resume
   wins by 2+ fit points, or the default misses a hard requirement the other meets. A resume that leads by 1 point and
@@ -186,18 +188,23 @@ the file, and stop applying there this run.
 ### Cap research
 
 1. After triage, list companies with a new 6+ role that appear in neither table of `profile/application-limits.md` (or
-   whose "Checked" date is over 6 months old). Dispatch **one background research subagent** with that list and
+   whose "Checked" date is over 6 months old). Use one fresh background child agent if available with that list and
    `prompts/cap_research.md`. Web search only, never the browser or LinkedIn.
-2. It searches careers FAQs and candidate help pages, the saved JD's form text, and forums for caps, re-apply lockouts,
+2. Search careers FAQs and candidate help pages, the saved JD's form text, and forums for caps, re-apply lockouts,
    and whether withdrawing or a rejection frees a slot. For Ashby boards, `toolkit/cli/ashby_limits.py
    <board>[:<jobId>]` prints the limit box the form shows.
-3. It returns results and does not edit files. The parent merges: a cap with a citable source goes in the main table
+3. A child returns results without editing files. The parent merges: a cap with a citable source goes in the main table
    (forum-only reports marked "Reported", with the source); everything else goes in **Checked: no known cap** with the
    date (`toolkit/cli/limits_checked.py`). Never add a cap row from a guess.
 4. Fill other companies meanwhile. A company not yet checked waits for its result before its first fill. If research
    fails, note it and fill anyway (the "limiting applications" refusal is the backstop).
 
-Safe for 1-2 subagents:
+## Parallel work
+
+Use 1-2 fresh child agents if the CLI supports them and the user allows it. Otherwise do the non-blind
+work yourself and say so. Keep browser and handoff restrictions in [Parallelism](../AGENTS.md#parallelism).
+
+These tasks can be split.
 
 - Triage / scoring of **disjoint** job files (split the list; no two writers on one file)
 - Essay drafts written into those files (same split)

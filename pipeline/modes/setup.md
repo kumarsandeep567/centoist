@@ -5,7 +5,7 @@ Read before setup, adding experience or launching the job-search browser.
 
 `setup` (also "build my bank") builds the user's profile with them: the experience bank, the answers, the consents,
 the settings and the first resumes. `add experience` runs steps 1-3 later for one new role, project, degree or skill.
-Setup is parent only, with no subagents (it is a conversation with the user), no network, and no attached browser or
+Setup is parent only, with no child agents (it is a conversation with the user), no network, and no attached browser or
 browsing session. Two local tools are needed: `pdftotext` to read PDFs in the inbox, and a Chromium-family browser
 executable (Edge, Chrome or Chromium, found automatically, or `CENTOIST_BROWSER`) that `resume_pdf.py` runs headless to
 render the resumes in step 5. The drafting and interview rules are in `prompts/bank_interview.md`;
@@ -31,8 +31,8 @@ fact to finish faster: a gap stays open until the user fills it.
      resume at the first incomplete step. New bank content is appended (`prompts/bank_interview.md`, step 2).
 1. **Collect.** Ask the user to drop what they already have into `inbox/`: current resumes (PDF, DOCX, MD or TXT),
    optionally their LinkedIn data export (the archive LinkedIn emails on request; never scrape LinkedIn for it),
-   project READMEs, performance-review notes, portfolio text. Claude reads only the files in `inbox/` and what the user
-   types. From a LinkedIn export, zipped, unzipped or as loose CSVs, it reads only the positions, education, skills,
+   project READMEs, performance-review notes, portfolio text. Read only the files in `inbox/` and what the user
+   types. From a LinkedIn export, zipped, unzipped or as loose CSVs, read only the positions, education, skills,
    projects, certifications and publications CSVs: never messages, connections, invitations or the rest. PDF text comes
    from `pdftotext` (say what to install if it is missing), DOCX text from Python's standard library. A file that
    cannot be read is named plainly, never guessed at.
@@ -56,7 +56,7 @@ fact to finish faster: a gap stays open until the user fills it.
    **What to show.** For `answers.md` and `settings.json`, show the user what was written. For `answers-private.md`,
    `form-answers.json`, `consents.json` and any street address, report only the file path and which keys or sections
    were written or are still missing, and ask the user to open the file to check: never print their values (the
-   **Profile** rules; terminal text can reach Telegram through the nudge). Offer to let the user type sensitive answers
+   [Profile](profile.md#profile) rules; terminal text can reach Telegram through the nudge). Offer to let the user type sensitive answers
    (self-ID, birth date, the street address) into the file themselves; then check only that the keys are filled.
    - `answers.md` (template: `profile.example/answers.md`): full name, email, phone, LinkedIn, location, work
      authorization, sponsorship (yes / no), U.S. citizenship, salary rule, start date, notice period, education, and
@@ -77,7 +77,7 @@ fact to finish faster: a gap stays open until the user fills it.
    - No SSN, password or other ID number in any profile file. A street address goes only in `form-answers.json` ->
      `address`, only when the user gives one, and is never repeated in terminal text.
    - `consents.json`: the five consents, each explained with its risk first and recorded only on the user's own clear
-     yes, with the date and their words (**Consents**). A no or "later" leaves it off.
+     yes, with the date and their words ([Consents](../AGENTS.md#consents)). A no or "later" leaves it off.
    - `settings.json`: `tracks` (one folder name per kind of role the user wants, e.g. `backend`), `track_labels` and
      `search_queries`. Then walk the off-by-default filters one at a time (`max_years_asked`, `drop_senior_titles`,
      `seniority`, `exclude_titles`, `excluded_employers`, and `salary` to match the salary rule in `answers.md`) and
@@ -92,7 +92,7 @@ fact to finish faster: a gap stays open until the user fills it.
    `pipeline/`; use the `CENTOIST_PROFILE` path when it is set):
 
    ```
-   python -I -X utf8 toolkit/cli/resume_pdf.py ../profile/resumes/<track>/<file>.md --out ../profile/resumes/<track>/<file>.pdf
+   python -B -I -X utf8 toolkit/cli/resume_pdf.py ../profile/resumes/<track>/<file>.md --out ../profile/resumes/<track>/<file>.pdf
    ```
 
    Show the user the result: the page count, what was chosen for each role and what was left out, and any `STYLE:`
@@ -102,7 +102,7 @@ fact to finish faster: a gap stays open until the user fills it.
    done. Only on the user's own yes, record it with their words verbatim:
 
    ```
-   python -I -X utf8 toolkit/cli/setup_check.py --sign-off "<the user's words>"
+   python -B -I -X utf8 toolkit/cli/setup_check.py --sign-off "<the user's words>"
    ```
 
    It writes `setup.json` in the profile (`{"signed_off": "user, <date>", "user_words": "..."}`) and refuses while
@@ -120,10 +120,13 @@ fact to finish faster: a gap stays open until the user fills it.
 
 The script cannot tell whether `answers.md` and `form-answers.json` agree: check that by reading them. If anything is
 missing, stop, say what, and offer `setup`. A user who built the profile by hand signs off the same way: they say
-"setup is done" (Claude runs `--sign-off` with their words once the rest is ready), or write `setup.json` themselves
+"setup is done" (run `--sign-off` with their words once the rest is ready), or write `setup.json` themselves
 in the shape above.
 
 ## Browser
+
+Launch separately from offline setup. Run the examples from `pipeline/` with the repo venv active.
+Use `..\.venv\Scripts\Activate.ps1` in PowerShell or `. ../.venv/bin/activate` on POSIX.
 
 The pipeline drives a real browser through browser-harness (repo root; `../SKILL.md`, `../install.md`). Use a
 **dedicated job-search profile** with remote debugging, never the user's everyday browser profile. The user signs in to
@@ -160,7 +163,8 @@ print(page_info())
 macOS:
 
 ```bash
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+export BH_CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+"$BH_CHROME_PATH" \
   --remote-debugging-port=9222 \
   --user-data-dir="$HOME/.browser-harness/job-search" \
   --profile-directory=Default \
@@ -168,15 +172,14 @@ macOS:
   --disable-renderer-backgrounding \
   --disable-backgrounding-occluded-windows &
 export BU_CDP_URL=http://127.0.0.1:9222
-../browser-harness <<'PY'
-print(page_info())
-PY
+printf '%s\n' 'print(page_info())' | ../browser-harness
 ```
 
 Linux (replace `google-chrome` with `chromium` or `microsoft-edge` if needed):
 
 ```bash
-google-chrome \
+export BH_CHROME_PATH="$(command -v google-chrome)"
+"$BH_CHROME_PATH" \
   --remote-debugging-port=9222 \
   --user-data-dir="$HOME/.browser-harness/job-search" \
   --profile-directory=Default \
@@ -184,9 +187,11 @@ google-chrome \
   --disable-renderer-backgrounding \
   --disable-backgrounding-occluded-windows &
 export BU_CDP_URL=http://127.0.0.1:9222
-../browser-harness <<'PY'
-print(page_info())
-PY
+printf '%s\n' 'print(page_info())' | ../browser-harness
 ```
 
-In PowerShell, pipe a here-string (`@' ... '@ | browser-harness`) instead; bash heredocs do not work there.
+The harness pre-imports `goto_url`, `js`, `fill_input`, `upload_file`, `click_at_xy`, `page_info`,
+`http_get`, `wait_for_load` and `wait`. Use guarded toolkit helpers for all final actions.
+
+For longer scripts use a saved file. Pipe `Get-Content -Raw script.py | browser-harness` in PowerShell
+or use `../browser-harness < script.py` on POSIX.

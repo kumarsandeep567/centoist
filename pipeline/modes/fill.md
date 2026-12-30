@@ -3,6 +3,11 @@ Read before opening a form, taking over a tab, approving or sending an applicati
 
 ## Fill
 
+Keep a person nearby. Before typing or uploading, check [Application limits](triage.md#application-limits)
+and [Knockout checks](triage.md#knockout-checks), including repeat-company sign-off.
+Check the [hold list](../AGENTS.md#hold-list) and use [the channel rules](discover.md#easy-apply-and-indeed-apply).
+Read `modes/tailor.md` before resume or essay work.
+
 Fill (and, in auto mode, submit when clean) only `status: ready_to_fill`, unless the user named a specific posting.
 `toolkit/cli/apply_order.py` prints the queue in this order:
 
@@ -30,7 +35,7 @@ posting is skipped, not tailored.
 | The profile address (`form-answers.json` `address`) | A **required** street address. Never write it into a job file, note, commit, terminal reply or message. Optional address fields stay blank: clear ATS prefills |
 | The profile only (`answers.md` / `answers-private.md` / `form-answers.json`) | Work authorization, sponsorship, salary, start date, notice period, location / residence ("are you based in X?" is Yes only when X matches the profile's location), EEO, disability, veteran, gender, race, background check, "how did you hear about us", drug test, non-compete |
 | Never | A password or SSN (the user enters passwords and gives an SSN to HR directly; post-apply tax-credit (WOTC) or identity forms asking for one are noted and left to the user). Sensitive fields (`input[type=password]`, `autocomplete="one-time-code"`, password / passcode / SSN / OTP / verification code) are never read, dumped or logged (`answers_log.py` skips them); the agent types a verification code only when the user gives it (or `gmail` consent lets it fetch it) for the application in progress. |
-| Cover letter / "why us" / essays | Draft it (see **Essay drafts**). Paste it into the form. Do not submit until the user reviews. |
+| Cover letter / "why us" / essays | Draft it (see [Essay drafts](tailor.md#essay-drafts)). Paste it into the form. Do not submit until the user reviews. |
 
 If a required field is not covered, leave it blank and add it under "Open questions". Do not guess. Do not infer
 sponsorship, salary, location or EEO from context.
@@ -39,7 +44,7 @@ sponsorship, salary, location or EEO from context.
 the user before filling the rest of that form.
 
 **Consent boxes.** The fill helpers tick ATS terms, privacy and data-processing consents (`greenhouse.gh_consents`,
-`workday.wd_run`) only with the `ats_terms` consent (see **Consents**); without it they leave them for the user and
+`workday.wd_run`) only with the `ats_terms` consent (see [Consents](../AGENTS.md#consents)); without it they leave them for the user and
 pause. E-signatures, attestations, background-check authorizations, arbitration agreements, SMS opt-ins and
 demographic-data consent are always the user's.
 
@@ -103,18 +108,18 @@ cap on older 6+ roles while a clean last-24h 6+ role is still unfilled.
 2. Upload the chosen resume with an **absolute** path: the tailored copy, or a track's current PDF via
    `profile.resume_pdf(track)` (`resume_pdf(track)` in `toolkit/core.py`, or `TRACK=<name>` on step runners). Every
    toolkit upload copies that exact version to
-   `resumes/archive/<sha>-<name>` and logs it; `set_status.py … submitted` writes `resume_file` / `resume_sha`. Pass
+   `resumes/archive/<sha>-<name>` and logs it; `set_status.py ... submitted` writes `resume_file` / `resume_sha`. Pass
    `--resume PATH` when no upload was logged (the user uploaded by hand). LinkedIn Easy Apply pre-selects the last
    resume used: upload with `ea_resume(path)` and submit with `ea_submit('<filename>')` so a wrong resume is refused.
 3. Walk the form top to bottom. `fill_input` for text. Native `<select>`: set `.value` and dispatch `change`, or click
    the option. Custom comboboxes: click, type, click the matching option (`../interaction-skills/dropdowns.md`).
 4. `Next` / `Continue` through steps. After each step, confirm the values stuck. Check values a portal pre-filled from
    an earlier application against the profile too: signed-in portals and browser autofill carry old answers.
-5. On the last page, decide submit vs hold using the rules at the top.
+5. On the last page, decide submit vs hold using [Submit or hold](../AGENTS.md#submit-or-hold).
 6. **Submit path: the user's go-ahead (hold mode), then the pre-submit gate.** In hold mode (the default), a clean form
    is held as ready to send (step 7) and the user is asked. When they say to send it, with the finished form on screen
    run `toolkit/run/approve.py JOB=<file> WORDS="<their words>" SUB=<tab>`, which records their words for that job and that tab,
-   then the send step on that tab. The send steps and explicit submit helpers check the approval before any click, and
+   then check the gate separately before sending on that tab. The send steps and explicit submit helpers check the approval before any click, and
    the click helpers and runner click steps check it when the classifier calls the control they are about to click final
    (`core.submit_guard`, called by the module submit helpers, by `submit_button(do=True)`, by the click helpers and by
    `run/_common.require_gate`); without one it refuses with one `SUBMIT HOLD:` line, and `FORCE=1` does not override it.
@@ -123,8 +128,8 @@ cap on older 6+ roles while a clean last-24h 6+ role is still unfilled.
    `run/oracle.py`, `run/revolut.py`, `run/sr.py`, `run/talemetry.py`, `run/taleo.py`) rerun the gate on the live form
    and refuse on a FAIL; the runners built on `run/_common.require_gate` also need a gate pass logged since the page
    last loaded, unless `FORCE=1` is used. `FORCE=1` is the user's explicit override for the other FAILs; it never
-   overrides `GATE:` (AI bar), `RESUME:` (missing or wrong resume) or `HOLD:` (unreleased hold). On any form
-   without an embedded gate call, run `toolkit/run/gate.py SUB=<tab> [JOB=]` as **its own command**, read the result,
+   overrides `GATE:` (AI bar), `RESUME:` (missing or wrong resume) or `HOLD:` (unreleased hold). Even with
+   an embedded gate call, run `toolkit/run/gate.py SUB=<tab> [JOB=]` as **its own command**, read the result,
    and submit only on `GATE PASS`. Never chain the gate and the Submit click in one command.
    The gate reads the live form and fails on, among others:
    - a work-authorization, sponsorship or residence answer the profile does not confirm;
@@ -140,7 +145,7 @@ cap on older 6+ roles while a clean last-24h 6+ role is still unfilled.
 
    A FAIL is fixed in the form. When it is a decision (a deliberate answer, a location), ask the user and only then
    send with `FORCE=1`, noting their call in the job file. Every gate run logs the answers it read (`answers_log.py`,
-   local `.form-log/`), and `set_status.py … submitted` writes a redacted **Answers sent** block into the job file. On
+   local `.form-log/`), and `set_status.py ... submitted` writes a redacted **Answers sent** block into the job file. On
    forms whose final page shows no answers (Taleo, Phenom, Easy Apply steps), record each page with
    `toolkit/cli/answers_sent.py JOB --add "Q|A" ...` before its Next; when `set_status.py` prints `NOTHING LOGGED`,
    record them and run `--write`.
@@ -159,6 +164,13 @@ cap on older 6+ roles while a clean last-24h 6+ role is still unfilled.
 
 If the form will not advance because a required field is blank, set `ready_for_review` with the blocker in Notes and
 move on. Do not guess the field just to submit.
+
+## Guard matching
+
+Before approving, verify the attached URL against the job. Redirects within the same domain and tenant
+are fine. For a different domain without a recognized handoff ID, verify and save the destination in
+the job's `form_url:`. A conflicting posting, a stronger match to another live job or another job's approval
+on this tab blocks approval. Use a unique URL substring for `SUB=` and add `TAKE=1` for a child handoff.
 
 **Submit mode** (`profile/settings.json` `"submit"`, checked in code by `toolkit/submit_policy.py`). The dedicated send
 steps and the explicit submit helpers run the submit guard before any click. The runners' generic click steps and the
@@ -188,9 +200,12 @@ How the guard matches an approval to the form on screen:
   unreadable, and a page whose url or tab cannot be read.
 
 Without a matching approval the click is refused with one `SUBMIT HOLD:` line. An approval is not a release: a form held
-for essays or anything on the hold list also needs `release_hold.py` (below), and the gate still runs before the click.
+for essays or anything on the hold list also needs `release_hold.py` (see [Release and approve](../AGENTS.md#release-and-approve)), and the gate still runs before the click.
 
-- **Off-LinkedIn form fill** (Greenhouse, Lever, Ashby, JazzHR, Gem and other no-account forms): **one** filler
-  subagent plus the parent, on its own `BU_NAME`, with a disjoint list of job files. It fills to the last page,
-  hit-tests Submit with `submit_button(do=False)` without clicking, and reports each form as clean or blocked. The
-  parent takes the tab, re-reads it, runs the gate and submits (hold mode: once the user approves it). At most 2 open form tabs per agent.
+## Form handoff
+
+For off-LinkedIn forms without accounts (Greenhouse, Lever, Ashby, JazzHR, Gem), the parent can work alongside
+**one** fresh child agent with its own `BU_NAME` and a disjoint list of job files. Otherwise work solo and say so.
+The child fills to the last page, hit-tests Submit with `submit_button(do=False)` without clicking and reports each
+form as clean or blocked. Only the parent takes over, rereads the form, runs the gate and submits (in hold mode,
+after the user's approval). Keep at most two form tabs open per agent.

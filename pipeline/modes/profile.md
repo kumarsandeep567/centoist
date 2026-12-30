@@ -5,7 +5,7 @@ Read before setup, triage, tailoring or filling, and before updating profile dat
 
 The user's data lives outside the code, in `profile/` at the repo root (gitignored). `CENTOIST_PROFILE` points
 elsewhere when set, never at `profile.example/` or inside it (`toolkit/profile.py` refuses that: it is the versioned
-sample). Claude builds it with the user (`setup`, see **Setup**), or the user copies `profile.example/` and edits it.
+sample). Build it together (`setup`, see `modes/setup.md`) or have the user copy and edit `profile.example/`.
 `toolkit/profile.py` holds every path.
 
 ```
@@ -35,7 +35,7 @@ profile/
 
 | Key | Read by | Meaning |
 |---|---|---|
-| `submit` | `submit_policy.py` (via `core.submit_guard`, the module submit helpers, `run/_common.require_gate`) | `"hold"` (default; also absent, null or any value but the exact string `"auto"`): no guarded final submit / apply / send action without the user's approval for that one form and its tab (`run/approve.py`, 24 h, revoked on `submitted`). `"auto"`: clean forms are submitted under this file's rules, still through the gate. `CENTOIST_SUBMIT=hold` in the environment refuses every guarded final action, in auto mode and with an approval too (`hold-all`) |
+| `submit` | `submit_policy.py` (via `core.submit_guard`, the module submit helpers, `run/_common.require_gate`) | `"hold"` (default; also absent, null or any value but the exact string `"auto"`): no guarded final submit / apply / send action without the user's approval for that one form and its tab (`run/approve.py`, 24 h, revoked on `submitted`). `"auto"`: clean forms are submitted under the core's submit rules, still through the gate. `CENTOIST_SUBMIT=hold` in the environment refuses every guarded final action, in auto mode and with an approval too (`hold-all`) |
 | `tracks` | `profile.py` | list of track folder names under `profile/resumes/` (e.g. `["backend", "ml"]`); when absent/empty, uses the subfolders that exist under `profile/resumes/` (excluding `archive`) |
 | `track_title_rules` | `profile.py` | `{"<regex>": "<track>"}`: optional mapping from job title patterns to a default track (empty by default) |
 | `track_labels` | `profile.py` | display label per track in resume file names, e.g. `{"backend": "Backend", "ml": "ML"}` (defaults to uppercase folder name) |
@@ -48,7 +48,7 @@ profile/
 | `required_contact_domain` | `resume_pdf.py` | a domain the resume's contact line must show (e.g. a personal site) |
 | `stated_years` | `resume_eval.py` | floor for reported years of experience (else the resume's date sum) |
 | `own_writeups` | `resume_eval.py` | `{"file.md": [1, 2]}`: write-ups in `experience/` the user authored, by number |
-| `cover_letter_contact` | `cover_letter_pdf.py` | `["Full Name", "email · phone · url"]` for the letter header (else form-answers.json `profile`: full_name, email, phone, linkedin, website) |
+| `cover_letter_contact` | `cover_letter_pdf.py` | `["Full Name", "email / phone / url"]` for the letter header (else form-answers.json `profile`: full_name, email, phone, linkedin, website) |
 | `triage_summary` | `cli/brief.py` | short candidate notes added to triage briefs |
 | `company_aliases` | `boards_common.py` | `{"alternate name": "canonical key"}` for dedup |
 | `agency_patterns` | `boards_common.py` | extra regexes for staffing / reseller posters on boards |

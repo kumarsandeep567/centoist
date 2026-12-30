@@ -1,7 +1,7 @@
 # Resume tailoring and essay drafts
 Read before editing a resume, drafting answers or handling essay approval.
 
-### Experience bank and tailored resumes
+## Experience bank and tailored resumes
 
 Every application gets a resume built to match its JD as closely as the truth allows. The experience bank
 (`profile/experience/`) is the source; the track resume is only the starting layout (header, section order, style).
@@ -9,9 +9,9 @@ Keyword fixes alone are not tailoring. Read `resumes/STYLE.md` before every tail
 how a resume reads, and `resume_pdf.py` always enforces the one-page limit plus any optional checks enabled in
 `settings.json` -> `resume_rules` (font floor, bullet floors, lengths, bold count, semicolons, colons, no locations).
 
-Procedure (`prompts/tailor_resume.md` is the subagent version):
+Use `prompts/tailor_resume.md` when delegating to a fresh child agent. Otherwise work solo and say so.
 
-1. Pre-check: `stale.py alive JOB`. Copy the track resume `.md` to `resumes/archive/tailored/<date>-<company>/` with the
+1. Check repeat-company sign-off per `modes/triage.md` and run `stale.py alive JOB`. Copy the track resume `.md` to `resumes/archive/tailored/<date>-<company>/` with the
    same filename and work there (`toolkit/cli/resume_tailor.py apply` makes the copy from exact replacements).
 2. List the JD's main requirement and desired lines, most stressed first.
 3. For each, find the strongest true evidence in `experience/`: role files, `projects/`, `skills.md`, and the `cleared`
@@ -44,13 +44,13 @@ Rules:
 - **Missing context goes to the user, not into a draft.** When a question needs a fact the bank lacks, ask for it and
   add the answer to the right `experience/` file.
 - A tailored resume does not hold a clean form. Upload the tailored PDF (`run/ashby.py` / `run/greenhouse.py` take
-  `RESUME=<path>`), then `set_status.py … submitted --resume <tailored PDF>`.
+  `RESUME=<path>`), then `set_status.py ... submitted --resume <tailored PDF>`.
 - A held form whose resume changes gets the new copy in a **new** tailored folder, swapped in with
   `toolkit/run/resume_swap.py`. Never re-render a PDF that is attached in an open tab.
 - To compare a rebuild with the copy it replaces, `toolkit/cli/resume_ab.py` runs a blind A/B. `tailor_audit.py` counts
   how many bullets each sent resume changed.
 
-### Essay drafts
+## Essay drafts
 
 When the form asks for a paragraph, cover letter, "why this company", "why this role", "tell us about a time", or any
 free text longer than a short phrase: **write a high-quality draft, put it in the form, and hold for review.** Do not

@@ -71,8 +71,9 @@ These are allowed, but only with the user present.
   `answers_log.py` never records them. Never type passwords or SSNs; the agent types a verification code only when the
   user gives it (or `gmail` consent lets it fetch it) for the application in progress.
 - Before asking for an account (Workday) or an emailed code (Oracle HCM), run `toolkit/cli/wd_alive.py` (no browser),
-  first without `--write`. Postings on these portals often vanish within a day. A Workday 403 reported as GONE can be
-  false: open the posting to confirm it, then run `--write` naming only the confirmed job files.
+  first without `--write`. Postings on these portals often vanish within a day. A Workday 403 prints `?`.
+  Confirm that one posting with `URL=<posting URL> browser-harness < toolkit/run/wd_check.py` before acting.
+  Keep `UNSURE` queued. Never bulk-check around a rate limit. `--write` skips only API results marked `GONE`.
 - Work the sign-in queue the day it is found.
 - While a sign-in or emailed code is pending, the tab waits for the user. Type nothing there. Keep the job
   `ready_to_fill`, add a Notes line with `toolkit/cli/jobnote.py` and continue other work until they sign in or skip.

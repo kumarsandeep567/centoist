@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 import urllib.error
+from unittest import mock
 
 from profile_fixture import profile, settings_with  # noqa: F401  (must load before the pipeline)
 from test_profile import SYNTHETIC, use_profile
@@ -214,6 +215,82 @@ def wd_alive_ns():
     g = {"__name__": "wd_alive_test", "__file__": p}
     exec(compile(src, p, "exec"), g)
     return g
+
+
+class PostingCheck(unittest.TestCase):
+    url = "https://northwind.wd5.myworkdayjobs.com/en-US/External/job/Springfield/Engineer_R123"
+
+    def test_http_verdicts(self):
+        g = wd_alive_ns()
+        for code, verdict in ((200, "LIVE"), (403, "?"), (404, "GONE"), (410, "GONE"), (429, "?")):
+            g["get"] = mock.Mock(return_value=(code, b""))
+            result = g["check"]({"url": self.url})
+            self.assertEqual(result[:3], ("workday", verdict, code))
+            if code == 403:
+                self.assertIn("403", result[3])
+
+    def test_both_write_commands_leave_403_alone(self):
+        with mock.patch.object(sys, "path", [os.path.join(TK, "cli"), *sys.path]):
+            import stale
+            import wd_alive
+        with tempfile.TemporaryDirectory() as root:
+            path = os.path.join(root, "northwind.md")
+            with open(path, "w", encoding="utf-8") as job:
+                job.write(f"---\nurl: {self.url}\nstatus: ready_to_fill\n---\n")
+            for module, cmd in ((wd_alive, ["wd_alive.py"]), (stale, ["stale.py", "alive"])):
+                for code, verdict in ((403, "?"), (404, "GONE")):
+                    with mock.patch.object(sys, "argv", [*cmd, path, "--write"]), \
+                            mock.patch.object(wd_alive, "get", return_value=(code, b"")), \
+                            mock.patch.object(module.subprocess, "run") as write, \
+                            contextlib.redirect_stdout(io.StringIO()) as out:
+                        module.main()
+                    self.assertEqual(out.getvalue().split()[:3], [verdict, "workday", str(code)])
+                    if code == 403:
+                        write.assert_not_called()
+                    else:
+                        write.assert_called_once()
+                        self.assertIn("skipped", write.call_args.args[0])
+
+    def test_page_signals(self):
+        classify = wd_ns()["wd_posting_state"]
+        missing = "The page you are looking for doesn't exist."
+        for text, apply, verdict in (
+                ("Northwind\nEngineer\nApply", True, "LIVE"),
+                ("Northwind\n" + missing + "\nSearch jobs", False, "GONE"),
+                ("The page you are looking for doesn\u2019t exist", False, "GONE"),
+                ("This job posting has been removed.", False, "GONE"),
+                (missing, True, "UNSURE"), ("Access denied\n" + missing, False, "UNSURE"),
+                ("Apply", False, "UNSURE"), ("", False, "UNSURE"), ("Sign In", False, "UNSURE"),
+                ("Too many requests", False, "UNSURE"), ("403 Forbidden\n" + missing, False, "UNSURE"),
+                ("If a job doesn't exist, try another search.", False, "UNSURE")):
+            result, reason = classify(text, apply)
+            self.assertEqual(result, verdict, text)
+            self.assertTrue(reason)
+
+    def test_runner_uses_one_fresh_tab_and_closes_on_read_error(self):
+        with open(os.path.join(TK, "run", "wd_check.py"), encoding="utf-8") as f:
+            src = f.read()
+        for page, verdict in (({"url": self.url, "text": "Engineer\nApply", "apply": True}, "LIVE"),
+                              ({"url": self.url + "/login", "text": "Sign In", "apply": False}, "UNSURE"),
+                              (RuntimeError("read failed"), "UNSURE")):
+            g = wd_ns(mock.Mock(side_effect=[page]))
+            opened, closed = mock.Mock(), mock.Mock()
+            g.update(open_tab=opened, close_work_tab=closed, load=lambda name: None,
+                     tabs=lambda: [{"targetId": "held"}], tab_id=lambda: "fresh",
+                     env=lambda *a, **kw: self.url + "/apply?source=example")
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                exec(src[src.index('load("workday")'):], g)
+            self.assertEqual(out.getvalue().split()[0], verdict)
+            opened.assert_called_once_with(self.url, new=True)
+            closed.assert_called_once_with()
+            self.assertEqual(g["wd_check"]("https://outside.example/job/1")[0], "UNSURE")
+            self.assertEqual(opened.call_count, 1)
+            opened.side_effect = RuntimeError("load failed")
+            self.assertEqual(g["wd_check"](self.url)[0], "UNSURE")
+            self.assertEqual(closed.call_count, 2)
+            g["tab_id"] = lambda: "held"
+            self.assertEqual(g["wd_check"](self.url)[0], "UNSURE")
+            self.assertEqual(closed.call_count, 2)
 
 
 class ApplyUrl(unittest.TestCase):

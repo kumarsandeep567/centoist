@@ -7,7 +7,8 @@ expire: ready_to_fill roles scoring under --keep (default 8) whose posting is ol
 `posted`, else `found` when posted is blank) are listed; --write sets them to skipped ("expired"). 8+ roles stay, and so
 does a file with a `keep:` field (the user asked to keep that role queued; the field says who and when).
 alive: no browser. Greenhouse (boards-api job), Ashby (posting-api board list), Lever (postings API),
-SmartRecruiters (postings API) and Workday / Oracle (wd_alive.py) give LIVE / GONE; anything else gets a plain GET of
+SmartRecruiters (postings API) and Workday / Oracle (wd_alive.py) give LIVE / GONE / ? (including ? for a Workday
+403, which may be a block or rate limit). Anything else gets a plain GET of
 the apply url (404 / 410 = GONE, otherwise "?": check it by hand). Run it on a job right before its tailored resume is
 built; --write sets GONE files to skipped. LinkedIn and Wellfound require profile consent, including redirects.
 """

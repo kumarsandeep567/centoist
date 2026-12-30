@@ -49,6 +49,37 @@ def _wd_pick_degree(options, degree):
     return hits[0] if len(hits) == 1 else None
 
 
+def wd_posting_url(url):
+    """Accept one Workday posting. Drop tracking parameters and any application step."""
+    if re.search(r"[\s\\]", url):
+        return None
+    url = re.split(r"[?#]", url, 1)[0].rstrip("/")
+    url = re.sub(r"/apply(?:/.*)?$", "", url)
+    if re.fullmatch(r"https://(?:[a-zA-Z0-9-]+\.wd\d+\.myworkdayjobs\.com/(?:[a-z]{2}-[A-Z]{2}/)?"
+                    r"|wd\d+\.myworkdaysite\.com/(?:[a-z]{2}-[A-Z]{2}/)?recruiting/[^/]+/)"
+                    r"[^/]+/job/[^:]+", url):
+        return url
+    return None
+
+
+def wd_posting_state(text, has_apply):
+    """Classify visible posting text and an enabled Apply control. Never echo page content."""
+    lines = [" ".join(line.lower().replace("\u2019", "'").split()).rstrip(".!") for line in text.splitlines()]
+    if any(re.match(r"(?:access denied|too many requests|forbidden|verify you are human|"
+                    r"sign in to continue|(?:error )?(?:403|429))\b", line) for line in lines):
+        return "UNSURE", "access blocked or sign-in required"
+    gone = any(re.fullmatch(r"the page you are looking for (?:doesn't|does not) exist|"
+                            r"(?:this|the) (?:job|job posting|position) (?:is no longer available|has been removed)",
+                            line) for line in lines)
+    if gone and has_apply:
+        return "UNSURE", "removal message and Apply both visible"
+    if gone:
+        return "GONE", "Workday reports the posting is missing"
+    if has_apply and any(lines):
+        return "LIVE", "visible Apply control"
+    return "UNSURE", "no Apply control or clear removal message"
+
+
 def wd_open(url, sub=None):
     """Open a posting in its own tab, click Apply, then 'Autofill with Resume' in the popup. Returns wd_step()
     ((0, 0, 'sign in') when the tenant wants an account: hand over to the user). A removed posting shows

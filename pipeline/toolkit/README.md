@@ -163,7 +163,7 @@ python -I -X utf8 toolkit/cli/jobnote.py jobs/FILE.md "text" [--section Notes|Ga
 python -I -X utf8 toolkit/cli/apply_order.py [--limit N] [--all]                      # the fill queue in order
 python -I -X utf8 toolkit/cli/stale.py expire [--days 14] [--keep 8] [--write]        # expire old queued roles under 8
 python -I -X utf8 toolkit/cli/stale.py alive JOBFILE ... [--write]                    # LIVE / GONE before tailoring
-python -I -X utf8 toolkit/cli/wd_alive.py [JOBFILE ...] [--write]                     # queued Workday / Oracle HCM postings LIVE / GONE
+python -I -X utf8 toolkit/cli/wd_alive.py [JOBFILE ...] [--write]                     # Workday / Oracle LIVE / GONE / ? (Workday 403 is ?)
 python -I -X utf8 toolkit/cli/close_stale.py [--write]                                # move files to their folder; no_response after 30 days
 python -I -X utf8 toolkit/cli/relink.py [--write]                                     # fix job-file path mentions (build_index runs it)
 python -I -X utf8 toolkit/cli/relayout.py [--write]                                   # one-off move of every job file to jobfiles.folder()
@@ -193,7 +193,8 @@ python -I -X utf8 toolkit/cli/gate_selftest.py                                  
 
 Workday CXS calls (`wd_find`, `wd_alive`, `board_jds`, `ats_resolve`) go through `cli/wd_http.py`: browser-like
 headers, `WD_GAP` seconds between calls (default 3), 2 retries on 429. After repeated rate-limit refusals a source
-stops for the run (no browser fallback to get around rate limits).
+stops for the run. A 403 may mean blocked access. Confirm a single posting with `run/wd_check.py` before acting.
+Never use it to bulk-scan around a rate limit.
 
 ### Resumes
 
@@ -296,6 +297,7 @@ BU_CDP_URL=http://127.0.0.1:9222 JOB=jobs/FILE.md STEP=open ../browser-harness <
 | `run/greenhouse.py` | `fill` (`PLAN=` `JID=` [`TRACK=` `RESUME=` `EXTRA=` `ESSAYS=` `JOB=`]), `labels`, `extra`, `review` (full read-back; takes over the tab), `send` (`JID=` `TOKEN=` or `PLAN=` [`JOB=` `FORCE=1` `SAVE=WORK/answers.json`]: gate first; `SAVE=` resolves inside `pipeline/WORK/`; `security_code` = the user reads out the emailed code) |
 | `run/ashby.py` | `fill` (`PLAN=` `KEY=` [`TRACK=` `RESUME=` `ESSAY=` `EXTRA=`]: autofill + extras + essays, hit-test only), `send` (`KEY=` [`JOB=` `FORCE=1`]: gate first) |
 | `run/lever.py` | every step takes `SUB=` [`TAKE=1` for a subagent's tab]: `open` ([`URL=`]), `fill` (`RESUME=` or `TRACK=`), `questions`, `set`, `send` ([`JOB=` `FORCE=1`]: gate first, then `confirmed` on /thanks) |
+| `run/wd_check.py` | `URL=<Workday posting URL>` checks one posting in its own tab and closes it. Prints LIVE, GONE or UNSURE. Never signs in, types or clicks Apply. |
 | `run/wd.py` | Workday: `open` (sign in / guest / gone), `run` (`wd_run`; `RESUME=` the tailored PDF), `next` (after a page the user answered; `KEEP=` labels set by hand), `review`, `submit` (keeps the tab when Workday lists post-apply tasks: those are the user's) |
 | `run/oracle.py` | Oracle HCM: `open`, `import`, `run`, `full`, `review`, `submit`, `code` (`CODE=`: the emailed code the user reads out) |
 | `run/taleo.py` | Taleo: `open`, `page`, `attach`, `mark`, `next`, `questions`, `answer`, `select`, `review` (autofill leaks first), `edit`, `clear`, `submit` |

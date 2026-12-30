@@ -5,7 +5,7 @@
 Default: every jobs/*.md with status ready_to_fill / ready_for_review whose url or apply_url is
 - a Workday posting ({tenant}.wdN.myworkdayjobs.com/... or wdN.myworkdaysite.com/recruiting/{tenant}/...), checked
   through the public CXS job API (https://{tenant}.wdN.myworkdayjobs.com/wday/cxs/{tenant}/{site}/job/...):
-  200 = LIVE, 403 / 404 = GONE (removed postings return 403/404);
+  200 = LIVE, 404 / 410 = GONE, 403 = ? (possibly blocked, confirm one posting with run/wd_check.py).
 - an Oracle Cloud HCM posting ({host}/hcmUI/CandidateExperience/{lang}/sites/{site}/job/{id}), checked through
   recruitingCEJobRequisitionDetails (finder ById): one item = LIVE, none = GONE. Oracle also gives the posting's
   ExternalPostedEndDate, printed as "closes <date>".
@@ -108,7 +108,9 @@ def check(fm):
         api = workday_api(u)
         if api:
             st, _ = get(api)
-            return "workday", ("LIVE" if st == 200 else "GONE" if st in (403, 404, 410) else "?"), st, ""
+            if st == 403:
+                return "workday", "?", st, "403 may be a block or rate limit. Confirm one posting with run/wd_check.py."
+            return "workday", ("LIVE" if st == 200 else "GONE" if st in (404, 410) else "?"), st, ""
         api = oracle_api(u)
         if api:
             st, body = get(api)

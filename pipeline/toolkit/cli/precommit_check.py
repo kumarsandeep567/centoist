@@ -100,8 +100,12 @@ def staged():
 
 
 def run_tests():
+    # Centoist #13: git exports GIT_DIR, GIT_INDEX_FILE and the like to its hooks. A test that runs git in a temp repo
+    # would inherit them and act on this checkout instead. staged() and _git() above keep the hook environment.
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
     r = subprocess.run([PY, "-I", "-X", "utf8", "-m", "unittest", "discover", "-s", "toolkit/tests"],
-                       cwd=PIPE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+                       cwd=PIPE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300,
+                       env=env)
     tail = (r.stderr or r.stdout).strip().splitlines()[-3:]
     return r.returncode == 0, " | ".join(tail)
 

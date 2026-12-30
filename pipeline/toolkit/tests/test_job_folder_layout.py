@@ -23,6 +23,21 @@ import jobfiles  # noqa: E402
 import relayout  # noqa: E402
 import relink  # noqa: E402
 
+# Centoist #13: run from a git hook, this process carries GIT_DIR, GIT_INDEX_FILE and the like. git started here (the
+# helpers below, relayout / relink in process or in a child) must act on the temp repo only.
+_ENV = mock.patch.dict(os.environ)
+
+
+def setUpModule():
+    _ENV.start()
+    for k in [k for k in os.environ if k.upper().startswith("GIT_")]:
+        del os.environ[k]
+
+
+def tearDownModule():
+    _ENV.stop()
+
+
 TODAY = datetime.date(2099, 12, 13)
 NAME = "2099-11-02-acme-software-engineer.md"
 

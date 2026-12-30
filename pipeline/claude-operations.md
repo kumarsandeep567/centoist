@@ -2,7 +2,7 @@
 
 The lessons for driving real browsers now live in `ops/`. Read [ops/general.md](ops/general.md) before any browser
 work, then the file for the host you are opening. Run `python -I -X utf8 toolkit/cli/ops_for.py <url>` to find the
-right file and heading. Add new lessons to the matching `ops/` file.
+right file, heading and lines (`--show` prints them). Add new lessons to the matching `ops/` file.
 
 - [ops/general.md](ops/general.md): every host: shells, tabs, inputs, uploads, frames, form rules and the gate, essays, lead funnels, watch cycles. Read it first.
 - [ops/workday.md](ops/workday.md): `*.myworkdayjobs.com`, `*.myworkdaysite.com`

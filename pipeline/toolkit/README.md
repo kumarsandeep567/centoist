@@ -180,7 +180,7 @@ python -I -X utf8 toolkit/cli/gh_questions.py TOKEN/JOB_ID                      
 python -I -X utf8 toolkit/cli/ashby_questions.py BOARD:JOB_ID                         # Ashby questions, required flags, limit callout
 python -I -X utf8 toolkit/cli/workable_form.py SHORTCODE|jobs/FILE.md                 # Workable fields (404 = gone)
 python -I -X utf8 toolkit/cli/ats_resolve.py JOBFILES... [--write]                    # short links / branded sites -> the real ATS url
-python -I -X utf8 toolkit/cli/ops_for.py URL_OR_HOST ... | --list                    # which ops/ notes (file and heading) to read for a url
+python -I -X utf8 toolkit/cli/ops_for.py [--show] URL_OR_HOST ... | --list           # which ops/ notes (file:lines: heading) to read for a url
 python -I -X utf8 toolkit/cli/wd_find.py TENANT.wdN "title words" [--write jobs/FILE.md]  # a Workday posting by title (CXS API)
 python -I -X utf8 toolkit/cli/amazon_quals.py JOB_ID|jobs/FILE.md ...                 # amazon.jobs: live / gone + basic-qualification years
 python -I -X utf8 toolkit/cli/cover_letter_pdf.py jobs/FILE.md                        # cover-letter draft -> PDF in profile/resumes/archive/cover-letters/ (headless Edge)

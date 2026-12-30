@@ -1,5 +1,5 @@
 # Other ATS notes: every vendor without a file of its own, one heading each
-Read the heading for the host you are on. A vendor moves to its own file once its notes pass about 600 words.
+Read only the heading for your host (`toolkit/cli/ops_for.py --show <url>` prints it). A vendor moves to its own file once its notes pass about 600 words.
 
 ## iCIMS
 
@@ -318,6 +318,7 @@ Read the heading for the host you are on. A vendor moves to its own file once it
 ---
 
 ## Other ATSs and portals
+
 ### Pinpoint
 
 - **Pinpoint** (`*.pinpointhq.com`): `toolkit/pinpoint.py` (`pp_fields`, `pp_questions`, `pp_profile`, `pp_yn`, `pp_text`, `pp_eeo`, `pp_state`). Rails form, no account. Checkboxes have a hidden twin (`value=0`) with the same name; target `input[type=checkbox][name=...]`. Country/State/Education/EEO are native `<select>`s behind visible search boxes. Visible reCAPTCHA and consent box are user-only (answers and resume survive a CAPTCHA reload).

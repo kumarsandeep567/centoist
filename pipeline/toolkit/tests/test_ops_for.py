@@ -1,11 +1,13 @@
 """cli/ops_for.py: every file and heading it names exists, every ops/ file is reachable, real url shapes reach their
-vendor, and hostile input never reaches one by substring."""
+vendor, hostile input never reaches one by substring, and the line ranges and --show cut out exactly one section."""
 import io
 import os
 import re
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
+from unittest import mock
 
 PIPE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(PIPE, "toolkit", "cli"))
@@ -25,6 +27,12 @@ def headings(rel):
             if m:
                 out.append((len(m.group(1)), m.group(2).strip()))
     return out
+
+
+def file_lines(rel):
+    with open(os.path.join(PIPE, rel), encoding="utf-8") as fh:
+        lines = fh.read().split("\n")
+    return lines[:-1] if lines[-1] == "" else lines
 
 
 def slug(heading):
@@ -128,6 +136,8 @@ class Urls(unittest.TestCase):
         "https://wellfound.com/jobs/1": ("discovery-sources", "Wellfound"),
         "https://www.dice.com/job-detail/abc": ("discovery-sources", "Dice"),
         "https://github.com/SimplifyJobs/New-Grad-Positions": ("discovery-sources", "freehire, VC boards, Simplify, and YC"),
+        "https://github.com/SimplifyJobs": ("discovery-sources", "freehire, VC boards, Simplify, and YC"),
+        "//jobs.lever.co/acme/1": ("lever", "Lever"),
         "https://mail.google.com/mail/u/0/": ("services", "Gmail verification codes and links"),
         "HTTPS://JOBS.LEVER.CO:443/acme/1": ("lever", "Lever"),
         "jobs.lever.co:443/acme/1": ("lever", "Lever"),
@@ -142,6 +152,18 @@ class Urls(unittest.TestCase):
         self.assertEqual({f for f, _ in ops_for.lookup("https://www.ycombinator.com/companies/acme/jobs/1")},
                          {"ops/discovery-sources.md", "ops/other-ats.md"})
 
+    def test_query_keys_need_a_public_looking_host(self):
+        hosts = ("foo", "localhost", "http://localhost:8000", "https://app.localhost", "https://printer.local",
+                 "https://db.internal", "https://box.localdomain", "127.0.0.1", "https://192.168.1.10:8080",
+                 "https://127.0.0.1.", "https://2130706433", "https://0x7f.0.0.0x1", "https://[::1]",
+                 "https://[::ffff:127.0.0.1]:8080", "https://[2001:db8::1]")
+        for host in hosts:
+            for key in ("gh_jid", "ashby_jid"):
+                url = "%s/jobs?%s=1" % (host, key)
+                self.assertEqual(ops_for.lookup(url), [], url)
+        for url in ("careers.example.com/?gh_jid=1", "https://acme.xn--p1ai/?ashby_jid=1"):
+            self.assertTrue(ops_for.lookup(url), url)
+
     def test_hostile_and_unknown_never_reach_a_vendor(self):
         for url in ("https://careers.example.com/jobs/1",
                     "http://acme.greenhouse.io.evil.example/",
@@ -154,6 +176,10 @@ class Urls(unittest.TestCase):
                     "https://example.com/jobs.ashbyhq.com/acme",
                     "https://example.com/apply?next=https://jobs.lever.co/acme/1",
                     "https://github.com/acme/simplifyjobs/",
+                    "https://github.com/simplifyjobs-evil/x",
+                    "https://evil-greenhouse.io/x",
+                    "https://greenhouse.io.../acme",
+                    "//user@jobs.lever.co/acme",
                     "javascript:alert(1)",
                     "javascript:jobs.lever.co",
                     "javascript://jobs.lever.co/%0aalert(1)",
@@ -170,13 +196,85 @@ class Urls(unittest.TestCase):
             self.assertEqual(ops_for.lookup(url), [], url)
 
 
+FIXTURE = """# Title
+
+## Alpha
+alpha text
+```bash
+# Beta
+## not a heading either
+```
+### Alpha child
+child text
+
+---
+
+## Beta
+beta text
+
+### Gamma
+gamma text"""
+
+
+class Sections(unittest.TestCase):
+    def test_a_section_ends_before_the_next_heading_of_its_level_or_higher(self):
+        for tail in ("", "\n"):        # the last heading's section, with and without the final newline
+            with tempfile.TemporaryDirectory() as tmp:
+                with open(os.path.join(tmp, "x.md"), "w", encoding="utf-8") as fh:
+                    fh.write(FIXTURE + tail)
+                with mock.patch.object(ops_for, "PIPE", tmp):
+                    all_lines = FIXTURE.split("\n")
+                    for heading, first, last in (("Alpha", 3, 13), ("Alpha child", 9, 13), ("Beta", 14, 18),
+                                                 ("Gamma", 17, 18), ("Title", 1, 18)):
+                        self.assertEqual(ops_for.section("x.md", heading),
+                                         (first, last, all_lines[first - 1:last]), heading)
+                    self.assertIsNone(ops_for.section("x.md", "not a heading either"))
+                    self.assertIsNone(ops_for.section("missing.md", "Alpha"))
+
+    def test_every_target_ends_where_the_next_section_starts(self):
+        for rel, heading in targets():
+            all_lines, heads = file_lines(rel), headings(rel)
+            i = [h for _, h in heads].index(heading)
+            level = heads[i][0]
+            following = ["#" * lv + " " + h for lv, h in heads[i + 1:] if lv <= level]
+            first, last, lines = ops_for.section(rel, heading)
+            self.assertEqual(lines, all_lines[first - 1:last], (rel, heading))
+            self.assertEqual(lines[0], "#" * level + " " + heading)
+            if following:
+                self.assertEqual(all_lines[last], following[0], (rel, heading))
+            else:
+                self.assertEqual(last, len(all_lines), (rel, heading))
+
+    def test_the_last_heading_of_a_real_file_runs_to_its_end(self):
+        heading = headings(ops_for.UNKNOWN_FILE)[-1][1]
+        lines = file_lines(ops_for.UNKNOWN_FILE)
+        first, last, got = ops_for.section(ops_for.UNKNOWN_FILE, heading)
+        self.assertEqual((last, got), (len(lines), lines[first - 1:]))
+
+
+def where(rel, heading):
+    """The line ops_for prints for a target."""
+    first, last, _ = ops_for.section(rel, heading)
+    return "  %s:%d-%d: %s" % (rel, first, last, heading)
+
+
 class Cli(unittest.TestCase):
     def test_general_first_then_the_vendor(self):
         code, out = run("https://jobs.lever.co/acme/1", "https://careers.example.com/1")
         self.assertEqual(code, 0)
-        self.assertEqual(out, ["https://jobs.lever.co/acme/1", "  ops/general.md", "  ops/lever.md: Lever",
+        self.assertEqual(out, ["https://jobs.lever.co/acme/1", "  ops/general.md", where("ops/lever.md", "Lever"),
                                "https://careers.example.com/1", "  ops/general.md",
                                "  ops/other-ats.md: " + ops_for.UNKNOWN_NOTE])
+
+    def test_show_prints_the_section_and_never_general(self):
+        url = "https://careers-acme.icims.com/jobs/1"
+        code, out = run("--show", url)
+        self.assertEqual(code, 0)
+        body = ops_for.section(ops_for.UNKNOWN_FILE, "iCIMS")[2]
+        self.assertEqual(out, [url, "  ops/general.md", where(ops_for.UNKNOWN_FILE, "iCIMS")] + body)
+        self.assertEqual(run(url, "--show"), (code, out))
+        _, unknown = run("--show", "https://careers.example.com/1")
+        self.assertEqual(len(unknown), 3)
 
     def test_control_characters_are_not_echoed(self):
         _, out = run("https://example.com/\x1b]0;x\x07")
@@ -189,7 +287,7 @@ class Cli(unittest.TestCase):
         self.assertIn("lever.co  ops/lever.md: Lever", out)
 
     def test_usage(self):
-        for argv in ((), ("--help",), ("--list", "x")):
+        for argv in ((), ("--help",), ("--list", "x"), ("--show",), ("--list", "--show")):
             code, out = run(*argv)
             self.assertEqual((code, out), (2, [ops_for.USAGE]))
 

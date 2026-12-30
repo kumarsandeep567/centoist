@@ -184,11 +184,34 @@ def unescape(s):
     return re.sub(r"\\([\\`*_{}\[\]()#+\-.!~&|<>])", r"\1", s)
 
 
+# Headless Edge renders the page from file://, and the resume .md may have been edited by a child agent that read a
+# hostile posting (Centoist #11). A link target becomes an href only for:
+#   http(s) / mailto with no quote, whitespace, angle bracket, backtick, backslash or star (the bold / italic pass would
+#   put a tag inside the attribute);
+#   a bare host or host/path (github.com/acme, acme.dev), which gets https://;
+#   tel: followed by a phone number.
+SAFE_HREF = re.compile(r"(?:https?://|mailto:)[^\s\"'<>*`\\]+", re.I)
+SAFE_HOST = re.compile(r"(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?:/[A-Za-z0-9._/-]*)?")
+SAFE_TEL = re.compile(r"[Tt][Ee][Ll]:[+0-9 .()-]+")
+# [text](target). A phone number may hold spaces and parentheses, which no other target may.
+MD_LINK = re.compile(r"\[([^\]]+)\]\(([Tt][Ee][Ll]:(?:[+0-9 .-]|\([+0-9 .-]*\))+|[^)\s]+)\)")
+
+
+def link(m):
+    text, target = m.group(1), html.unescape(m.group(2))  # escaped together with the text: undo, check, escape again
+    if SAFE_HOST.fullmatch(target):
+        target = "https://" + target
+    elif not (SAFE_HREF.fullmatch(target) or SAFE_TEL.fullmatch(target)):
+        print("link target not allowed, rendered as plain text: %r" % target, file=sys.stderr)
+        return text
+    return '<a href="%s">%s</a>' % (html.escape(target, quote=True), text)
+
+
 def inline(s):
     s = HIDDEN.sub("", s).strip()
     s = s.replace("\\*", "\x00")                      # a literal star must not open bold / italic
     s = html.escape(unescape(s), quote=False)
-    s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", lambda m: '<a href="%s">%s</a>' % (m.group(2), m.group(1)), s)
+    s = MD_LINK.sub(link, s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
     s = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<i>\1</i>", s)
     # a hyphenated word must not break at its hyphen: text extractors drop an end-of-line hyphen and join the halves
@@ -264,8 +287,10 @@ def to_html(md, size, style="classic"):
     close_ul()
     sz = float(size)
     css = STYLES[style] % {"size": sz, "name": round(sz * 1.45, 1), "small": round(sz * 0.88, 1), "head": round(sz * 1.12, 1)}
-    return '<!doctype html><html><head><meta charset="utf-8"><style>%s</style></head><body>%s</body></html>' % (
-        css, "\n".join(out))
+    # CSP (Centoist #11): the page needs only its inline <style> (installed fonts, no images), so nothing else loads
+    return ('<!doctype html><html><head><meta charset="utf-8">'
+            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">'
+            '<style>%s</style></head><body>%s</body></html>') % (css, "\n".join(out))
 
 
 def render(doc, out):

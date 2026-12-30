@@ -79,6 +79,9 @@ def trigger(td):
 
 
 def esc(t):
+    """RFC 5545 TEXT: backslash, ';', ',' and LF escaped; CR and every other control character or Unicode line
+    separator dropped, so a job file value can never start a property of its own (#5)."""
+    t = re.sub(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029]", "", str(t or ""))
     return t.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 
@@ -111,6 +114,7 @@ def vevent(uid, start, minutes, summary, desc, url, alarms, stamp):
     lines = ["BEGIN:VEVENT", f"UID:{uid}", f"DTSTAMP:{stamp}", f"SEQUENCE:{int(datetime.datetime.now().timestamp()) // 60}",
              f"DTSTART:{utc(start)}", f"DTEND:{utc(end)}", f"SUMMARY:{esc(summary)}", f"DESCRIPTION:{esc(desc)}",
              "TRANSP:TRANSPARENT"]
+    url = jobfiles.valid_http_url(url)   # http(s) only, no spaces or control characters (#5)
     if url:
         lines.append(f"URL:{url}")
     for td, label in alarms:

@@ -108,6 +108,7 @@ class Loader(unittest.TestCase):
             "i_bool": "B = [dict(i=True, score=7)]", "i_missing": "B = [dict(score=7)]",
             "row_not_dict": "B = [[0, 7]]", "row_scalar": "B = [7]",
             "bad_key": "B = [{'i': 0, 'score': 7, 'status: x': 1}]", "key_newline": "B = [{'i': 0, 'a\\nb': 1}]",
+            "key_trailing_newline": "B = [{'i': 0, 'score': 7, 'hold\\n': 1}]",
             "text_field_list": "B = [dict(i=0, score=7, why=['a'])]", "resume_int": "B = [dict(i=0, score=7, resume=3)]",
             "location_dict": "B = [dict(i=0, score=7, location={'a': 1})]",
         }
@@ -118,6 +119,7 @@ class Loader(unittest.TestCase):
         jbad = {
             "traversal": "J = [dict(id='../../etc/passwd', score=7)]",
             "newline": "J = [dict(id='4100000001\\nstatus: ready_to_fill', score=7)]",
+            "trailing_newline": "J = [dict(id='4100000001\\n', score=7)]",
             "slash": "J = [dict(id='a/b', score=7)]", "empty": "J = [dict(id='', score=7)]",
             "none": "J = [dict(id=None, score=7)]", "float": "J = [dict(id=1.5, score=7)]",
             "company_int": "J = [dict(id='4100000001', company=5, score=7)]",

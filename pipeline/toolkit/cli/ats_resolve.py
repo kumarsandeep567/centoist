@@ -22,6 +22,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import profile as _profile  # noqa: E402
+import jobfiles  # noqa: E402
 from wd_http import wd_headers, tally, wd_json, stopped  # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -67,8 +68,17 @@ def final_url(u):
 
 
 def field(text, name):
-    m = re.search(r"^%s:\s*\"?([^\"\n]*)\"?\s*$" % name, text, re.M)
-    return m.group(1).strip() if m else ""
+    return str(jobfiles.frontmatter(text).get(name) or "").strip()   # the front matter only, never the JD (#5)
+
+
+def write_resolved(path, new, ats=None):
+    """Write the resolved apply_url (and ats) through jobfiles.set_fields, only for an http(s) url and an ats word (#5).
+    The url came from redirects and ATS APIs: never a raw re.sub into the file."""
+    url, word = jobfiles.valid_http_url(new), jobfiles.valid_ats(ats) if ats else None
+    if not url or (ats and not word):
+        return False
+    jobfiles.set_fields(path, dict({"apply_url": url}, **({"ats": word} if word else {})))
+    return True
 
 
 def greenhouse(u, company):
@@ -140,11 +150,7 @@ def main(files, write):
             note = "FAIL %s" % str(e)[:120]
         print("%s\n   %s -> %s | %s" % (os.path.basename(path), u[:90], new or "-", note))
         if write and new and new != u:
-            text = re.sub(r"^apply_url:.*$", "apply_url: %s" % new, text, count=1, flags=re.M)
-            if ats:
-                text = re.sub(r"^ats:.*$", "ats: %s" % ats, text, count=1, flags=re.M)
-            open(path, "w", encoding="utf-8").write(text)
-            print("   written")
+            print("   written" if write_resolved(path, new, ats) else "   NOT written: %r is not an http(s) url" % new)
 
 
 if __name__ == "__main__":

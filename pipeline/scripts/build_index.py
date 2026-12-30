@@ -10,6 +10,24 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import jobfiles  # noqa: E402
 
 
+def md_cell(v):
+    """A front matter value as one README table cell (#5): one line, and the characters that end a cell or open a link,
+    code span or HTML tag escaped."""
+    return re.sub(r"([\\|\[\]`<>])", r"\\\1", jobfiles.clean_val(v))
+
+
+def md_link(label, url):
+    """[label](url) for an http(s) url only (javascript:, data:, file: never become links), else the escaped text."""
+    u = jobfiles.valid_http_url(url)
+    if not u:
+        return md_cell(url)
+    return "[%s](%s)" % (md_cell(label), re.sub(r"[()|]", lambda m: "%%%02X" % ord(m.group()), u))
+
+
+def file_link(label, rel):
+    return "[%s](%s)" % (md_cell(label), re.sub(r"[ ()|<>]", lambda m: "%%%02X" % ord(m.group()), rel))
+
+
 def rows(folder, sub=None):
     """Front matter of job files in root/folder (sub: a glob pattern below it, e.g. '*' for the month folders)."""
     out = []
@@ -30,19 +48,20 @@ closed_applied = rows(J("jobs", "closed", "applied"))
 closed_never = rows(J("jobs", "closed", "never-applied"), "*")
 closed_flat = rows(J("jobs", "closed"))   # left by the old flat layout until toolkit/cli/relayout.py --write
 order = ["interviewing", "submitted", "ready_for_review", "ready_to_fill", "deferred", "found", "rejected", "skipped"]
-active.sort(key=lambda r: (order.index(r.get("status", "found")) if r.get("status") in order else 99, -int(r.get("score") or 0)))
+active.sort(key=lambda r: (order.index(r.get("status", "found")) if r.get("status") in order else 99, -(jobfiles.score_of(r) or 0)))
 out = ["# Job pipeline index", "", "Generated from `jobs/*.md`. Do not hand-edit. Found roles scored under 6 are in "
        "`jobs/parked/`; finished roles are in `jobs/closed/applied/` (applications) and `jobs/closed/never-applied/YYYY-MM/` "
        "(skipped, stale), and every file is in `jobs.db` (`scripts/build_db.py`).", "",
        "| Company | Title | Score | Status | Resume | ATS | Applied | Link |", "|---|---|---|---|---|---|---|---|"]
 for r in active:
-    out.append(f"| {r['company']} | [{r['title']}]({r['file']}) | {r['score']} | {r['status']} | {r['resume']} | {r['ats']} | "
-               f"{r.get('applied', '')} | [posting]({r['url']}) |")
+    c = lambda k: md_cell(r.get(k, ""))
+    out.append(f"| {c('company')} | {file_link(r.get('title', ''), r['file'])} | {c('score')} | {c('status')} | {c('resume')} | "
+               f"{c('ats')} | {c('applied')} | {md_link('posting', r.get('url', ''))} |")
 
 
 def count(rs):
     c = {}
-    for r in rs: c[r["status"]] = c.get(r["status"], 0) + 1
+    for r in rs: c[r.get("status", "")] = c.get(r.get("status", ""), 0) + 1
     return ", ".join(f"{k} {c[k]}" for k in order if k in c)
 
 

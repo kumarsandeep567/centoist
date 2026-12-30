@@ -28,6 +28,7 @@ import os
 import re
 import sys
 import time
+import urllib.parse
 
 PIPELINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JOBS = os.environ.get("CENTOIST_JOBS") or os.path.join(PIPELINE, "jobs")   # override: tests point it at a temp dir
@@ -125,7 +126,9 @@ def _fm_value(v):
 def frontmatter(text):
     m = re.match(r"---\n(.*?)\n---\n", text, re.S)
     fm = {}
-    for line in (m.group(1) if m else "").splitlines():
+    # one key per "\n" line: str.splitlines() also breaks on U+2028, U+0085, \x1c-\x1e and \x0b / \x0c, which a
+    # posting could hide inside a value to start a key of its own (#5)
+    for line in (m.group(1) if m else "").split("\n"):
         k, _, v = line.partition(":")
         fm[k.strip()] = _fm_value(v)
     return fm
@@ -136,14 +139,94 @@ def read(path):
         return frontmatter(f.read())
 
 
+# Front matter values (#5). Posting fields (company, title, location, urls, dates) come from board APIs and job pages,
+# and triage fields from a subagent that read them: a line break in one would close the --- block early or add a key
+# of its own (status, score, apply_url, form_url, hold, released). Every writer formats values through fm_val() /
+# set_fields(), so a value is always one line and reads back as itself.
+_CTRL = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")        # C0 / C1 controls and the Unicode line separators
+_CTRL_RUN = re.compile(r"[ \t]*[\x00-\x1f\x7f-\x9f\u2028\u2029]+[ \t]*")
+_NEEDS_QUOTES = re.compile(r'[:#;]|^\s|\s$|^"|"$')
+# written bare, as the writers always have: an http(s) url with no space or quote, and an ISO date / time
+_SAFE_BARE = re.compile(r'^(?:https?://[^\s"]+|\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?)$',
+                        re.I)
+_FM_KEY = re.compile(r"^[A-Za-z0-9_-]+$")
+_URL_BAD = re.compile(r'[\s"<>\\^`{|}]')
+_ATS = re.compile(r"^[A-Za-z0-9_.-]{1,40}$")
+_RESUME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._+()-]{0,79}$")
+
+
+def clean_val(v):
+    """One line of text: every run of control characters / line breaks (with the spaces around it) becomes one space,
+    then strip. None is ''."""
+    return "" if v is None else _CTRL_RUN.sub(" ", str(v)).strip()
+
+
+def _quote(s):
+    """JSON-quote on one line. json.dumps escapes C0 controls; C1 controls and U+2028 / U+2029 stay raw with
+    ensure_ascii=False, so escape those too."""
+    return re.sub(r"[\x7f-\x9f\u2028\u2029]", lambda m: "\\u%04x" % ord(m.group()), json.dumps(s, ensure_ascii=False))
+
+
+def fm_val(v, quote=False):
+    """A posting / triage value formatted for one front matter line: clean_val() first, then JSON-quoted when quote is
+    set or the text needs it (':', '#', ';', edge spaces or quotes); urls and ISO dates stay bare. Numbers pass as is."""
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return v
+    s = clean_val(v)
+    if quote:
+        return _quote(s)
+    if _SAFE_BARE.match(s):
+        return s
+    return _quote(s) if _NEEDS_QUOTES.search(s) else s
+
+
+def valid_http_url(v):
+    """The url when it is a plain http(s) url with a host (no spaces, quotes, angle brackets, backslashes or control
+    characters), else None. javascript:, data:, file:, mailto: and relative urls are None."""
+    if not isinstance(v, str) or _CTRL.search(v):   # refused, never stripped into a valid url (a trailing \n too)
+        return None
+    s = v.strip()
+    if not re.match(r"https?://", s, re.I) or _URL_BAD.search(s):
+        return None
+    try:
+        u = urllib.parse.urlsplit(s)
+        u.port   # raises on a bad port
+    except ValueError:
+        return None
+    return s if u.hostname else None
+
+
+def valid_score(v):
+    """A triage score: a finite int / float (not bool) from 0 to 10, else None."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    return v if math.isfinite(v) and 0 <= v <= 10 else None
+
+
+def valid_resume(v):
+    """A resume track name (a profile/resumes/ folder name, optionally with a short note in parentheses), else None."""
+    s = v.strip() if isinstance(v, str) and not _CTRL.search(v) else ""   # a control character refuses it
+    return s if _RESUME.fullmatch(s) and s.lower() != "archive" and ".." not in s else None
+
+
+def valid_ats(v):
+    """An ats vendor word (greenhouse, lever, other, ...): letters, digits, '_', '-', '.', else None."""
+    s = v.strip() if isinstance(v, str) and not _CTRL.search(v) else ""   # a control character refuses it
+    return s if _ATS.fullmatch(s) else None
+
+
 def _val(v):
-    if isinstance(v, str) and len(v) >= 2 and v[0] == v[-1] == '"':
+    """set_fields() formatting: keeps the text (a line break is escaped inside quotes, not dropped), quoting when
+    needed. An already JSON-quoted one-line string (applicants.fields) passes as is."""
+    if isinstance(v, str) and len(v) >= 2 and v[0] == v[-1] == '"' and not _CTRL.search(v):
         try:
             if isinstance(json.loads(v), str):
                 return v
         except ValueError:
             pass
-    return json.dumps(v, ensure_ascii=False) if isinstance(v, str) and re.search(r'[:#;\r\n]|^\s|\s$|^"|"$', v) else v
+    if isinstance(v, str) and (_NEEDS_QUOTES.search(v) or _CTRL.search(v)):
+        return _quote(v)
+    return v
 
 
 def write(path, text, tries=6):
@@ -160,16 +243,21 @@ def write(path, text, tries=6):
 
 
 def set_fields(path, fields, after="status"):
-    """Set frontmatter keys (replace in place, else insert after the `after:` line)."""
+    """Set frontmatter keys (replace in place, else insert after the `after:` line). Keys must be [A-Za-z0-9_-]; values
+    go through _val(), so each stays on its own line (#5)."""
+    for k in fields:
+        if not (isinstance(k, str) and _FM_KEY.fullmatch(k)):
+            raise ValueError("invalid front matter key: %r" % (k,))
     t = open(path, encoding="utf-8").read()
     head, sep, body = t.partition("\n---\n")
     for k, v in fields.items():
         line = f"{k}: {_val(v)}"
-        if re.search(rf"^{k}:.*$", head, re.M):
-            head = re.sub(rf"^{k}:.*$", lambda m: line, head, count=1, flags=re.M)
+        ek, ea = re.escape(k), re.escape(str(after))
+        if re.search(rf"^{ek}:.*$", head, re.M):
+            head = re.sub(rf"^{ek}:.*$", lambda m: line, head, count=1, flags=re.M)
         else:
-            if re.search(rf"^{after}:.*$", head, re.M):
-                head = re.sub(rf"^({after}:.*)$", lambda m: m.group(1) + "\n" + line, head, count=1, flags=re.M)
+            if re.search(rf"^{ea}:.*$", head, re.M):
+                head = re.sub(rf"^({ea}:.*)$", lambda m: m.group(1) + "\n" + line, head, count=1, flags=re.M)
             else:
                 head += "\n" + line  # no `after:` line: append at the end of the frontmatter
             after = k  # keep new keys in the order given

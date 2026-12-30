@@ -147,10 +147,13 @@ def _site(u):
     return h, p[0] if p else ""
 
 
+_CTRL = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+
+
 def frontmatter(text):
     m = re.match(r"---\n(.*?)\n---\n", text, re.S)
     fm = {}
-    for line in (m.group(1) if m else "").splitlines():
+    for line in (m.group(1) if m else "").split("\n"):   # \n only, as in jobfiles.frontmatter (#5)
         k, _, v = line.partition(":")
         fm[k.strip()] = v.strip().strip('"')
     return fm
@@ -161,7 +164,8 @@ def write_fields(job_file, fields):
     t = open(job_file, encoding="utf-8").read()
     for k in fields:
         t = re.sub(rf"^{k}: .*\n", "", t, count=1, flags=re.M)
-    block = "".join(f"{k}: {json.dumps(v) if isinstance(v, str) and (':' in v or ' ' in v) else v}\n"
+    # a value with a control or line-separator character is JSON-quoted too, so it stays on its one line (#5)
+    block = "".join(f"{k}: {json.dumps(v) if isinstance(v, str) and (':' in v or ' ' in v or _CTRL.search(v)) else v}\n"
                     for k, v in fields.items())
     t, n = re.subn(r"^(resume: .*\n)", lambda m: m.group(1) + block, t, count=1, flags=re.M)
     if not n:

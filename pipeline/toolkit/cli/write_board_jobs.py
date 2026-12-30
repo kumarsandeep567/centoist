@@ -76,13 +76,12 @@ def url_dup(urls):
 
 
 for p in glob.glob(os.path.join(PIPE, "jobs", "**", "*.md"), recursive=True):
-    t = open(p, encoding="utf-8").read()
-    c = re.search(r'^company: (.*)$', t, re.M)
-    ti = re.search(r'^title: "?(.*?)"?$', t, re.M)
-    if c and ti:
-        existing.append((c.group(1), ti.group(1), os.path.basename(p)))
-    fm = t.split("\n---", 1)[0]
-    note_urls(re.findall(r'^(?:url|apply_url):\s*"?(https?://[^\s"]+)', fm, re.M), os.path.basename(p))
+    # the front matter reader, not line regexes over the whole file: a quoted value reads back as itself and a
+    # "company:" line inside a job description is never taken for the file's own (#5)
+    fm = jobfiles.frontmatter(open(p, encoding="utf-8").read())
+    if fm.get("company") and fm.get("title"):
+        existing.append((fm["company"], fm["title"], os.path.basename(p)))
+    note_urls([u for u in (fm.get("url"), fm.get("apply_url")) if jobfiles.valid_http_url(u)], os.path.basename(p))
 
 # a host or board label in the company field ("example.wd1.myworkdayjobs.com/careers", "jobs.example.com",
 # "example.fa.ocs.oraclecloud.com/CX"), not the employer; real names with a dot pass ("Example.ai", "Example.com LLC")
@@ -99,9 +98,38 @@ def text(jd):
     return re.sub(r'\n{3,}', '\n\n', re.sub(r'[ \t]+', ' ', jd)).strip()
 
 
-for b in B:
+def skip_reason(b):
+    """Why a scored board row cannot be written as is (#5), else ''. Board rows come straight from ATS / board APIs and
+    scored rows from a subagent that read them; their values go into the front matter."""
+    if b["i"] >= len(rows) or not isinstance(rows[b["i"]], dict):
+        return "no row %d in the dump" % b["i"]
     r = rows[b["i"]]
-    company, title = r["company"].strip(), r["title"].strip()
+    if not jobfiles.valid_http_url(r.get("apply_url")):
+        return "bad apply_url %r" % (r.get("apply_url"),)
+    if jobfiles.valid_score(b.get("score")) is None:
+        return "bad score %r" % (b.get("score"),)
+    if not jobfiles.valid_resume(b.get("resume")):
+        return "bad resume %r" % (b.get("resume"),)
+    if not jobfiles.valid_ats(b.get("ats") or r.get("ats")):
+        return "bad ats %r" % (b.get("ats") or r.get("ats"),)
+    return ""
+
+
+cv = jobfiles.clean_val
+skipped_invalid = 0
+for b in B:
+    why_not = skip_reason(b)
+    if why_not:
+        skipped_invalid += 1
+        print(f"SKIP row {b['i']}: {why_not[:120]}")
+        continue
+    # every posting field that lands in the front matter or a one-line note is one clean line (#5)
+    r = rows[b["i"]]
+    r = dict(r, apply_url=jobfiles.valid_http_url(r["apply_url"]), url=jobfiles.valid_http_url(r.get("url")) or "",
+             source=cv(r.get("source")), ats=cv(r.get("ats")), salary=cv(r.get("salary")), client=cv(r.get("client")),
+             job_nbr=cv(r.get("job_nbr")))
+    b = dict(b, resume=cv(b["resume"]), ats=cv(b.get("ats")))
+    company, title = cv(r.get("company")), cv(r.get("title"))
     if HOSTLIKE.search(company):
         print(f"FIX COMPANY: row {b['i']} {company!r} | {title} | {r.get('apply_url')} (set the employer name and rerun)")
         continue
@@ -130,7 +158,7 @@ for b in B:
     existing.append((company, title, os.path.basename(fn)))
     note_urls([r.get("apply_url") or "", r.get("url") or ""], os.path.basename(fn))
     status = 'ready_to_fill' if b['score'] >= 6 else ('skipped' if b['score'] <= 2 else 'found')
-    pub =str(r.get("ats_published") or r.get("posted") or "")
+    pub = cv(r.get("ats_published") or r.get("posted") or "")
     src = SRC.get(r["source"], r["source"])
     if re.search(r'T00:00:00(\.0+)?(Z|\+00:00)?$', pub) or len(pub) <= 10:
         raw = f"{src} {pub[:10]} (date only)"
@@ -138,27 +166,29 @@ for b in B:
         raw = f"{r['ats']} publish time via {r['source']}"
     else:
         raw = f"{src} {pub}"
-    locs = r["locations"]
-    loc = b.get("location") or ("; ".join(locs) if isinstance(locs, list) else locs)
+    locs = r.get("locations") or ""
+    loc = b.get("location") or ("; ".join(map(str, locs)) if isinstance(locs, list) else locs)
+    loc = cv("; ".join(loc) if isinstance(loc, list) else loc)
     salary = f" Salary: {r['salary']}." if r.get("salary") else ""
     salary += (f" Client: {r['client']}." if r.get("client") else "") + (f" Job Nbr: {r['job_nbr']}." if r.get("job_nbr") else "")
     hold = ""
     if jobfiles.bars_ai(text(r.get('jd'))):
         status = "ready_for_review"
         hold = "\nhold: " + json.dumps(jobfiles.AI_HOLD)
+    fm = jobfiles.fm_val
     body = f"""---
-company: {company}
-title: "{title}"
-url: {r['apply_url']}
-apply_url: {r['apply_url']}
-ats: {b.get('ats') or r['ats']}
-location: "{loc}"
-found: {now.isoformat(timespec="seconds")}
-posted: {pub}
-posted_raw: "{raw}"
-score: {b['score']}
-resume: {b['resume']}
-status: {status}{hold}
+company: {fm(company)}
+title: {fm(title, quote=True)}
+url: {fm(r['apply_url'])}
+apply_url: {fm(r['apply_url'])}
+ats: {fm(b.get('ats') or r['ats'])}
+location: {fm(loc, quote=True)}
+found: {fm(now.isoformat(timespec="seconds"))}
+posted: {fm(pub)}
+posted_raw: {fm(raw, quote=True)}
+score: {fm(b['score'])}
+resume: {fm(b['resume'])}
+status: {fm(status)}{hold}
 ---
 
 ## Why it matched
@@ -182,3 +212,5 @@ Found via {r['source']} ({ {'watch': 'toolkit/cli/watch_boards.py', 'wellfound':
         if os.path.normcase(os.path.dirname(os.path.abspath(fn))) == os.path.normcase(os.path.abspath(jobfiles.JOBS)):
             fn = jobfiles.place(fn)
     print(status, b['score'], os.path.relpath(fn, os.path.join(PIPE, "jobs")))
+if skipped_invalid:
+    print("SKIPPED %d invalid row(s)" % skipped_invalid)

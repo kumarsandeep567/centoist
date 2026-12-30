@@ -36,7 +36,7 @@ def front(path):
     t = open(path, encoding="utf-8").read()
     m = re.match(r"---\n(.*?)\n---", t, re.S)
     out = {}
-    for line in (m.group(1).splitlines() if m else []):
+    for line in (m.group(1).split("\n") if m else []):   # \n only, as in jobfiles.frontmatter (#5)
         k, _, v = line.partition(":")
         out[k.strip()] = v.strip().strip('"')
     return out

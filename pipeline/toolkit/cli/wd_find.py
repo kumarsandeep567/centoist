@@ -58,6 +58,22 @@ def words(s):
     return set(re.findall(r"[a-z0-9]+", (s or "").lower()))
 
 
+def write_match(path, rows):
+    """Write apply_url (and ats: workday) for the one posting whose title equals the job file's; the message to print.
+    The url is built from the API's externalPath: it is written only as valid_http_url returns it (#5)."""
+    with open(path, encoding="utf-8") as f:
+        fm = jobfiles.frontmatter(f.read())
+    want = re.sub(r"\s+", " ", str(fm.get("title") or "").strip('"')).lower()
+    hits = [u for t, u in rows if re.sub(r"\s+", " ", t or "").lower() == want]
+    if len(hits) != 1:
+        return "--write: %d exact title matches for %r; not written" % (len(hits), want)
+    url = jobfiles.valid_http_url(hits[0])
+    if not url:
+        return "--write: %r is not an http(s) url; not written" % hits[0]
+    jobfiles.set_fields(path, {"apply_url": url, "ats": "workday"})
+    return "wrote apply_url: " + url
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("tenant")
@@ -84,14 +100,7 @@ def main():
             rows.append((p.get("title"), u))
             print("  %s | %s | %s | %s" % (p.get("title"), p.get("locationsText"), p.get("postedOn"), u))
         if a.write:
-            fm = jobfiles.frontmatter(open(a.write, encoding="utf-8").read())
-            want = re.sub(r"\s+", " ", str(fm.get("title") or "").strip('"')).lower()
-            hits = [u for t, u in rows if re.sub(r"\s+", " ", t or "").lower() == want]
-            if len(hits) == 1:
-                jobfiles.set_fields(a.write, {"apply_url": hits[0], "ats": "workday"})
-                print("wrote apply_url:", hits[0])
-            else:
-                print("--write: %d exact title matches for %r; not written" % (len(hits), want))
+            print(write_match(a.write, rows))
         return
     sys.exit("no Workday site answered for %s" % tenant)
 

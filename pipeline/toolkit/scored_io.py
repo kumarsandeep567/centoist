@@ -164,11 +164,11 @@ def check_rows(rows, var, where="rows"):
         if not isinstance(r, dict):
             raise ScoredFileError("%s is %s, not a dict" % (at, type(r).__name__))
         for k in r:
-            if not (isinstance(k, str) and _ROW_KEY.match(k)):
+            if not (isinstance(k, str) and _ROW_KEY.fullmatch(k)):
                 raise ScoredFileError("%s: bad key %r" % (at, k))
         if key == "id":
             v = r.get("id")
-            if not ((type(v) is str and _JOB_ID.match(v)) or (type(v) is int and v >= 0)):
+            if not ((type(v) is str and _JOB_ID.fullmatch(v)) or (type(v) is int and v >= 0)):
                 raise ScoredFileError("%s: id must be the job id ([A-Za-z0-9_-]), got %r" % (at, v))
         elif key == "i":
             v = r.get("i")

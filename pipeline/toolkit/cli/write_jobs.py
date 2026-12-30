@@ -249,12 +249,39 @@ def linkedin_dup(lid, files):
             return p
     return None
 
+def skip_reason(j):
+    """Why a scored row cannot be written as is (#5), else ''. Its values go into the front matter, so the score,
+    resume, ats and apply url must be what they claim to be."""
+    if valid_score(j.get('score')) is None:
+        return 'bad score %r' % (j.get('score'),)
+    if not valid_resume(j.get('resume')):
+        return 'bad resume %r' % (j.get('resume'),)
+    if not valid_ats(j.get('ats')):
+        return 'bad ats %r' % (j.get('ats'),)
+    if str(j.get('id')) not in d:
+        return 'id %r not in jds.json' % (j.get('id'),)
+    if not valid_http_url(apply_href(str(j['id']))):
+        return 'bad apply url %r' % (apply_href(str(j['id'])),)
+    return ''
+
+
+valid_score, valid_resume, valid_ats, valid_http_url = (jobfiles.valid_score, jobfiles.valid_resume, jobfiles.valid_ats,
+                                                        jobfiles.valid_http_url)
+skipped_invalid = 0
 for j in J:
+    why_not = skip_reason(j)
+    if why_not:
+        skipped_invalid += 1
+        print('SKIP', j.get('id'), '|', jobfiles.clean_val(j.get('company'))[:60], '|', why_not[:120])
+        continue
+    # every posting / triage field that lands in the front matter or a one-line note is one clean line (#5)
+    j = dict(j, id=str(j['id']), company=jobfiles.clean_val(j.get('company')), title=jobfiles.clean_val(j.get('title')),
+             resume=jobfiles.clean_val(j['resume']), ats=jobfiles.clean_val(j['ats']))
     v = d[j['id']]
     jd = re.sub(r'^About the job\s*', '', v.get('jd', '').replace('\r', '')).strip()
     fn = os.path.join(a.out, "%s-%s-%s.md" % (now.date().isoformat(), slug(j['company']), slug(j['title'])[:60].strip('-')))
     status = 'ready_to_fill' if j['score'] >= 6 else ('skipped' if j['score'] <= 2 else 'found')
-    url = apply_href(j['id'])
+    url = valid_http_url(apply_href(j['id']))
     nk = posting_key(url)
     pd = posting_dup(nk, existing)
     if pd:
@@ -319,24 +346,25 @@ for j in J:
         neardup = ('\nPossible duplicate of %s (applied %s): check the requisition before filling; '
                    'set ready_to_fill only if it is a different role.' % (ref[2], ref[6] or 'unknown'))
         print('HELD-NEAR-DUP', j['company'], '|', j['title'], '->', ref[2])
-    al = "".join(f"\n{k}: {x}" for k, x in af.items())
+    al = "".join(f"\n{k}: {jobfiles._val(x)}" for k, x in af.items())
     hold = ""
     if jobfiles.bars_ai(jd):
         status = "ready_for_review"
         hold = "\nhold: " + json.dumps(jobfiles.AI_HOLD)
+    fm = jobfiles.fm_val
     body = f"""---
-company: {j['company']}
-title: "{j['title']}"
-url: {LI.format(j['id'])}
-apply_url: {url}
-linkedin_id: {j['id']}
-ats: {j['ats']}
-location: "{loc(j['id'])}"
-found: {now.isoformat(timespec="seconds")}
+company: {fm(j['company'])}
+title: {fm(j['title'], quote=True)}
+url: {fm(LI.format(j['id']))}
+apply_url: {fm(url)}
+linkedin_id: {fm(j['id'])}
+ats: {fm(j['ats'])}
+location: {fm(loc(j['id']), quote=True)}
+found: {fm(now.isoformat(timespec="seconds"))}
 posted:{al}
-score: {j['score']}
-resume: {j['resume']}
-status: {status}{hold}
+score: {fm(j['score'])}
+resume: {fm(j['resume'])}
+status: {fm(status)}{hold}
 ---
 
 ## Why it matched
@@ -362,3 +390,5 @@ Found via LinkedIn search ({a.window}, {a.run}). LinkedIn job id {j['id']}.{repo
     existing.append((j['company'], j['title'], os.path.basename(fn), url, LI.format(j['id']),
                      status, '', str(j['id']).strip()))
     print(status, j['score'], os.path.basename(fn), url[:70], "REPOST" + repost[:90] if repost else "")
+if skipped_invalid:
+    print("SKIPPED %d invalid row(s)" % skipped_invalid)

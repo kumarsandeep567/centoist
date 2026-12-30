@@ -42,13 +42,15 @@ def fields(head, seen_at, premium=None):
     out = {}
     if p:
         extra = ", ".join(x for x in (f"read {seen_at}" if seen_at else "", p["age"]) if x)
-        out = {"applicants": p["n"], "applicants_raw": f'"{p["raw"]}' + (f" ({extra})" if extra else "") + '"'}
+        # page text: one JSON-quoted line, so it cannot add front matter keys (#5)
+        out = {"applicants": p["n"], "applicants_raw": jobfiles.fm_val(p["raw"] + (f" ({extra})" if extra else ""), quote=True)}
     if premium and premium.get("total") is not None:
         day = f", {premium['day']} in the past day" if premium.get("day") is not None else ""
         top = f"; top card: {p['raw']}" if p else ""
         out["applicants"] = premium["total"]
         out["applicants_premium"] = premium["total"]
-        out["applicants_raw"] = f'"Premium: {premium["label"]} {premium["total"]} total{day}{top} (read {seen_at})"'
+        out["applicants_raw"] = jobfiles.fm_val(f"Premium: {premium['label']} {premium['total']} total{day}{top} (read {seen_at})",
+                                                quote=True)
     return out
 
 

@@ -31,7 +31,7 @@ opt = {}
 for k in ("--resume", "--date", "--event", "--hold", "--channel"):
     if k in args:
         i = args.index(k); opt[k] = args[i + 1]; del args[i:i + 2]
-fn, status, note = jobfiles.find(args[0]), args[1], args[2]
+fn, status, note = jobfiles.find(args[0]), jobfiles.clean_val(args[1]), args[2]
 if status in ("ready_to_fill", "ready_for_review") and jobfiles.ai_hold(fn):
     if status == "ready_to_fill":
         raise SystemExit("REFUSED: " + jobfiles.AI_HOLD)
@@ -54,7 +54,9 @@ if status == "submitted":
     import submit_policy
     if submit_policy.clear(fn) is not None:
         print("  submit approval: cleared")
-t = re.sub(r'^status: .*$', 'status: ' + status, t, count=1, flags=re.M)
+# only the front matter's status line, and the value as one formatted line: no regex escapes, no line breaks (#5)
+_head, _sep, _body = t.partition("\n---\n")
+t = re.sub(r'^status: .*$', lambda m: 'status: %s' % jobfiles.fm_val(status), _head, count=1, flags=re.M) + _sep + _body
 if note.rstrip() not in t:   # a retried call must not add the note twice
     t = t.replace('\n## Job description', note.rstrip() + '\n\n## Job description', 1)
 jobfiles.write(fn, t)

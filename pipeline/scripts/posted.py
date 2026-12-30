@@ -30,6 +30,8 @@ import urllib.parse
 import urllib.request
 
 JOBS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "jobs")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "toolkit"))
+import jobfiles  # noqa: E402
 AGE = re.compile(r"(?:Re)?[Pp]osted (\d+) (minute|hour|day|week|month)s? ago|\b(\d+) (minute|hour|day|week|month)s? ago")
 REPOST = re.compile(r"Reposted (\d+) (minute|hour|day|week|month)s? ago")
 UNIT = {"minute": dt.timedelta(minutes=1), "hour": dt.timedelta(hours=1), "day": dt.timedelta(days=1),
@@ -89,7 +91,7 @@ def from_ats(url):
 def _front(text):
     m = re.match(r"---\n(.*?)\n---\n", text, re.S)
     meta = {}
-    for line in m.group(1).splitlines():
+    for line in m.group(1).split("\n"):   # front matter lines end at \n only, as in jobfiles.frontmatter (#5)
         k, _, v = line.partition(":")
         meta[k.strip()] = v.split(" #")[0].strip().strip('"')
     return m, meta
@@ -97,8 +99,9 @@ def _front(text):
 
 def set_posted(text, iso, raw):
     m, _ = _front(text)
-    lines = [l for l in m.group(1).splitlines() if not l.startswith("posted_raw:")]
-    new = ["posted: %s" % iso, 'posted_raw: "%s"' % raw.replace('"', "'")]
+    lines = [l for l in m.group(1).split("\n") if not l.startswith("posted_raw:")]
+    # page / API text: one formatted line each, so it cannot add front matter keys (#5)
+    new = ["posted: %s" % jobfiles.fm_val(iso), "posted_raw: %s" % jobfiles.fm_val(str(raw or "").replace('"', "'"), quote=True)]
     if not any(l.startswith("posted:") for l in lines):
         # older files have no posted line: put it after found
         i = next((k + 1 for k, l in enumerate(lines) if l.startswith("found:")), len(lines))

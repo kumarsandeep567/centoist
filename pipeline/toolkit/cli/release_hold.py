@@ -21,17 +21,21 @@ def release(path, words, today=None):
         raise SystemExit("REFUSED: " + jobfiles.AI_HOLD)
     day = today or datetime.date.today().isoformat()
     t = open(path, encoding="utf-8").read()
-    head, sep, body = t.partition("\n---\n")
+    # edit only what comes before ## Job description: a fake ## Essay drafts in the posting is never touched (#7)
+    pre_jd = jobfiles.head(t)
+    jd_tail = t.replace("\r\n", "\n").replace("\r", "\n")[len(pre_jd):]
+    head, sep, body = pre_jd.partition("\n---\n")
     head = re.sub(r"\nhold:[^\n]*", "", head)
-    if "## Essay drafts" in body:
-        pre, rest = body.split("## Essay drafts", 1)
+    m = re.search(r"(?m)^## Essay drafts[ \t]*$", body)   # the heading line, not a quoted '> ## Essay drafts' (#7)
+    if m:
+        pre, rest = body[:m.end()], body[m.end():]
         sec, nl, after = rest.partition("\n## ")
         sec = re.sub(r"a?waiting (for |on )?(the )?(user'?s? )?review", "approved by the user (%s)" % day, sec, flags=re.I)
-        body = pre + "## Essay drafts" + sec + nl + after
+        body = pre + sec + nl + after
     note = "%s: released for submit on the user's go-ahead: %s" % (day, words)
-    if note not in body:
-        body = body.replace("\n## Job description", "\n" + note + "\n\n## Job description", 1)
-    jobfiles.write(path, head + sep + body)
+    if note not in body and jd_tail:
+        body = (body[:-1] if body.endswith("\n") else body) + "\n" + note + "\n\n"
+    jobfiles.write(path, head + sep + body + jd_tail)
     jobfiles.set_fields(path, {"released": words})
 
 

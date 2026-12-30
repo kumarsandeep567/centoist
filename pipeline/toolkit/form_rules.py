@@ -123,9 +123,9 @@ def jd_range(path):
     pre-submit check read the same band."""
     try:
         import gate
+        import jobfiles
         t = open(path, encoding="utf-8").read()
-        i = t.find("## Job description")
-        r = gate._ranges(t[i:] if i >= 0 else t)
+        r = gate._ranges(jobfiles.jd_text(t, t))   # the JD from its heading line, else the whole file (#7)
         return r[0] if r else None
     except Exception:
         return None

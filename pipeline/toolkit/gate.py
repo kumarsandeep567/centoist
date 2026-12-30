@@ -265,9 +265,10 @@ _GAP_CONFIRM = _gre.compile(r"\bconfirm\b[^\n]{0,100}?\b(at apply|before (applyi
 
 def gaps_unresolved(text):
     """FAIL lines for 'confirm ... at apply' items left open in the job file's ## Gaps section. Pure."""
-    if "## Gaps" not in (text or ""):
+    import jobfiles as _jf
+    gaps = _jf.section(text, "Gaps")   # our ## Gaps heading line, never one in the JD or quoted in triage text (#7)
+    if gaps is None:
         return []
-    gaps = text.split("## Gaps", 1)[1].split("\n## ", 1)[0]
     out = []
     for line in gaps.splitlines():
         live = _gre.sub(r"~~.*?~~", "", line)
@@ -579,10 +580,11 @@ def hold_check(text):
         score = None
     if score is not None and score < 6:
         out.append("HOLD: score %g is under 6 (submit only 6+ unless the user named it)%s" % (score, how))
-    essays = text.split("## Essay drafts", 1)[1].split("\n## ", 1)[0] if "## Essay drafts" in text else ""
+    # our section heading lines only, above ## Job description (#7)
+    essays = _jf.section(text, "Essay drafts") or ""
     if _gre.search(r"a?waiting (for |on )?(the )?(user'?s? )?review", essays, _gre.I):
         out.append("HOLD: essay drafts are still waiting for the user's review%s" % how)
-    gaps = text.split("## Gaps", 1)[1].split("\n## ", 1)[0] if "## Gaps" in text else ""
+    gaps = _jf.section(text, "Gaps") or ""
     if _gre.search(r"suspected non-employer", gaps, _gre.I):
         out.append("HOLD: suspected non-employer (heads-up and research before any submit)%s" % how)
     return out
@@ -866,8 +868,9 @@ def easy_apply_check(fm, text, url):
     if "linkedin.com" not in (url or "").lower():
         return [], []
     fails, warns = [], []
-    head, _, body = (text or "").partition("\n---\n")
-    notes = body.split("## Notes", 1)[1].split("\n## Job description", 1)[0] if "## Notes" in body else ""
+    import jobfiles as _jf
+    head = _jf.head(text).partition("\n---\n")[0]
+    notes = _jf.section(text, "Notes", to_end=True) or ""   # our ## Notes heading line, above the JD (#7)
     released = _gre.search(r"^released:\s*\S", head, _gre.M)
     try:
         score = int(str(fm.get("score") or 0))
@@ -919,8 +922,9 @@ def gate(job_path=None, verbose=True):
             print("   FAIL", failure)
         return [failure], []
     fm = _jf.frontmatter(text)
-    jd = text.split("## Job description", 1)[-1] if "## Job description" in text else ""
-    notes = text.split("## Notes", 1)[-1].split("## Job description", 1)[0] if "## Notes" in text else ""
+    jd = _jf.jd_text(text)
+    # our heading lines only: a ## Notes or ## Essay drafts in the JD or quoted in triage text is never read (#7)
+    notes = _jf.section(text, "Notes", to_end=True) or ""
     data = _gjson.loads(js(GATE_JS) or "{}")
     sr_fails, sr_warns = sr_fold(data, url)
     if _jf.ai_hold(job_path, data.get("body") or ""):
@@ -983,7 +987,7 @@ def gate(job_path=None, verbose=True):
         kfails += f_
         warns += w_
     fails = kfails + bank_unresolved(fm) + gaps_unresolved(text) + fails
-    sec = text.split("## Essay drafts", 1)[1].split("\n## ", 1)[0] if "## Essay drafts" in text else ""
+    sec = _jf.section(text, "Essay drafts") or ""
     heads = _gre.findall(r"(?m)^### ", sec)
     if len(heads) > len(drafts):
         fails.insert(0, "ESSAY: %d essay headings in the job file but only %d drafts parse (jobfiles.essays): a box may "

@@ -370,10 +370,10 @@ status: {fm(status)}{hold}
 ---
 
 ## Why it matched
-{j['why']}
+{jobfiles.demote_jd(str(j['why']))}
 
 ## Gaps
-{j['gaps']}
+{jobfiles.demote_jd(str(j['gaps']))}
 
 ## Open questions
 
@@ -381,7 +381,7 @@ status: {fm(status)}{hold}
 Found via LinkedIn search ({a.window}, {a.run}). LinkedIn job id {j['id']}.{repost}{neardup}{sametitle}
 
 ## Job description
-{jd}
+{jobfiles.demote_jd(jd)}
 """
     if not a.dry:
         open(fn, 'w', encoding='utf-8', newline='\n').write(body)

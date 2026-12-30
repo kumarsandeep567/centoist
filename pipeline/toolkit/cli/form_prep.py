@@ -120,7 +120,7 @@ def main():
         # A required link to the applicant's own writing = flag for the user.
         try:
             _t = open(path, encoding="utf-8").read()
-            _jd = _t.split("## Job description", 1)[1] if "## Job description" in _t else ""
+            _jd = jobfiles.jd_text(_t)   # from the heading line, not a quoted mention (#7)
         except OSError:
             _jd = ""
         nv = heads_up.no_visa_jd(_jd)

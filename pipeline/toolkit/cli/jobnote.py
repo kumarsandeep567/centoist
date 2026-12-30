@@ -100,11 +100,14 @@ def add_note(job_path, text, section="Notes", date=None):
     line = clean if _DATE_PREFIX.match(clean) else f"{day}: {clean}"
 
     content = open(path, encoding="utf-8").read()
-    lines = content.splitlines()
+    # lines end at '\n' only, as for every job-file reader (#7): a U+2028 or form feed inside a line never starts one
+    lines = (content[:-1] if content.endswith("\n") else content).split("\n")
 
     sec_re = re.compile(rf"^##\s+{re.escape(section)}\s*$")
+    # our sections live above ## Job description: a heading inside the posting is never written into (#7)
+    jd_at = next((i for i, ln in enumerate(lines) if re.fullmatch(r"## Job description[ \t]*", ln)), len(lines))
     start = None
-    for i, ln in enumerate(lines):
+    for i, ln in enumerate(lines[:jd_at] if section != "Job description" else lines):
         if sec_re.match(ln):
             start = i
             break

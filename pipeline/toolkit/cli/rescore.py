@@ -37,7 +37,9 @@ REQ = re.compile(r"\b(\d+\+?\s*(-|to|–)?\s*\d*\+?\s*years?|degree|PhD|clearanc
 
 
 def section(t, name):
-    m = re.search(r"^## " + re.escape(name) + r"\s*\n(.*?)(?=^## |\Z)", t, re.M | re.S)
+    # our sections are read above ## Job description only (#7); the JD itself from its own heading line
+    src = t if name == "Job description" else jobfiles.head(t)
+    m = re.search(r"^## " + re.escape(name) + r"\s*\n(.*?)(?=^## |\Z)", src, re.M | re.S)
     return m.group(1).strip() if m else ""
 
 

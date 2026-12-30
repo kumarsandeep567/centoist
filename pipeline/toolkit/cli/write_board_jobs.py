@@ -194,10 +194,10 @@ status: {fm(status)}{hold}
 ---
 
 ## Why it matched
-{b['why']}
+{jobfiles.demote_jd(str(b['why']))}
 
 ## Gaps
-{b['gaps']}
+{jobfiles.demote_jd(str(b['gaps']))}
 
 ## Open questions
 
@@ -205,7 +205,7 @@ status: {fm(status)}{hold}
 Found via {r['source']} ({ {'watch': 'toolkit/cli/watch_boards.py', 'wellfound': 'toolkit/run/wellfound_search.py'}.get(r['source'], 'toolkit/cli/vc_boards.py') }, {a.run}).{salary}{neardup}
 
 ## Job description
-{text(r.get('jd'))}
+{jobfiles.demote_jd(text(r.get('jd')))}
 """
     if not a.dry:
         os.makedirs(os.path.dirname(os.path.abspath(fn)), exist_ok=True)

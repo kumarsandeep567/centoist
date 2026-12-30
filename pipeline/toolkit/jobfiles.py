@@ -352,7 +352,7 @@ def ai_hold(path, form=""):
         fm = frontmatter(text)
         if fm.get("hold") == AI_HOLD:
             return True
-        if bars_ai(text.partition("## Job description")[2]) or bars_ai(form, form=True):
+        if bars_ai(jd_text(text)) or bars_ai(form, form=True):
             set_fields(path, {"status": "ready_for_review", "hold": AI_HOLD})
             return True
         return False
@@ -648,14 +648,72 @@ def near_dups(company, title, existing, ckey=None):
     return out
 
 
+_JD_LINE = re.compile(r"(?m)^## Job description[ \t]*$")
+# One definition of a line in a job file body, shared by the writers and every section reader (#7): a line ends at
+# '\n', and '\r\n' or a bare '\r' is a '\n' (what open() makes of them when a reader loads the file).
+_EOL = re.compile(r"\r\n?")
+# The other characters str.splitlines() breaks at; demote_jd also quotes a heading that follows one of them.
+_ODD_BREAK = "\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"
+_HEADING_START = re.compile(r"(?m)(?:^|(?<=[%s]))(#+[ \t])" % _ODD_BREAK)
+
+
+def eol(text):
+    """text with '\r\n' and a bare '\r' as '\n': the line breaks job-file readers see."""
+    return _EOL.sub("\n", text or "")
+
+
+def head(text):
+    """Everything before the first line that is exactly '## Job description' (line ends as eol()), else the whole
+    text. The JD is the posting's own text: every parser of our sections (Notes, Gaps, Essay drafts, markers) reads
+    only this part, so a posting cannot plant a section or marker of ours (Centoist #7)."""
+    t = eol(text)
+    m = _JD_LINE.search(t)
+    return t[:m.start()] if m else t
+
+
+def demote_jd(text):
+    """Text with line ends as eol() and every Markdown heading line ('# ', '## ', ...) quoted as '> # ...', also one
+    after a line separator such as U+2028, so a posting (or triage text written from it) cannot open a section of ours
+    when the writers save it; every other character stays as it was (#7)."""
+    return _HEADING_START.sub(r"> \1", eol(text))
+
+
+def _heading(name):
+    return re.compile(r"(?m)^## %s[ \t]*$" % re.escape(name))
+
+
+def section(text, name, to_end=False):
+    """The body of our '## <name>' section: the text after the first line that is exactly '## <name>' (trailing
+    spaces allowed) up to the next '## ' line, or with to_end up to the job description. Read from head(text) only, and
+    never from a mention inside a line ('> ## Notes' in a quoted heading), so neither the posting nor triage text can
+    open a section of ours. None when the file has no such section (#7)."""
+    t = head(text)
+    m = _heading(name).search(t)
+    if not m:
+        return None
+    rest = t[m.end():]
+    if to_end:   # as the old split on '\n## Job description': without the newline before that line
+        return rest[:-1] if rest.endswith("\n") and _JD_LINE.search(eol(text)) else rest
+    return rest.split("\n## ", 1)[0]
+
+
+def jd_text(text, default=""):
+    """The job description: the text after the first line that is exactly '## Job description', the same line head()
+    stops at (line ends as eol()); default when there is none (#7)."""
+    t = eol(text)
+    m = _JD_LINE.search(t)
+    return t[m.end():] if m else default
+
+
 def essays(path):
     """[(prompt, draft)] from a job file's '## Essay drafts' section. Expected layout (CLAUDE.md -> Essay drafts):
     a heading line `### Prompt: "<prompt>"` (or `**Prompt ...:** "<prompt>"`), the draft, then `Resume facts used:`
     (or the next prompt / section). A leading 'Draft:' or '(N words)' line is dropped."""
-    text = open(path, encoding="utf-8").read()
-    if "## Essay drafts" not in text:
+    text = head(open(path, encoding="utf-8").read())   # never a draft planted in the JD (#7)
+    m = _heading("Essay drafts").search(text)   # the heading line, not a mention or a quoted '> ## Essay drafts'
+    if not m:
         return []
-    sec = text[text.index("## Essay drafts"):]
+    sec = text[m.start():]
     nxt = re.search(r"\n## (?!Essay drafts)", sec)
     sec = sec[:nxt.start()] if nxt else sec
     out = []

@@ -43,7 +43,7 @@ def job(path):
     """Read a job record, resolving paths relative to the pipeline and checking archived folders."""
     path = job_path(path)
     try:
-        text = open(path, encoding="utf-8").read()
+        text = jobfiles.head(open(path, encoding="utf-8").read())   # stop before ## Job description (#7)
     except (OSError, UnicodeError):
         raise SystemExit("REFUSED: the job file could not be read")
     fm = jobfiles.frontmatter(text)

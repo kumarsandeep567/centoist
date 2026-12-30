@@ -28,7 +28,7 @@ def main(argv=None):
     jd = None
     if a.job:
         text = _profile.require(a.job).read_text(encoding="utf-8")
-        jd = text.partition("## Job description")[2]
+        jd = jobfiles.jd_text(text)
     if a.cmd == "resume":
         for x in cl.resume_lint(_profile.require(a.md).read_text(encoding="utf-8"), jd):
             print("RESUME TEXT:", x)

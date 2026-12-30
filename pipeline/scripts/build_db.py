@@ -30,7 +30,8 @@ SECTIONS = {"why": "Why it matched", "gaps": "Gaps", "open_questions": "Open que
 
 
 def section(text, name):
-    m = re.search(rf"\n## {re.escape(name)}\n(.*?)(?=\n## |\Z)", text, re.S)
+    src = text if name == "Job description" else jobfiles.head(text)   # our sections only above the JD (#7)
+    m = re.search(rf"\n## {re.escape(name)}\n(.*?)(?=\n## |\Z)", src, re.S)
     return m.group(1).strip() if m else ""
 
 

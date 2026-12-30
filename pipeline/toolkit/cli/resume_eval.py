@@ -133,10 +133,10 @@ def read_job(path):
     txt = open(path, encoding="utf-8").read()
     m = re.match(r"---\n(.*?)\n---\n", txt, re.S)
     fm = {}
-    for line in (m.group(1) if m else "").splitlines():
+    for line in (m.group(1) if m else "").split("\n"):   # \n only, as in jobfiles.frontmatter (#5)
         k, _, v = line.partition(":")
         fm[k.strip()] = v.strip().strip('"')
-    jd = txt.split("\n## Job description", 1)[1] if "\n## Job description" in txt else ""
+    jd = jobfiles.jd_text(txt)
     fm["jd"] = jd.strip()
     fm["file"] = os.path.basename(path)
     fm["track"] = track(fm.get("title"), fm.get("resume"))

@@ -45,11 +45,12 @@ def check(name, job_text="", today=None, paths=None):
     prior = [(d, p) for d, who, p in rows if nm and _norm(who) == nm]
     if prior:
         out.append("OUTREACH: %s was already messaged on %s (never the same person twice)" % (name, prior[0][0]))
-    sm = re.search(r"^score:\s*(\d+)", job_text or "", re.M)
+    own = jobfiles.head(job_text or "")   # stop before ## Job description (#7)
+    sm = re.search(r"^score:\s*(\d+)", own, re.M)
     if sm and int(sm.group(1)) < 7:
         # Only send outreach for roles that warrant it, 8+ (7+ at startups / mid-size: a judgment call)
         out.append("OUTREACH: score %s (outreach only for 8+ roles, or 7+ at startups / mid-size)" % sm.group(1))
-    gaps = (job_text or "").split("## Gaps", 1)[-1].split("\n## ", 1)[0] if "## Gaps" in (job_text or "") else ""
+    gaps = jobfiles.section(own, "Gaps") or ""
     if re.search(r"suspected non-employer|staffing|recruit(ing|ment) agency|our client\b", gaps, re.I):
         out.append("OUTREACH: the job file marks this poster as a suspected non-employer / agency (never message an agency)")
     return out

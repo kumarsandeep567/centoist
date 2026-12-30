@@ -90,8 +90,8 @@ _NEG_POST = re.compile(r"\s*(\?|(pending|needed|required|yet|asked|requested)\b)
 
 
 def _notes_and_head(text):
-    head, _, body = (text or "").partition("\n---\n")
-    notes = body.split("## Notes", 1)[1].split("\n## Job description", 1)[0] if "## Notes" in body else ""
+    head = jobfiles.head(text).partition("\n---\n")[0]
+    notes = jobfiles.section(text, "Notes", to_end=True) or ""   # our heading line, never one in the JD (#7)
     return head, notes
 
 
@@ -154,7 +154,9 @@ def needs_sponsorship(q, a):
 
 
 def sponsorship_answers(text):
-    t = text or ""
+    # the block set_status writes at the end of our Notes: never text in the JD or in triage why / gaps (#7)
+    t = jobfiles.section(text, "Notes", to_end=True)
+    t = jobfiles.head(text) if t is None else t
     if "Answers sent" not in t:
         return []
     blk = t.split("Answers sent", 1)[1].split("\n## ", 1)[0]

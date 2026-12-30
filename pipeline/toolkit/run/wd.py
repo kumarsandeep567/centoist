@@ -16,7 +16,8 @@ j = job(env("JOB", required=True))
 import form_rules as _fr
 import gate as _gate
 _text = open(job_path(env("JOB")), encoding="utf-8").read()
-_jd = _text.split("## Job description", 1)[1] if "## Job description" in _text else ""
+import jobfiles as _jobfiles
+_jd = _jobfiles.jd_text(_text)   # from the heading line, not a quoted mention (#7)
 _sal_lines = " ".join(l for l in _text.splitlines() if re.search(r"^\W*salary\b|pay range", l, re.I))
 # gate._ranges wants "$"; Dice / board notes write "USD 80,000.00 - 120,000.00"
 _usd = [(int(float(a.replace(",", ""))), int(float(b.replace(",", "")))) for a, b in

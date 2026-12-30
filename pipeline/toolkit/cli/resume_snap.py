@@ -19,6 +19,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import resume_archive as ra
 import profile as _profile
+import jobfiles
 
 JOBS = os.path.join(ra.PIPELINE, "jobs")
 # statuses where a resume was actually sent (not ready_for_review: a held form may have a resume attached but was never submitted).
@@ -40,7 +41,7 @@ def backfill(write):
         fm = ra.frontmatter(t)
         if fm.get("status") not in SENT or fm.get("resume_sha"):
             continue
-        notes = t.split("\n## Notes", 1)[1].split("\n## Job description", 1)[0] if "\n## Notes" in t else ""
+        notes = jobfiles.section(t, "Notes", to_end=True) or ""   # our heading line, above the JD (#7)
         named = named_rx.findall(notes)
         cur = current.get(_profile.job_track(fm))
         name = named[-1] if named else (os.path.basename(cur) if cur else None)

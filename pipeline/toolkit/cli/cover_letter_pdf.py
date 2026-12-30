@@ -30,6 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PIPE = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 import profile as _profile
+import jobfiles
 # No city by default: --city adds one when the form's location should show.
 # Header contact details: profile/settings.json "cover_letter_contact" (["Full Name", "email · phone · url"]) when
 # set, else form-answers.json "profile" (full_name, email, phone, linkedin, website).
@@ -139,8 +140,10 @@ def headless_pdf_args(user_data_dir, out, page):
 
 
 def letter_from(jobfile, block):
-    t = open(jobfile, encoding="utf-8").read()
-    sec = t[t.index("## Essay drafts"):] if "## Essay drafts" in t else t
+    # only inside our ## Essay drafts section (#7): never a fenced block in the posting, in Why it matched / Gaps
+    # (triage text) or anywhere else; no section, no letter
+    with open(jobfile, encoding="utf-8") as f:
+        sec = jobfiles.section(f.read(), "Essay drafts") or ""
     blocks = re.findall(r"```([\w-]*)\n(.*?)```", sec, re.S)
     if not blocks:
         raise SystemExit("no fenced letter block under ## Essay drafts; pass --text")

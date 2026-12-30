@@ -73,7 +73,7 @@ def wd_job(jobfile):
     if TOOLKIT not in _sys.path:
         _sys.path.insert(0, TOOLKIT)
     import jobfiles
-    text = open(jobfile, encoding="utf-8").read()
+    text = jobfiles.head(open(jobfile, encoding="utf-8").read())   # stop before ## Job description (#7)
     fm = jobfiles.frontmatter(text)
     track = _profile.job_track(fm)
     return {"company": str(fm.get("company") or "").strip('"'), "track": track,

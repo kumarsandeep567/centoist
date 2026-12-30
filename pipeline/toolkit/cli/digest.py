@@ -44,7 +44,7 @@ def _dt(s):
 
 
 def _section(text, name):
-    m = re.search(rf"^## {re.escape(name)}\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    m = re.search(rf"^## {re.escape(name)}\s*\n(.*?)(?=^## |\Z)", jobfiles.head(text), re.M | re.S)   # above the JD (#7)
     return [l.strip() for l in (m.group(1) if m else "").splitlines() if l.strip()]
 
 

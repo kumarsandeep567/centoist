@@ -31,7 +31,7 @@ flowchart TD
 - **Ground.** Scores each posting from 0 to 10 against your resumes and experience bank. It combines a reading of the requirements, keyword coverage and a blind resume pick, and flags hard excludes, hidden instructions aimed at AI, and posters that may not be the real employer. It tailors a one-page resume for each job from your experience bank only, and drafts essays and cover letters in your voice, held until you approve them.
 - **Act in a browser.** Fills forms with site-specific helpers and runners for each applicant tracking system. Sign-in portals such as Workday, Oracle HCM and Taleo run only with you present.
 - **Pre-submit gate.** Reads the live form and checks it against your profile and the job file. A failure holds the application.
-- **Hold or submit.** In the default hold mode, a clean form waits for your approval of that one application, given on its own tab. With `"submit": "auto"`, clean applications that score 6 or higher are submitted. Either way, send runners rerun the gate first. The run option `CENTOIST_SUBMIT=hold` (hold-all) blocks the dedicated send steps and the actions the click helpers identify as final.
+- **Hold or submit.** In the default hold mode, a clean form waits for your approval of that one application, given on its own tab. With `"submit": "auto"`, clean applications that score 6 or higher are submitted. Either way, send runners rerun the gate first. Either persistent `hold-all` or the environment setting `CENTOIST_SUBMIT=hold` blocks the dedicated send steps and the actions the click helpers identify as final.
 - **Track.** Keeps every application in local job files and a SQLite index, with deadlines, a to-do digest and optional phone alerts.
 - **Research.** Checks application caps, companies, interview processes and salaries with web-only subagents that send no personal data.
 
@@ -271,8 +271,9 @@ The last two columns say whether a command clicks the final Submit in each mode 
 | `status` | Counts job files by status, no browser | No | No |
 | `find` / `search` / `search-only` | Discovers and scores postings | No | No |
 | `triage` | Re-scores existing job files, no browser | No | No |
-| `fill 1 hold-all` | Fills one queued application for your review | No | No |
-| `hold-all` (with any fill command) | Fills forms and never clicks Submit, even with an approval (`CENTOIST_SUBMIT=hold`) | No | No |
+| `fill 1 hold-all` | Turns on persistent hold-all and fills one queued application for review | No | No |
+| `hold-all` (alone or with a fill command) | Turns on hold-all and fills the queue or the requested forms. Blocks submission across sessions, even with approval, until you say `hold-all off` | No | No |
+| `hold-all off` / `hold-all status` | Clears the profile switch or shows its status. `CENTOIST_SUBMIT=hold` independently blocks sends until unset | No | No |
 | `run` / `apply` | Discovers, scores and fills; clean 6+ applications are submitted in auto mode, held in hold mode | No, holds for approval | **Yes**, clean 6+ |
 | `fill` / `prefill` | Fills the queue | No, holds for approval | **Yes**, clean ones |
 | `fill this <url or file>` | Fills that posting | No, holds for approval | **Yes**, if clean and 6+ |

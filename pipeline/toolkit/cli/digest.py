@@ -26,6 +26,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import jobfiles  # noqa: E402
+import submit_policy  # noqa: E402
 import tg  # noqa: E402
 from tg_nudge import redact
 
@@ -95,9 +96,11 @@ def items(new_hours):
     return sorted(out, key=lambda i: order[i["kind"]])
 
 
-def write_md(its, submitted):
+def write_md(its, submitted, hold=""):
     lines = [f"# Needs you ({NOW.strftime('%Y-%m-%d %H:%M')})", "",
              "Rebuilt by `toolkit/cli/digest.py` after every pipeline cycle. Not committed.", ""]
+    if hold:
+        lines += [hold, ""]
     if submitted:
         lines += [f"Submitted this cycle: {submitted}", ""]
     if not its:
@@ -124,7 +127,8 @@ def main():
 
     its = items(a.new_hours) + [dict(kind="extra", key="extra|" + x, line=_clean(x), link="")
                                for x in a.extra]
-    write_md(its, a.submitted)
+    hold = submit_policy.hold_all_status()
+    write_md(its, a.submitted, hold)
     print(open(OUT, encoding="utf-8").read())
 
     st = json.load(open(STATE, encoding="utf-8")) if os.path.exists(STATE) else {}
@@ -144,6 +148,8 @@ def main():
         body += f"\n+{len(its) - len(lead[:6])} more in NEEDS-YOU.md"
     if not fresh:
         body = "Reminder, still open:\n" + body
+    if hold:
+        body = hold + "\n" + body
     new_role = next((i for i in lead if i["kind"] == "new 8+" and _https(i["link"])), None)
     if new_role and redact(new_role["link"]) != (new_role["link"], False):
         new_role = None

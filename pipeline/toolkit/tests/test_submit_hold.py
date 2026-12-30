@@ -147,6 +147,62 @@ class Mode(_Settings, unittest.TestCase):
         self.assertIn("submit", example["_doc"])
 
 
+class PersistentHold(_Settings, unittest.TestCase):
+    def setUp(self):
+        self.isolate()
+        self.set_submit("auto")
+        self.root = Path(self.tmp) / "private"
+        self.marker = self.root / "hold-all.json"
+        self.enterContext(mock.patch.object(sp, "HOLD_ALL", self.marker))
+
+    def cli(self, *args, root=None, script="hold_all.py"):
+        env = dict(os.environ, CENTOIST_PROFILE=str(root or self.root))
+        return subprocess.run([sys.executable, "-B", "-I", "-X", "utf8", os.path.join(TK, "cli", script), *args],
+                              env=env, capture_output=True, encoding="utf-8")
+
+    def test_persists_across_processes_and_obeys_both_switches(self):
+        self.assertEqual(sp.mode(), "auto")
+        result = self.cli("on", "--words", "Pause for review")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("hold-all is on", result.stdout)
+        record = json.loads(self.marker.read_text(encoding="utf-8"))
+        self.assertIsNotNone(sp._when(record))
+        self.assertEqual(record["words"], "Pause for review")
+        self.assertEqual(sp.mode(), "hold-all")
+        for script, args in (("hold_all.py", ["status"]), ("setup_check.py", [])):
+            output = self.cli(*args, script=script).stdout
+            self.assertIn("hold-all is on", output)
+            self.assertNotIn(record["words"], output)
+        with mock.patch.dict(os.environ, {sp.ENV: "hold"}):
+            self.assertEqual(sp.mode(), "hold-all")
+            self.assertIn("hold-all.json", sp.hold_all_status())
+            self.assertIn(sp.ENV, sp.hold_all_status())
+            self.assertIn("hold-all is on", self.cli("off").stdout)
+            self.assertFalse(self.marker.exists())
+            self.assertEqual(sp.mode(), "hold-all")
+        self.assertIn("hold-all is off", self.cli("status").stdout)
+        self.assertEqual(sp.mode(), "auto")
+
+    def test_damaged_marker_only_tightens(self):
+        self.root.mkdir()
+        for raw in ("{", "[]", '{"date":"bad"}', '{"submit":"auto"}', "false"):
+            self.marker.write_text(raw, encoding="utf-8")
+            self.assertEqual(sp.mode(), "hold-all")
+            self.assertIn("malformed", sp.hold_all_status())
+        self.set_submit("hold")
+        self.assertEqual(sp.mode(), "hold-all")
+        with mock.patch.object(Path, "read_text", side_effect=PermissionError):
+            self.assertEqual(sp.mode(), "hold-all")
+            self.assertIn("unreadable", sp.hold_all_status())
+        self.assertIn("hold-all is off", self.cli("off").stdout)
+        self.assertEqual(sp.mode(), "hold")
+
+    def test_sample_profile_refused(self):
+        result = self.cli("on", root=profile.EXAMPLE_PROFILE)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ProfilePathError", result.stderr)
+
+
 class PostingIds(unittest.TestCase):
     """posting_ids(): known positions only. Locations, career sites, tenants and tracking keys never count."""
 

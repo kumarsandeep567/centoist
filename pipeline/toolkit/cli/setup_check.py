@@ -21,6 +21,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import profile as _profile  # noqa: E402
+import submit_policy  # noqa: E402
 
 
 def problems(signoff=True):
@@ -53,6 +54,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--sign-off", metavar="WORDS", help="the user's own words approving the setup checklist")
     a = ap.parse_args(argv)
+    if hold := submit_policy.hold_all_status():
+        print(hold)
     if a.sign_off is not None:
         words = a.sign_off.strip()
         if not words:

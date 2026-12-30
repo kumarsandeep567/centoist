@@ -12,7 +12,7 @@ the form they named. The record in profile/submit-approvals.json holds the date,
 the page URL and host at approval and posting IDs from the page or job file. It covers that one application on that one tab,
 is valid for 24 hours, and set_status.py ... submitted removes it. The submit policy (core.submit_guard: the module
 submit helpers, the click helpers' final-action check, run/_common.require_gate) refuses a final click on any other
-tab, on another host, or on a page that shows another posting; hold-all (CENTOIST_SUBMIT=hold) refuses even with it.
+tab, on another host, or on a page that shows another posting. Hold-all refuses even with it.
 
 Approving also adds a dated Notes line with the user's words, and removes the job's `hold:` when it is the
 ready-to-send hold (it starts with "ready to send", any case: submit_policy.READY_HOLD is the hold a clean form gets in
@@ -125,7 +125,7 @@ def report(path, record, notes):
     if m == "auto":
         out.append("note: settings.json says \"submit\": \"auto\"; the approval is recorded but not needed")
     elif m == "hold-all":
-        out.append("note: hold-all is on (%s=hold): nothing is submitted until it is off" % submit_policy.ENV)
+        out.append("note: " + submit_policy.hold_all_status())
     return out
 
 

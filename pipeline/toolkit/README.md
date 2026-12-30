@@ -29,7 +29,7 @@ the versioned sample.
 | `ats_terms_consent()` | the `ats_terms` consent: may the fillers tick ATS terms / privacy / data-processing boxes (`gh_consents`, `wd_autofill_page`)? Without it they leave them for the user |
 | `gmail_consent()` | exits unless the `gmail` consent is recorded (ask the user for the code instead); `gmail.gm_search` / `gm_read_first` and `run/gmail.py` call it |
 | `setup_missing(signoff=True)`, `setup_signoff()`, `confirmed_entries()`, `SETUP` | what still stops the pipeline from searching (modes/setup.md -> Setup, Ready to search), `[]` when ready; the saved sign-off in `setup.json`; the bank files with a `confirmed: user, <date>` line |
-| `submit_policy.py` (beside it) | **Hold by default.** `guard(page_url, job, tab)` requires an approval under 24 hours old for an open, readable job on the same tab and exact host. Conflicting posting IDs and tenant changes are refused. In hold mode without `JOB=`, `infer` uses the tab's one usable approval. Auto mode (`"submit": "auto"`) needs no approval and still refuses closed jobs. `CENTOIST_SUBMIT=hold` blocks every guarded action. `final_action` recognizes Submit, Send application, Finish, Quick apply, Apply and save, Oracle's final Verify and Talemetry's last Next. Apply can submit a form or be final on a page with a filled field or uploaded file. Navigation links and search forms pass. ADP's Electronic Signature step belongs to the user. |
+| `submit_policy.py` (beside it) | **Hold by default.** `guard(page_url, job, tab)` requires an approval under 24 hours old for an open, readable job on the same tab and exact host. Conflicting posting IDs and tenant changes are refused. In hold mode without `JOB=`, `infer` uses the tab's one usable approval. Auto mode (`"submit": "auto"`) needs no approval and still refuses closed jobs. Either `hold-all.json` in the private profile (even unreadable or malformed) or `CENTOIST_SUBMIT=hold` blocks every guarded final action. `final_action` recognizes Submit, Send application, Finish, Quick apply, Apply and save, Oracle's final Verify and Talemetry's last Next. Apply can submit a form or be final on a page with a filled field or uploaded file. Navigation links and search forms pass. ADP's Electronic Signature step belongs to the user. |
 | `render_prompt(text)` | expands `{EXPERIENCE}`, `{RESUMES}`, `{ESSAYS}`, `{ANSWERS_MD}`, and `{<TRACK>_MD}` for each configured track in `../prompts/*.md` |
 
 ## Use inside browser-harness
@@ -252,8 +252,10 @@ also need a gate pass logged since the page last loaded unless `FORCE=1` is used
 once for the gate and every guard. Without `JOB=`, `run_job()` uses the tab's one usable approval in hold mode
 and `gate_job_for` in auto mode.
 The send steps go through the submit hold before any click (`core.submit_guard`: in the default hold mode, the user's
-approval for that job and this tab from `run/approve.py`; `FORCE=1` never overrides it; `CENTOIST_SUBMIT=hold` refuses
-every guarded final action, approved or not). Generic click steps (`run/peek.py STEP=click`, `run/amazon.py
+approval for that job and this tab from `run/approve.py`). `FORCE=1` never overrides it. A bare `hold-all` request
+turns on the switch and fills the queue. Run `python -B -I -X utf8 toolkit/cli/hold_all.py on [--words "..."]`
+before filling. It persists across sessions until `off`. Use `status` to check both switches. Either the marker
+or `CENTOIST_SUBMIT=hold` blocks every guarded final action, even with approval. Generic click steps (`run/peek.py STEP=click`, `run/amazon.py
 STEP=goto`, `run/adp.py STEP=click` / `expand`, `run/clearcompany.py`, `run/talemetry.py STEP=click`) pass the element
 the helper will click to `check_click`, which asks the shared classifier and requires the gate when it is final; a
 control still unreadable after one retry is refused. For standalone helpers, run the live gate separately.

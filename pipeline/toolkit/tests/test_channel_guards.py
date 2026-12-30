@@ -381,6 +381,12 @@ class Digest(unittest.TestCase):
                 digest.main()
                 return Path(md).read_text(encoding="utf-8"), send.call_args
 
+    def test_hold_all_in_digest_and_existing_push(self):
+        with mock.patch.dict(os.environ, {"CENTOIST_SUBMIT": "hold"}):
+            md, call = self.run_digest({"status": "ready_for_review"})
+        for text in (md, call.args[0]):
+            self.assertEqual(text.count("hold-all is on"), 1)
+
     def test_hold_reason_link_and_extra_lose_control_characters(self):
         fm = dict(status="ready_for_review", company="Acme", title="Engineer", hold="\x1b[2Jcheck\x00now",
                   apply_url="https://jobs.example.com/1\x1b[31m\x00")

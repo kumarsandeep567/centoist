@@ -119,8 +119,11 @@ enables auto mode. Missing, null or any other value means hold.
   `toolkit/cli/set_status.py JOB ready_for_review "Clean form checked" --hold "ready to send: waiting for your go-ahead"`.
   List them and ask which to send.
 - **Auto:** Submit clean forms scoring 6+ through the gate without asking.
-- **hold-all:** Set `CENTOIST_SUBMIT=hold` for all session runners. Fill but never submit, even in auto
-  mode or with approval. Unset it to leave hold-all.
+- **hold-all:** Run `python -B -I -X utf8 toolkit/cli/hold_all.py on` before filling. Stop if it fails.
+  A bare request fills the queue. Never submit, even in auto mode or with approval. This persists across
+  sessions. For `hold-all off` or `hold-all status`, run the command with `off` or `status` and stop.
+  Turn it off only at the user's request.
+  `CENTOIST_SUBMIT=hold` independently blocks sends until unset.
 - **submit-all:** Honor every hold. In auto mode submit finished clean forms. In hold mode list clean
   forms and ask for individual approvals.
 

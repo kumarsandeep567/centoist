@@ -4,8 +4,8 @@ settings.json "submit":
     "hold" (the default: also when the key is absent, null or anything other than the exact string "auto"): every final
             submit / apply / send-application click needs a per-form approval recorded with run/approve.py.
     "auto"  clean forms are submitted under AGENTS.md -> Submit or hold (still through the pre-submit gate).
-CENTOIST_SUBMIT=hold in the environment is the `hold-all` run option: every guarded click and key is refused, approvals
-included, before anything else is checked. The environment can only make the policy stricter, never turn auto on.
+The private profile's hold-all.json or CENTOIST_SUBMIT=hold refuses every guarded click and key, approvals included.
+Neither switch can turn auto on.
 
 A per-form approval is bound to the browser tab, not to url parsing. The user approves with the finished form on
 screen, and the final click happens in that same tab moments later, so run/approve.py records the tab itself:
@@ -41,6 +41,7 @@ import datetime
 import json
 import os
 import re
+import stat
 import tempfile
 import time
 from functools import cache
@@ -57,6 +58,7 @@ APPROVAL_HOURS = 24
 READY_HOLD = "ready to send: waiting for your go-ahead"
 READY_PREFIX = "ready to send"
 ENV = "CENTOIST_SUBMIT"
+HOLD_ALL = _profile.PROFILE / "hold-all.json"
 CLOSED_STATUSES = ("submitted", "interviewing", "rejected", "skipped")
 APPROVE_CMD = ('SUB="<unique URL substring>" JOB=JOBFILE WORDS="<their words>" '
                'browser-harness < toolkit/run/approve.py')
@@ -76,9 +78,49 @@ def is_ready_hold(hold):
     return str(hold or "").strip().strip('"').strip().lower().startswith(READY_PREFIX)
 
 
+def _file_hold():
+    """Only an absent marker means off. Never print the saved words."""
+    try:
+        info = HOLD_ALL.lstat()
+    except FileNotFoundError:
+        return ""
+    except OSError:
+        return "unreadable hold-all.json"
+    try:
+        if not stat.S_ISREG(info.st_mode):
+            return "unreadable hold-all.json"
+        data = json.loads(HOLD_ALL.read_text(encoding="utf-8"))
+    except OSError:
+        return "unreadable hold-all.json"
+    except (ValueError, RecursionError):
+        return "malformed hold-all.json"
+    if not isinstance(data, dict) or data.keys() - {"date", "words"} or not isinstance(data.get("words", ""), str):
+        return "malformed hold-all.json"
+    when = _when(data)
+    return "hold-all.json since " + when.isoformat() if when else "malformed hold-all.json"
+
+
+def hold_all_status():
+    """One line for the guard, startup and digest, or empty when both switches are off."""
+    env = ENV + "=hold" if os.environ.get(ENV, "").strip().lower() == "hold" else ""
+    sources = ", ".join(filter(None, (_file_hold(), env)))
+    return f"hold-all is on ({sources}). No submissions, even with approval." if sources else ""
+
+
+def set_hold_all(on, words=None):
+    if on:
+        record = {"date": _now().isoformat(timespec="seconds")}
+        if words:
+            record["words"] = words
+        HOLD_ALL.parent.mkdir(parents=True, exist_ok=True)
+        _save(record, HOLD_ALL)
+    else:
+        HOLD_ALL.unlink(missing_ok=True)
+
+
 def mode():
-    """'hold-all' when CENTOIST_SUBMIT=hold; 'auto' only when settings.json says exactly "submit": "auto"; else 'hold'."""
-    if str(os.environ.get(ENV) or "").strip().lower() == "hold":
+    """Either hold-all switch takes precedence over settings and approvals."""
+    if hold_all_status():
         return "hold-all"
     try:
         value = _profile.setting("submit")
@@ -928,8 +970,8 @@ def _refuse(why, job=None):
 
 
 def _refuse_hold_all():
-    raise Refused("SUBMIT HOLD: hold-all is on for this run (%s=hold): no form is submitted, approvals included; "
-                  "run the send step without %s to leave hold-all." % (ENV, ENV))
+    raise Refused(f"SUBMIT HOLD: {hold_all_status() or 'hold-all is on.'} To leave hold-all, turn off the profile "
+                  f"switch (toolkit/cli/hold_all.py off) and run without {ENV}.")
 
 
 def bound(tab, now=None, path=None):

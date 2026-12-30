@@ -32,8 +32,11 @@ Options (say them in the same message):
                                   consent, + 80 from board APIs)
   fill N | submit N               Cap fill/submit this run (default 20)
   search-only                     Discover + triage; do not fill
-  hold-all                        Fill but do not submit anything, even in auto mode
-                                  or with an approval
+  hold-all                        Turn on hold-all and fill (alone, fill the queue).
+                                  Never submit, even in auto mode or with approval.
+                                  Stays on across sessions until you say hold-all off.
+  hold-all off | hold-all status  Clear the profile switch or check both switches.
+                                  CENTOIST_SUBMIT=hold still blocks sends until unset.
   submit-all                      Auto mode: submit every finished form except holds
                                   (hold mode: each form still needs your OK)
   <track>                         Restrict to one track (e.g. backend, ml) for this run

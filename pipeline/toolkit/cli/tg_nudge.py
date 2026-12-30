@@ -16,9 +16,11 @@ the turn's final text through tg.py, unless any of these holds:
   - the final text is empty.
 The full text is sent (redacted).
 Only lines that must never leave the machine are replaced with "[in terminal]": street addresses and ZIPs from
-the profile address or address-shaped text, verification / one-time codes, SSNs, password values, email addresses and
-phone numbers (answers.md data), and fenced code blocks (where resume text or file dumps usually sit). A message with
-anything cut ends with "Some details are in the terminal."
+the profile address or address-shaped text, verification / one-time codes, SSNs, password values, tokens and API keys,
+values from the profile's answers-private.md, and fenced code blocks (where resume text or file dumps usually sit);
+email addresses and phone numbers (answers.md data) are masked in place. Posting ids inside http(s) URLs are not read
+as phone numbers, ZIPs or codes. A message with anything cut ends with "Some details are in the terminal."
+tg.py runs every message it sends through the same redact().
 
     python -I -X utf8 toolkit/cli/tg_nudge.py test "text"     # redact + send now (no delay, no hour check)
     python -I -X utf8 toolkit/cli/tg_nudge.py redact < FILE   # print what would be sent
@@ -245,6 +247,103 @@ def _address_values():
     return [str(addr[k]) for k in ("address1", "address2", "zip") if addr.get(k)]
 
 
+# Centoist #10: tokens, API keys and the user's private answers never leave the machine either. An agent that read a
+# hostile posting, page or email could be talked into printing one.
+SECRET = re.compile(
+    r"(?<!\d)\d{6,}:[A-Za-z0-9_-]{30,}"                                                  # Telegram bot token
+    r"|(?<![A-Za-z])(?:sk-[A-Za-z0-9_-]{6,}|gh[pousr]_[A-Za-z0-9]{6,}|github_pat_\w{20,}|xox[a-z]*-[A-Za-z0-9-]{6,}"
+    r"|AKIA[0-9A-Z]{12,}|AIza[A-Za-z0-9_-]{30,})")
+# "API_KEY=...", "token: ...", "Bearer ...": the value needs a letter and a digit, so a numeric "?token=" posting id stays
+CREDENTIAL = re.compile(
+    r"(?:(?:api[_-]?key|token|secret)\s*(?:[:=]|\bis\b)\s*|\bbearer\s+)['\"]?"
+    r"(?=[A-Za-z0-9+/_.-]*[A-Za-z])(?=[A-Za-z0-9+/_.-]*\d)[A-Za-z0-9+/_.-]{12,}", re.I)
+URL_CODE = re.compile(r"[?&#](?:code|otp|passcode|pin|verification_?code)=(?=[^&#\s]{4})[^&#\s]*\d", re.I)
+_URL = re.compile(r"(https?://\S+)", re.I)
+# NAME_SECRET=..., aws_secret_access_key: ... (the value is only looked at, so a second name on the line is seen too)
+_ASSIGN = re.compile(r"(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+)['\"]?\s*([=:])\s*['\"]?(?=([^\s'\"]{1,200}))")
+_UUID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", re.I)
+_LONG = re.compile(r"[A-Za-z0-9+_-]{32,}")
+# a CamelCase name, digits only after a word: SoftwareEngineer, ResumeDraft2026, MLOps
+# Two-letter words are listed: any capital + small letter would let many more random tokens through
+_CAMEL = (r"[a-z]*(?:(?:[A-Z][a-z]{2,}|[A-Z]{2,}(?![A-Za-z])|[A-Z]+(?=[A-Z][a-z]{2,})"
+          r"|(?:Of|To|In|On|At|By|An|Or|My|Is|No|Mc|Ml|Ai|Qa|Ux|Ui|Js|Go|Db|Id)(?![a-z0-9]))\d{0,4})*\d{0,4}")
+_NAME = re.compile(_CAMEL)
+# one part of an ordinary file or branch name: hex, capitals, a short tag (SDE2, L4, v2, t3, 10x) or a name
+_WORD = re.compile(r"[a-f0-9]+|[A-Z]+|[A-Za-z]{1,4}\d{1,4}[a-z]?|\d{1,4}[A-Za-z]{1,3}|" + _CAMEL)
+_GIT_SHA = re.compile(r"[0-9a-f]{40}")
+_AS_IS = re.compile(r"(https?://\S+|(?<![0-9A-Za-z])[0-9a-f]{40}(?![0-9A-Za-z]))", re.I)   # not read for phones / ZIPs
+# answers-private.md entries that are not answers: labels, "a / b" or "a, b" option lists
+_LABEL_OR_OPTIONS = re.compile(
+    r"[:?]$|^[\s:-]+$|^(?:date of birth|full name|first name|last name|street address|phone number|"
+    r"email address|prefer not to (?:say|answer|disclose)|not applicable|select (?:one|all))$"
+    r"|[a-z]\s*/\s*[a-z]|\s+or\s+|^[a-z]+(?:[,;]\s*[a-z]+)+$", re.I)
+
+
+def _private_values():
+    """Values in the profile's answers-private.md, read at redaction time: "- Field: value" lines, table rows and bare
+    lines. Short answers, single words, labels, option lists and <placeholders> also occur in everyday updates, so they
+    are not matched."""
+    try:
+        with open(_profile.ANSWERS_PRIVATE, encoding="utf-8-sig", errors="replace") as fh:
+            text = fh.read()
+    except FileNotFoundError:
+        return []
+    values = set()
+    for line in re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.S).splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        line = re.sub(r"^[-*+]\s+", "", line).replace("**", "")
+        fields = line.strip("|").split("|")[1:] if line.startswith("|") else re.split(r"\s*[:=]\s*", line, maxsplit=1)[-1:]
+        for field in fields:
+            value = field.strip(" \t`\"'")
+            if value.startswith("<") and value.endswith(">"):
+                continue
+            if len(value) >= 6 and not value.isalpha() and not _LABEL_OR_OPTIONS.search(value):
+                values.add(value)
+    return sorted(values)
+
+
+def _env_secret(line):
+    """NAME_PASSWORD=x (after ":" a plain word is a status, as in "DB_PASSWORD: missing"), or NAME_SECRET / NAME_TOKEN /
+    NAME_KEY with a value that has letters and digits, outside URLs. A lower-case "key" name counts only as private /
+    access / api key, so "sort_key" and "dedup_key" stay."""
+    urls = [m.span() for m in _URL.finditer(line)]
+    for m in _ASSIGN.finditer(line):
+        name, sep, value = m.groups()
+        words = set(name.lower().split("_"))
+        if value[0] in "<[" or any(a <= m.start() < b for a, b in urls):         # a <placeholder>, or a query string
+            continue
+        if words & {"password", "passwd", "pwd"}:
+            if re.search(r"\w", value) and (sep == "=" or not value.strip(".,;:()!?").isalpha()):
+                return True
+        elif words & {"secret", "token"} or ("key" in words and (name.isupper() or words & {"private", "access", "api"})):
+            if len(value) >= 8 and value[0] != "$" and re.search("[A-Za-z]", value) and re.search("[0-9]", value):
+                return True
+    return False
+
+
+def _unemphasized(line):
+    """The line without Markdown emphasis and code marks, for the rules only: "*Password:* x" reads "Password: x". An
+    underscore inside a name stays."""
+    return re.sub(r"[*`~]+|\|\||(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])", "", line)
+
+
+def _has_secret(line):
+    """A token or key on the line. Explicit shapes count anywhere, URLs included; a long random-looking run counts only
+    outside URLs and UUIDs (those usually name a posting), and a git commit SHA or a long file name is not one."""
+    if SECRET.search(line) or CREDENTIAL.search(line) or URL_CODE.search(line) or _env_secret(line):
+        return True
+    for token in _LONG.findall(_UUID.sub(" ", _URL.sub(" ", line))):
+        if (re.fullmatch(r"[A-Za-z0-9+]{40,}", token) and not _GIT_SHA.fullmatch(token)
+                and not (re.search("[A-Z]", token) and _NAME.fullmatch(token))):
+            return True
+        if (re.search("[A-Z]", token) and re.search("[a-z]", token) and re.search("[0-9]", token)
+                and not all(_WORD.fullmatch(p) for p in re.split("[-_]+", token) if p)):
+            return True
+    return False
+
+
 SUFFIX = (r"(?:St|Street|Ave|Avenue|Rd|Road|Way|Blvd|Boulevard|Dr|Drive|Ln|Lane|Ct|Court|Pl|Place|Pkwy|Parkway|Ter|Terr"
           r"|Terrace|Cir|Circle|Hwy|Highway|Sq|Square|Trl|Trail|Aly|Alley|Plz|Plaza|Cres|Crescent|Pike|Mews)")
 # the code keyword may sit on the line before the code, and a code may be split "123 456"
@@ -252,14 +351,15 @@ CODE_KW = r"\b(?:code|otp|passcode|verification|pin)\b"
 CODE_TOKEN = r"(?:\b(?=[A-Z0-9-]{4,10}\b)(?=[^\s]*\d)[A-Z0-9-]{4,10}\b|(?<!\d)\d{3}[\s-]\d{3}(?!\d))"
 CODE_TURN = re.compile(r"\b(?:code|codes|otp|passcode|verification|verify|verified)\b", re.I)
 CODE_DIGITS = re.compile(r"(?<![\w/.#:+-])\d{6,8}(?![\w/-]|\.\d)")     # a standalone 6-8 digit token
+# a value after "password:" / "=" / "is", or a quoted one; plain "type the password..." stays. Checked with URLs in place
+PASSWORD = re.compile(r"\b(?:password|passwd|pwd|pw)\b\s*(?:[:=]|\bis\b)\s*(?=\S*\w)\S+|\b(?:password|passwd|pwd|pw)\b\W{0,3}[`'\"][^`'\"\s]+[`'\"]", re.I)
 LINE_RULES = [
     re.compile(r"\b\d{1,6}\s+(?:[A-Z0-9][\w.'-]*\s+){1,4}" + SUFFIX + r"\b\.?", re.I),   # street address
     re.compile(r"\b(?:apt|apartment|suite|ste|unit|bldg)\b\.?\s*#?\s*\d+[A-Z]?\b", re.I),  # unit
     re.compile(CODE_KW + r"[^\n]{0,40}?" + CODE_TOKEN, re.I),
     re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),                                               # SSN
     re.compile(r"^(?=.*\b(?:ssn|social)\b).*(?<!\d)\d{3}[-\s]?\d{2}[-\s]?\d{4}(?!\d)", re.I),   # SSN, no dashes
-    # a value after "password:" / "=" / "is", or a quoted one; plain "type the password..." stays
-    re.compile(r"\b(?:password|passwd|pwd|pw)\b\s*(?:[:=]|\bis\b)\s*(?=\S*\w)\S+|\b(?:password|passwd|pwd|pw)\b\W{0,3}[`'\"][^`'\"\s]+[`'\"]", re.I),
+    PASSWORD,
 ]
 JOIN_RULES = [r for r in LINE_RULES if r.pattern.find(CODE_KW) != 0]   # all but the code rule
 CODE_NEXT = re.compile(r"^[\s*_>`#:.-]*(?!\d{4}-\d{2}-\d{2}\b)" + CODE_TOKEN, re.I)   # starts with a code; a date is not one
@@ -272,8 +372,8 @@ _STATES = ("Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Dela
            "|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming|Puerto Rico"
            "|District of Columbia")
 ZIP5 = r"\d{5}(?:-\d{4})?(?!\d)"
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 INLINE = [
-    (re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"), "[email]"),
     (re.compile(r"(?<!\d)(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)"), "[phone]"),
     # a ZIP after a state code or name in any case ("Springfield IL, 62704"), or after zip / postal
     (re.compile(r"(\b(?:" + _ST + "|" + _STATES + r")\b\.?,?\s*)(?<!\d)" + ZIP5, re.I), r"\1[ZIP]"),
@@ -282,20 +382,22 @@ INLINE = [
 
 
 def _address_patterns():
-    """Regexes for the profile address values: each value verbatim (any whitespace, line breaks included), plus the
-    house number and first street word of a street line (e.g. "123 Oak Street" or a line break after the name) and
-    the 5-digit part of a ZIP+4."""
+    """Regexes for the profile address values, as (street, zips). street: each value verbatim (any whitespace, line
+    breaks included), plus the house number and first street word of a street line (e.g. "123 Oak Street" or a line
+    break after the name). zips: a numeric postal code and the 5-digit part of a ZIP+4, never inside a longer number or
+    word (a posting id, a commit SHA) or a requisition number (R-2026-..., R-, JR-, REQ-)."""
     vals = sorted(_address_values(), key=len, reverse=True)
-    whole, parts = [], []                        # whole values first, so a part never splits one ("62704" of a ZIP+4)
+    whole, parts, zips = [], [], []              # whole values first, so a part never splits one ("62704" of a ZIP+4)
     for v in vals:
+        if re.fullmatch(r"\d{4,6}(?:-\d{4})?", v.strip()):
+            for code in dict.fromkeys((v.strip(), v.strip().split("-")[0])):
+                zips.append(r"(?<![A-Za-z0-9])(?<!\d-)(?<!\bR-)(?<!JR-)(?<!REQ-)%s(?![A-Za-z0-9])" % code)
+            continue
         whole.append(re.escape(v).replace(r"\ ", r"\s+"))
         m = re.match(r"(\d{1,6})\s+([A-Za-z][\w'-]*)", v)
         if m:
             parts.append(r"\b%s\s+%s\b" % (m.group(1), re.escape(m.group(2))))
-        m = re.fullmatch(r"(\d{5})-\d{4}", v.strip())
-        if m:
-            parts.append(r"(?<!\d)%s(?!\d)" % m.group(1))
-    return whole + parts
+    return whole + parts, zips
 
 
 def _crosses(line, nxt):
@@ -305,49 +407,68 @@ def _crosses(line, nxt):
     return any(m.start() < len(line) and m.end() > len(line) + 1 for r in JOIN_RULES for m in r.finditer(joined))
 
 
-def redact(text):
-    """(text to send, anything_cut)."""
+def redact(text, *, limit=MAX):
+    """(text to send, anything_cut). limit=None keeps the whole text (tg.py splits long messages itself)."""
     cut = False
     out = re.sub(r"```.*?```", lambda m: CUT, text, flags=re.S)
     out = re.sub(r"~~~.*?~~~", lambda m: CUT, out, flags=re.S)            # tilde fences
     out = re.sub(r"(?:```|~~~).*\Z", lambda m: CUT, out, flags=re.S)      # an unclosed fence, to the end
     cut |= out != text
-    for p in _address_patterns():
+    # Telegram gets plain text. Drop **bold** before the rules run, so "**Password:** x" cannot slip past them
+    out = re.sub(r"\*\*(.+?)\*\*", r"\1", out)
+    street, zips = _address_patterns()
+    for p in street:
         new = re.sub(p, CUT, out, flags=re.I)
         cut |= new != out
         out = new
-    src = out.splitlines()
-    code_turn = bool(CODE_TURN.search(out))
+    parts = _URL.split(out)                      # like the other digit rules, a postal code is not read inside a URL
+    for j in range(0, len(parts), 2):
+        for p in zips:
+            parts[j] = re.sub(p, CUT, parts[j], flags=re.I)
+    cut |= "".join(parts) != out
+    out = "".join(parts)
+    raw = out.splitlines()
+    # posting ids in a URL look like phone numbers and codes: the line rules read each URL as "[link]", while secrets,
+    # passwords and private values are checked against the line as written
+    src = [_URL.sub("[link]", line) for line in raw]
+    bare = [_unemphasized(line) for line in src]
+    code_turn = bool(CODE_TURN.search("\n".join(bare)))
+    private = [re.compile(r"(?<!\w)" + re.escape(v).replace(r"\ ", r"\s+") + r"(?!\w)", re.I) for v in _private_values()]
     drop = set()
     prev = ""                                    # the previous non-blank line
     for i, line in enumerate(src):
-        if any(r.search(line) for r in LINE_RULES):
+        if any(_has_secret(t) or PASSWORD.search(t) or any(rx.search(t) for rx in private)
+               for t in (raw[i].replace("`", ""), _unemphasized(raw[i]))):
             drop.add(i)
-        elif i + 1 < len(src) and src[i + 1].strip() and _crosses(line, src[i + 1]):
+        seen = (line, bare[i])                   # as written, and without emphasis marks
+        if any(r.search(t) for r in LINE_RULES for t in seen):
+            drop.add(i)
+        elif i + 1 < len(src) and src[i + 1].strip() and (_crosses(line, src[i + 1]) or _crosses(bare[i], bare[i + 1])):
             drop.update((i, i + 1))              # an address (or SSN, password) broken over two lines
-        elif re.search(CODE_KW, prev, re.I) and CODE_NEXT.search(line):
+        elif re.search(CODE_KW, prev, re.I) and any(CODE_NEXT.search(t) for t in seen):
             drop.add(i)                          # "the code:" then the code on its own line
-        elif code_turn and CODE_DIGITS.search(line):
+        elif code_turn and any(CODE_DIGITS.search(t) for t in seen):
             drop.add(i)                          # a bare 6-8 digit number in a turn about codes
         if line.strip():
-            prev = line
+            prev = bare[i]
     lines = []
-    for i, line in enumerate(src):
+    for i, line in enumerate(raw):
         if i in drop:
             lead = re.match(r"\s*(?:[-*](?=\s)|\d+\.)?\s*", line).group(0)    # a "- " bullet, not "**bold"
             lines.append(lead + CUT); cut = True
             continue
-        for rx, rep in INLINE:
-            new = rx.sub(rep, line)
-            cut |= new != line
-            line = new
-        lines.append(line)
+        parts = _AS_IS.split(EMAIL.sub("[email]", line))
+        for j in range(0, len(parts), 2):        # odd entries are the captured URLs and commit SHAs
+            for rx, rep in INLINE:
+                parts[j] = rx.sub(rep, parts[j])
+        new = "".join(parts)
+        cut |= new != line
+        lines.append(new)
     out = "\n".join(lines)
-    out = re.sub(r"\*\*(.+?)\*\*", r"\1", out)          # Telegram gets plain text: drop markdown emphasis
     out = re.sub(r"`([^`\n]+)`", r"\1", out)
     out = re.sub(r"\n{3,}", "\n\n", out).strip()
-    if len(out) > MAX:
-        out = out[:MAX].rsplit("\n", 1)[0] + "\n\n(cut short; the rest is in the terminal)"
+    if limit and len(out) > limit:
+        out = out[:limit].rsplit("\n", 1)[0] + "\n\n(cut short; the rest is in the terminal)"
     return out, cut
 
 

@@ -22,7 +22,9 @@ The OS drops the lock when the holder dies, killed
 by the low-memory reaper included, so there is never a stale lock to clear.
 
 Message content rules: detailed text (company, role, what to do), never answers.md content, resume
-text, passwords, codes or other personal data. Photos the user sends are saved under pipeline/.tg-inbox/
+text, passwords, codes or other personal data. Every message sent also goes through tg_nudge.redact(), and --file and
+--body take only a file under the temp / scratchpad folder: no dotfile, private profile file or anything in this repo.
+Photos the user sends are saved under pipeline/.tg-inbox/
 (gitignored) and their path printed. Importable: `from tg import send`.
 """
 import argparse
@@ -32,10 +34,16 @@ import mimetypes
 import os
 import re
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
 import uuid
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tg_nudge  # noqa: E402
+_profile = tg_nudge._profile
 
 PIPE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 STATE = os.path.join(PIPE, ".tg-state.json")
@@ -138,14 +146,51 @@ def _chunks(text, n=MAX_CHARS):
     return out + [text] if text else out
 
 
+# Centoist #10: an agent that read a hostile posting, page or email can be talked into attaching a private file
+_PRIVATE_NAME = re.compile(r"answers.*\.md|form-answers\.json.*|consents\.json|submit-approvals\.json.*|address-book.*|"
+                           r"references(\.md)?|.*\.env|id_(rsa|dsa|ecdsa|ed25519).*|.*\.(pem|key|p12|pfx|ppk)|"
+                           r".*(token|secret|credential|api[_-]?key).*", re.I)
+
+
+def _send_path(name):
+    """The resolved path of a file that may leave the machine: a regular file (one link only) under the temp folder, where
+    the session scratchpad lives, with no dot-named or private part, outside this repo and the profile."""
+    path = Path(name)
+    try:
+        if str(path).startswith(("\\\\", "//")) or (os.name == "nt" and ":" in str(path)[len(path.drive):]):
+            raise ValueError("remote path or file stream")
+        real = path.resolve(strict=True)                                   # a link is judged by what it points to
+        temp = Path(tempfile.gettempdir()).resolve()
+        if (real.is_file() and real.stat().st_nlink == 1 and real.is_relative_to(temp)
+                and not any(real.is_relative_to(d) for d in (_profile.ROOT.resolve(), _profile.PROFILE))
+                and not any(part.startswith(".") or _PRIVATE_NAME.fullmatch(part.rstrip(" ."))
+                            for part in real.relative_to(temp).parts)):
+            return str(real)
+    except (OSError, RuntimeError, ValueError):
+        pass
+    raise TgError(f"refusing {path.name!r}: send only a file from the scratchpad / temp folder, never a dotfile or a "
+                  "private file")
+
+
+# a button url: https only, a host, no whitespace or control characters
+HTTPS_URL = re.compile(r"https://[^\s\x00-\x1f\x7f-\x9f/?#][^\s\x00-\x1f\x7f-\x9f]*", re.I)
+
+
+def _safe_url(url):
+    """True for an https url that carries nothing redact() would cut; any other button or click url is dropped."""
+    return bool(HTTPS_URL.fullmatch(url or "")) and tg_nudge.redact(url, limit=None) == (url, False)
+
+
 def send(message, title=None, priority="default", tags=None, click=None, actions=None, dry=False, files=None,
          quiet=None):
     """Send one message to every allowlisted chat. notify.send-compatible signature (tags ignored; `click` becomes
     an "Open" button; priority low/min sends silently). Returns True when every chat got it."""
+    files = [_send_path(p) for p in files or []]     # refused before anything is sent
     cfg = config()
     text = (f"{title}\n\n{message}" if title else message or "").strip()
-    buttons = [(l, u) for l, u in (actions or [])][:3]
-    if click and not any(u == click for _, u in buttons):
+    text = tg_nudge.redact(text, limit=None)[0]
+    buttons = [(tg_nudge.redact(l, limit=None)[0], u) for l, u in (actions or []) if _safe_url(u)][:3]
+    if click and _safe_url(click) and not any(u == click for _, u in buttons):
         buttons.insert(0, ("Open", click))
     markup = {"inline_keyboard": [[{"text": l[:40], "url": u}] for l, u in buttons]} if buttons else None
     silent = quiet if quiet is not None else str(priority).lower() in ("min", "low", "1", "2")
@@ -374,7 +419,7 @@ if __name__ == "__main__":
                 _call(cfg, "sendChatAction", {"chat_id": chat, "action": "typing"})
             sys.exit(0)
         if a.cmd == "send":
-            msg = open(a.body, encoding="utf-8").read().strip() if a.body else a.message
+            msg = Path(_send_path(a.body)).read_text(encoding="utf-8").strip() if a.body else a.message
             if not msg and not a.file:
                 ap.error("send needs a message, --body or --file")
             acts = [tuple(x.split("=", 1)) for x in a.action if "=" in x]

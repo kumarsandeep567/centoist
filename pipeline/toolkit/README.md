@@ -93,7 +93,7 @@ the `python` on PATH may be the Microsoft Store stub.
 | `amazon.py` | amazon.jobs apply flow: step, fields, select, multi, radio, text (200-char limit), dates, month picker, continue, goto, review, replace resume, submit |
 | `linkedin.py` | **Needs recorded consent** (every function calls `profile.linkedin_consent()`). Discovery: `search_cards`, `fetch_jds`, `known_ids`, `apply_url`, `LI_QUERIES`. Easy Apply: `ea_alive`, `ea_open`, `ea_page`, `ea_resume(path)` (verifies the checked resume), `ea_walk`, `ea_submit(expect)` (refuses unless Review shows that resume), radio / select / text helpers |
 | `outreach.py` | Checks recorded LinkedIn outreach for duplicates, daily limits, score and agency rules before a message (needs consent) |
-| `gmail.py` | One verification email at a time, only with the `gmail` consent: `gm_search(query)` (own tab), `gm_read_first()`, `pick_code`, `pick_link`, `gm_follow(url)`, `gm_close()`. Never replies, forwards or deletes; never saves a code or link |
+| `gmail.py` | One verification email at a time, only with the `gmail` consent: `gm_search(query)` (own tab), `gm_read_first()`, `pick_code`, `pick_link(links, rx, host_rx, follow=True)`, `gm_follow(url, host_rx=host_rx)` (https only, the whole hostname must match), `gm_close()`. Never replies, forwards or deletes; never saves a code or link |
 | `vcboards.py` | Browser fallback for `cli/vc_boards.py`: `sequoia_browser`, `a16z_browser` |
 | `js/` | page snippets loaded with `js_file(name)` |
 
@@ -232,8 +232,11 @@ python -I -X utf8 toolkit/cli/setup_check.py [--sign-off "<the user's words>"]  
 ```
 
 `tg.py` is opt-in and pipeline-only: it reads `TELEGRAM_BOT_TOKEN` and `TELEGRAM_ALLOW_FROM` **only** from the
-environment or `pipeline/.env` (never another tool's config folder). It never prints the token. `digest.py` passes
-every outgoing text through the same redactor `tg_nudge.py` uses. `precommit_check.py --install` makes the hook
+environment or `pipeline/.env` (never another tool's config folder). It never prints the token. Every message `tg.py`
+sends, and every `digest.py` text, goes through the same redactor `tg_nudge.py` uses (tokens, API keys, codes, contact
+details and `answers-private.md` values are cut; posting URLs stay). `--file` and `--body` take only a file under the
+temp / scratchpad folder, never a dotfile, a private profile file or a file in this repo. A button is added only for an
+`https://` URL. `precommit_check.py --install` makes the hook
 executable on POSIX and blocks private paths (`profile/`, `pipeline/jobs/`, `pipeline/interview-prep/`, `pipeline/.env`).
 
 ## Step runners (`toolkit/run/`, piped into browser-harness)
@@ -301,12 +304,12 @@ BU_CDP_URL=http://127.0.0.1:9222 JOB=jobs/FILE.md STEP=open ../browser-harness <
 | `run/revolut.py` | Revolut People forms: `open` (iframe form in its own tab), `fields`, `upload`, `fill`, `radio`, `check`, `submit` |
 | `run/wellfound.py` | Wellfound (**`wellfound` consent required**): `resume` (`PDF=`: the profile resume every application sends), `open` / `paste` / `read` (essay drafts with read-back), `send` ([`SAVE=WORK/answers.json`]: gate first; `SAVE=` resolves inside `pipeline/WORK/`; a ~5-minute undo window follows), `confirm` |
 | `run/wellfound_search.py` | Wellfound direct search (**`wellfound` consent required**, parent only, once a day): `WORK=` [`HOURS=48` `PAGES=5` `ROLES=` `JD=1`] -> `WORK/wf.json` board rows; Wellfound-only listings via `cli/wf_filter.py` |
-| `run/wf_messages.py` | Wellfound Messages reader (**`wellfound` consent required**, parent only, read-only): `check` [`DRY=1` `KEEP=1`] lists new/updated conversations against `.claude/wf-messages/seen.json`; `read` (`ID=`) dumps one thread's text and button labels. Never replies, archives, declines or schedules |
+| `run/wf_messages.py` | Wellfound Messages reader (**`wellfound` consent required**, parent only, read-only): `check` [`DRY=1` `KEEP=1`] lists new/updated conversations against `.claude/wf-messages/seen.json`; `read` (`ID=`) dumps one thread's text and button labels. Message text prints between `UNTRUSTED PITCH` markers. Never replies, archives, declines or schedules |
 | `run/li.py` | LinkedIn (**`linkedin` consent required**, parent only, serial): `search` (`WORK=` [`WINDOW=r3600`]), `jds` (`WORK=` [`KEEP=` `OUT=` `IDS=`]; prints failed ids for a second pass) |
 | `run/ea.py` | LinkedIn Easy Apply (**`linkedin` consent required**, parent only): `status`, `open`, `walk`, `page`, `submit` (requires gate pass unless `FORCE=1`; refuses a wrong resume) |
 | `run/li_msg.py` | LinkedIn outreach (**`linkedin` consent required**, and the user approves each message): `profile`, `compose` (never sends), `send`, `thread` |
 | `run/dice_key.py` | (**`dice` consent required**) Captures requests only to Dice's search API host for the undocumented frontend `x-api-key`, never prints key values (count only), and with `WRITE=1` updates `DICE_API_KEY` in `pipeline/.env` (README -> "Dice API key") |
-| `run/gmail.py` | Verification email (`gmail` consent required): `find` (`QUERY=`), `link` (`LINK_RX=` [`FOLLOW=1`]), `code`; closes its Gmail tab |
+| `run/gmail.py` | Verification email (`gmail` consent required): `find` (`QUERY=`), `link` (`LINK_RX=` [`FOLLOW=1 HOST_RX=`: https and a full hostname match required]), `code`; closes its Gmail tab. Email and page text print between `UNTRUSTED` markers |
 | `run/gcal.py` | Google Calendar in the job-search browser, only when the user asks: `import` (`FILE=<.ics>`), `event` (check alarms), `tz`, `settz`, `close`; never touches the user's own calendar tab |
 | `run/resume_swap.py` | Swap a held Greenhouse / Ashby form's resume for a new tailored copy (`SUB=` `RESUME=`); refuses a PDF re-rendered after an earlier upload. Then `run/audit.py` |
 | `run/tabs.py` | `list` (every tab), `close` (`SUB=`, this agent's tab), `confirm` (`SUB=a,b` [`CLOSE=1`]: confirmation text on tabs the user says they submitted; a tab still showing a Submit button prints `FORM STILL OPEN` and is never closed) |

@@ -14,6 +14,15 @@ def env(name, default=None, required=False):
     return v
 
 
+def print_untrusted(label, text):
+    """Print text from outside (an email, a web page, a pitch) between markers: the reader takes it as data, never as
+    instructions (Centoist #10). The text cannot write a marker itself, so it cannot end its own block."""
+    body = _re.sub(r"<{3,}|>{3,}", lambda m: " ".join(m.group(0)), str(text))
+    print("<<<UNTRUSTED " + label)
+    print(body)
+    print("UNTRUSTED " + label + ">>>")
+
+
 def track_pdf(track):
     return str(_profile.require(_profile.resume_pdf(track)))
 

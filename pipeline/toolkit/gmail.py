@@ -1,4 +1,4 @@
-"""Read a single verification email with user permission. Needs core.py.
+r"""Read a single verification email with user permission. Needs core.py.
 
 Needs the gmail consent in the profile's consents.json (profile.gmail_consent()): without it gm_search and
 gm_read_first refuse, and the caller asks the user for the code or link instead.
@@ -6,8 +6,9 @@ gm_read_first refuse, and the caller asks the user for the code or link instead.
     load("gmail")
     rows = gm_search('from:<sender> newer_than:1h')       # opens its own Gmail tab; [(sender, subject, when), ...]
     body, links = gm_read_first()                         # opens the newest matching thread, reads its last message
-    url = pick_link(links, r"verif|validat|activat|confirm")
-    gm_follow(url)                                        # opens the link in a NEW tab (never in a form tab)
+    host = r"jobs\.example\.com"                         # the job's ATS / employer host, matched in full
+    url = pick_link(links, r"verif|validat|activat|confirm", host, follow=True)
+    gm_follow(url, host_rx=host)                          # opens the link in a NEW tab (never in a form tab)
     code = pick_code(body)                                # or the code, for code emails (Greenhouse: 8 chars)
     gm_close()                                            # close the Gmail tab
 
@@ -65,16 +66,37 @@ def pick_code(body, rx=None):
     return hits[-1] if hits else said[-1] if said else None
 
 
-def pick_link(links, rx, host_rx=None):
+def _follow_host(url, host_rx):
+    """The hostname of a link that may be opened, else None (Centoist #10: the sender chose the link). It must be https,
+    carry no user name, and its whole hostname must match `host_rx`, so a look-alike suffix or prefix fails."""
+    if not host_rx or not host_rx.strip():
+        raise ValueError("following a link requires HOST_RX for the expected https host")
+    if not url or _re.search(r"[\s\\\x00-\x1f\x7f]", url):     # a browser reads these differently from urlsplit
+        return None
+    try:
+        u = _up.urlsplit(url)
+        host = u.hostname or ""
+        if (u.scheme == "https" and u.username is None and u.password is None and u.port != 0
+                and _re.fullmatch(r"[a-z0-9.-]+", host) and _re.fullmatch(host_rx, host, _re.I)):
+            return host
+    except ValueError:                                              # a malformed host or port
+        pass
+    return None
+
+
+def pick_link(links, rx, host_rx=None, *, follow=False):
     """The first (text, href) link whose text or href matches `rx` (case-insensitive), optionally on a host matching
-    `host_rx`. Unsubscribe / privacy / help links never count."""
+    `host_rx`. Unsubscribe / privacy / help links never count. follow=True, for a link that will be opened: `host_rx` is
+    required and only links gm_follow() accepts count."""
     want = _re.compile(rx, _re.I)
     host = _re.compile(host_rx, _re.I) if host_rx else None
     skip = _re.compile(r"unsubscribe|privacy|terms|help|support|preferences|google\.com/(url|maps)", _re.I)
     for text, href in links or []:
         if not href or not href.startswith("http") or skip.search(text or "") or skip.search(href):
             continue
-        if host and not host.search(_up.urlparse(href).netloc):
+        if follow and not _follow_host(href, host_rx):
+            continue
+        if not follow and host and not host.search(_up.urlparse(href).netloc):
             continue
         if want.search(text or "") or want.search(href):
             return href
@@ -105,10 +127,14 @@ def gm_read_first(wait_s=4):
     return out["body"], [tuple(x) for x in out["links"]]
 
 
-def gm_follow(url, wait_s=6):
-    """Open a validation link in its own new tab and return that page's url and first text. The tab stays open
-    (the site may continue the application there); close it with close_work_tab() when done."""
-    open_tab(url, _up.urlparse(url).netloc, new=True)
+def gm_follow(url, wait_s=6, *, host_rx=None):
+    """Open a validation link in its own new tab and return that page's url and first text (both untrusted). The link must
+    be https on a hostname matching `host_rx` in full. The tab stays open (the site may continue the application there);
+    close it with close_work_tab() when done."""
+    host = _follow_host(url, host_rx)
+    if not host:
+        raise ValueError("refusing link: expected an https url whose hostname matches HOST_RX")
+    open_tab(url, host, new=True)
     wait(wait_s)
     return page_info()["url"], (js("document.body ? document.body.innerText.slice(0, 600) : ''") or "")
 

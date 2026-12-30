@@ -53,12 +53,22 @@ def _short(s, n=110):
     return s if len(s) <= n else s[:n - 1].rstrip() + "…"
 
 
+def _clean(value):
+    """Posting fields reach the terminal and the phone: control and line-break characters become one space."""
+    return re.sub(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]+", " ", str(value)).strip()
+
+
+def _https(url):
+    """True for a url that may become a phone button (Centoist #10): https only, no whitespace or control characters."""
+    return bool(tg.HTTPS_URL.fullmatch(url or ""))
+
+
 def items(new_hours):
     out = []
     for p in jobfiles.paths(closed=False):
         text = open(p, encoding="utf-8").read()
         fm = jobfiles.frontmatter(text)
-        who = f"{fm.get('company', '?')}: {fm.get('title', '?')}"
+        who = f"{_clean(fm.get('company', '?'))}: {_clean(fm.get('title', '?'))}"
         link = fm.get("apply_url") or fm.get("url") or ""
         dl = _dt(fm.get("deadline") or "")
         if dl and NOW <= dl <= NOW + datetime.timedelta(hours=48):
@@ -70,7 +80,7 @@ def items(new_hours):
             why = fm.get("hold") or next(iter(_section(text, "Open questions")), "") or \
                 (_section(text, "Notes") or ["held, see Notes"])[-1]
             out.append(dict(kind="needs you", key=f"hold|{os.path.basename(p)}|{_short(why, 60)}",
-                            line=f"{who}: {_short(redact(why)[0])}", link=link))
+                            line=f"{who}: {_short(redact(_clean(why))[0])}", link=link))
         elif st == "ready_to_fill":
             try:
                 score = int(fm.get("score") or 0)
@@ -95,7 +105,7 @@ def write_md(its, submitted):
     for kind in ("deadline", "needs you", "new 8+", "extra"):
         sel = [i for i in its if i["kind"] == kind]
         if sel:
-            lines += [f"## {kind} ({len(sel)})", ""] + [f"- {i['line']}" + (f"  <{i['link']}>" if i["link"] else "")
+            lines += [f"## {kind} ({len(sel)})", ""] + [f"- {i['line']}" + (f"  <{_clean(i['link'])}>" if i["link"] else "")
                                                        for i in sel] + [""]
     open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(lines).rstrip() + "\n")
 
@@ -112,7 +122,8 @@ def main():
     ap.add_argument("--dry", action="store_true", help="print the push instead of sending it; state untouched")
     a = ap.parse_args()
 
-    its = items(a.new_hours) + [dict(kind="extra", key="extra|" + x, line=x, link="") for x in a.extra]
+    its = items(a.new_hours) + [dict(kind="extra", key="extra|" + x, line=_clean(x), link="")
+                               for x in a.extra]
     write_md(its, a.submitted)
     print(open(OUT, encoding="utf-8").read())
 
@@ -133,7 +144,7 @@ def main():
         body += f"\n+{len(its) - len(lead[:6])} more in NEEDS-YOU.md"
     if not fresh:
         body = "Reminder, still open:\n" + body
-    new_role = next((i for i in lead if i["kind"] == "new 8+" and i["link"]), None)
+    new_role = next((i for i in lead if i["kind"] == "new 8+" and _https(i["link"])), None)
     if new_role and redact(new_role["link"]) != (new_role["link"], False):
         new_role = None
     ok = tg.send(redact(body)[0], title=redact(title)[0], priority="high" if urgent else "default",

@@ -318,23 +318,78 @@ Read the heading for the host you are on. A vendor moves to its own file once it
 ---
 
 ## Other ATSs and portals
+### Pinpoint
 
 - **Pinpoint** (`*.pinpointhq.com`): `toolkit/pinpoint.py` (`pp_fields`, `pp_questions`, `pp_profile`, `pp_yn`, `pp_text`, `pp_eeo`, `pp_state`). Rails form, no account. Checkboxes have a hidden twin (`value=0`) with the same name; target `input[type=checkbox][name=...]`. Country/State/Education/EEO are native `<select>`s behind visible search boxes. Visible reCAPTCHA and consent box are user-only (answers and resume survive a CAPTCHA reload).
+
+### Dover
+
 - **Dover** (`app.dover.com/apply/<co>/<id>`): single page, no account. Two `input[type=file]` inputs: `[0]` is autofill, `[1]` is the real Resume (displays `Resume: NAME.pdf`). MUI inputs (`:rN:`) take `type_into`; work-auth radios store labels in `value`. Submit ("Apply") may need a second click to POST and show "Thanks for applying!". Cloudflare Turnstile usually auto-passes.
+
+### Paycor Recruiting
+
 - **Paycor Recruiting** (`recruitingbypaycor.com` / `?gnk=apply` leading to `SubmitResume.action`): cross-origin iframe that frame-busts if opened directly. Use `fr = iframe_target('recruitingbypaycor')` (or `'SubmitResume'`), `js(expr, target_id=fr)`, native setter + `input`/`change`, and `Target.attachToTarget(fr, flatten=True)` + `DOM.setFileInputFiles`. Apply opens the form. Leave Submit to the user because no guarded helper reaches this iframe. Certification, SMS, CCPA, and reCAPTCHA are user-only.
+
+### BambooHR
+
 - **BambooHR** (`<co>.bamboohr.com/careers/<id>`): inline form, no account. State/Country are Fabric selects (`button.fab-SelectToggle`, then the exact `[role=option]`). File input disappears after upload (verify filename in page text). `nickname_*` is a honeypot (leave blank). Visible reCAPTCHA sits above Submit (user-only).
+
+### Breezy HR
+
 - **Breezy HR** (`<co>.breezy.hr/p/<id>/apply`): single page, native inputs (`cResume`, `cName`, `cEmail`, `cPhoneNumber`, `section_<n>_question_<k>`), no CAPTCHA. `hp_<hex>` is a honeypot (never fill); `smsConsent` is optional. Confirmation: `/apply/submitted`. Breezy may later email a `/q/<id>` link asking for a 4-digit email code; entering it shows "Responses Submitted".
+
+### Comeet
+
 - **Comeet** (`comeet.com/jobs/...` embeds the iframe `comeet.co/jobs/<uid>/<pos>/apply?token=...`): open the iframe `src` directly in its own tab (`run/peek.py STEP=open`). Plain inputs (`inputFirstName`, `inputLastName`, `inputEmail`, `inputTel`, `inputLink`, `inputNote`, file input `cv` `[0]`). No account. Check the iframe during liveness checks; a careers page can still list a closed position whose iframe says "may have been closed" (cross-origin iframe appears in `Target.getTargets`, not `Page.getFrameTree`).
+
+### Revolut People
+
 - **Revolut People** (`people-jobs.com/<tenant>/apply/<id>` embeds a cross-origin iframe `revolutpeople.com/<tenant>/public/careers/apply/<id>`): `toolkit/run/revolut.py` (`open`, `fields`, `upload`, `fill`, `radio`, `check`, `submit`). Open the iframe URL directly, reject cookies, and upload CV **first** (it parses and re-renders IDs). React inputs ignore value setters (`Input.insertText` only). Essay inputs are single-line. "Preferred work locations" is a required pill multiselect. After Submit, a "Thank you for your application!" modal covers the button (never re-click).
+
+### ApplicantPro / isolved
+
 - **ApplicantPro / isolved**: `toolkit/applicantpro.py` (`ap_email_start`, `ap_code`, `ap_page`, `ap_select`, `ap_upload`, `ap_eeo`, `ap_source`, `ap_next`, `ap_resume`, `ap_submit`). Starts with a 6-digit email code in six 1-char boxes (press digits one at a time; `insertText` only fills box 1), then creates an account (user sets password, Privacy Policy, SMS). If Job Questions bounces to My Account, follow `/apply/a<id>.php` (`ap_resume`). Confirmation: `/apply/thanks.php`.
+
+### Teamtailor
+
 - **Teamtailor** (`careers.<co>.com`): modal form, no account. Resume `#candidate_resume_remote_url`; booleans `candidate[answers_attributes][N][boolean]` (`true`/`false`); choices `...[choice]`; race uses "Select an option" + `role=menuitemradio`; `#candidate_consent_given` (privacy), `_future_jobs` (leave unticked); submit `input[name=commit]`, which shows "Thanks for applying."
+
+### Keka
+
 - **Keka** (`<co>.keka.com/careers/applyjob/<id>`): single page, no account; `#captcha` and `#candidateConsent` are user-only (bad CAPTCHA keeps the form). Resume `#resume-upload` parses generic titles and shifts dates 1 month early; fix `designation_N`, jQuery UI `#experienceDateOfJoining_N`, `isCurrentlyWorking_0`, and remove junk skill pills highest-index-first (`removeSkill(i)`).
+
+### Hirebridge
+
 - **Hirebridge** (`recruit.hirebridge.com`): email, then verify email, then a single page (`#uploadedresume`, `ApplicationQuestions_*` native selects via `selectedIndex` + `change`, `#btnOptInThisJob`, typed-name acknowledgment `#ctl00_pageContent_initialok` = user). Conditional selects appear after answers (re-read). Selects have no `<label>`, so `gate.py` reads "Select..."; read back by parent block before asking for `FORCE=1`.
+
+### GoHire
+
 - **GoHire** (`jobs.gohire.io` embeds the iframe `app.gohire.io/widget/<id>/<job>`): Angular inputs (`fill_input`), `.gh-widget-checkbox-wrapper` (`.gh-widget-checkbox-checked`), untick pre-ticked SMS `.dash-checkbox`. **Submit (`.gh-widget-btn.primary-btn`) is slow (24-60 s)** while `api.gohire.io/upload-chunk` finishes; click once with a real mouse click and poll 60 s for "Application Sent!" before calling it stuck; never double-click.
+
+### Zoho Recruit
+
 - **Zoho Recruit** (`<co>.zohorecruit.*/jobs/Careers/<id>/...`): "I'm interested" opens inline form; `rec-form_<n>` IDs vanish on re-render (index text inputs in order; second `input[type=file]` is Resume, first is autofill). Visible image CAPTCHA is user-only.
+
+### HiBob
+
 - **HiBob** (`<co>.careers.hibob.com/jobs/<id>/apply`): Angular form; text inputs (`name="/candidate/..."`) take `type_into`, but radios, `initialConsent`, and "Add file" (no DOM file input, no intercepted chooser) ignore automation; fill text and hold for the user.
+
+### Paradox "Olivia" chat
+
 - **Paradox "Olivia" chat** (`toolkit/paradox.py`: `ox_tail`, `ox_options`, `ox_send`, `ox_pick`, `ox_choose`): chat bot asks fields sequentially with option labels + "Done" button and an `input[type=file]` resume step.
+
+### Notion forms
+
 - **Notion forms** (`*.notion.site`): plain DOM-order inputs (`type_into` / `Input.insertText`), radios `input[type=radio][value=select_option]` (click wrapping label), resume via `upload_via_chooser` on the Upload `div`, Submit is a `div` (not `<button>`).
+
+### AppOne
+
 - **AppOne** (`appone.com/MainInfoReq.asp` leads to `ApplicantLogin.asp`): account login wall first (user signs in).
+
+### Work at a Startup (YC)
+
 - **Work at a Startup (YC)** (`ycombinator.com/companies/<co>/jobs/<id>` leads to `workatastartup.com/jobs/<id>`): header **Apply** is YC funding; click "Apply to role ›" (strip `target=_blank`). User signs in with YC account. Apply opens a founder message textarea (min 50 chars) + **Send** (= Submit; button changes to "Applied"). Check the posting's work-authorization note against `profile/answers.md` before applying.
+
+### Infor CloudSuite HCM
+
 - **Infor CloudSuite HCM** (`*.inforcloudsuite.com/hcm/...`): candidate account required (user signs in).

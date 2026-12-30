@@ -1,5 +1,7 @@
 > **Centoist note:** This file governs the vendored `browser-harness` layer (`src/browser_harness/`, `tests/`, and
 > `agent-workspace/`). For job-pipeline work (`pipeline/`, `profile.example/`), follow [`pipeline/AGENTS.md`](pipeline/AGENTS.md).
+> A request that is just a command listed in [`pipeline/modes/help.md`](pipeline/modes/help.md) (`help`, `status`,
+> `run`, `fill`, `watch` and the rest) is job-pipeline work.
 
 browser-harness is a thin layer that connects agents to browsers via an editable CDP harness.
 

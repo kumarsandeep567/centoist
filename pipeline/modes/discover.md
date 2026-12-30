@@ -43,6 +43,7 @@ aggregator of company ATS boards, including Workday, iCIMS, Oracle and SmartRecr
 new-grad list and YC's public job board. It writes new matching US postings with their JD and ATS publish time
 (`ats_published`), deduped against `jobs/`.
 
+- The default `--source` list is `sequoia a16z freehire simplify yc`; `dice` runs only when named.
 - Triage them like board postings, then write job files with `write_board_jobs.py WORK/vc.json SCORED.py --run "..."`.
   `posted` = `ats_published` when present, else the board's date; `posted_raw` names the board.
 - A row with no JD API: `--jd` looks the url up on freehire; rows still without a JD go through
@@ -55,6 +56,26 @@ new-grad list and YC's public job board. It writes new matching US postings with
 - YC applications go through the user's Work at a Startup account: pause for their sign-in. The founder note is an
   essay draft held for review.
 - These are safe for a child agent (no browser, no LinkedIn).
+
+### One posting from a link
+
+`fill <url>`, `fill this <url>` and `apply to this <url>` are the same request. No tool takes a bare URL, so make the
+job file like this.
+
+1. Check active, parked and closed job files for that URL, or company and title. If one exists, use it; never
+   recreate a closed role.
+2. Get the full job description: the listing API under [Company boards in `targets.md`](#company-boards-in-targetsmd)
+   for Greenhouse, Lever and Ashby, else the browser. A LinkedIn link needs the `linkedin` consent: ask for it, or
+   ask for the employer's own posting.
+3. Score it per [triage](triage.md#triage). Write one row to `WORK/one.json`:
+   `[{"source": "link", "ats": "greenhouse", "company": "...", "title": "...", "apply_url": "...", "jd": "..."}]`
+   (add `posted` when the ATS publish time is known) and `WORK/one.py`:
+   `B = [dict(i=0, score=7, resume="<track>", why="...", gaps="...")]`
+4. Run `toolkit/cli/write_board_jobs.py WORK/one.json WORK/one.py --run "YYYY-MM-DD link"`. `DUP` / `DUP-URL`: use
+   the file it names. `NEAR-DUP?`: check the named file before filling. `FIX COMPANY`: set the employer's name and
+   rerun.
+
+What a score under 6 means for a named posting is in [triage](triage.md#triage).
 
 ### Dice (optional, only with the user's consent)
 
@@ -104,6 +125,11 @@ consent, set `granted` to `false`.
 **No consent: no LinkedIn.** Discovery uses the ATS boards and feeds above. Do not open LinkedIn links the user did not
 ask about; for a LinkedIn posting, look for the employer's own posting instead (`ats_resolve.py`, the company board,
 freehire).
+
+When the user asked for LinkedIn by name, ask for the consent and wait. You may offer the board search instead, but
+do not run it or any other substitute unasked. A general `run` or `find` uses the boards as usual. No tool records
+the consent: edit `profile/consents.json`, keeping its other keys, with
+`"linkedin": {"granted": true, "date": "YYYY-MM-DD", "words": "<verbatim reply>"}`.
 
 With consent:
 

@@ -9,11 +9,15 @@ readiness, consent, browser and approval rules on every cycle.
 
 **Unattended cycles do discovery and triage only.** Skip step 5 and report the results in step 6. Never fill or submit without a person nearby,
 even with auto mode, a prior approval or a Telegram request. Leave blockers for an attended run.
+A cycle the user asked for in chat and is there to answer, the first one included, is attended and may run step 5
+under the core's submit rules. An OS-scheduled or headless run is always unattended. A loop cycle is attended only
+while the user is there to answer; on any doubt it is unattended.
 
 1. With Telegram enabled and no background listener, run `toolkit/cli/tg.py inbox` at the start.
    Keep one poller per bot. See Telegram below.
 2. Follow `modes/discover.md`. Run `watch_boards.py WORK/watch.json --jd`, then
-   `vc_boards.py WORK/vc.json --jd --source freehire simplify yc` without a browser.
+   `vc_boards.py WORK/vc.json --jd --source freehire simplify yc` without a browser. Cycles leave `sequoia` and `a16z`
+   (in the tool's default list) to a full `find` or `run`.
    Weekly, run `discover_boards.py harvest` then `verify --write`. Once a day optionally add Dice
    (`--source dice`, requires `dice` consent) and Wellfound search (requires `wellfound` consent).
    Use `toolkit/cli/cycle_prep.py` to merge and dedup rows.
@@ -39,13 +43,16 @@ even with auto mode, a prior approval or a Telegram request. Leave blockers for 
 Prefer hourly cycles during the user's waking hours. Keep cycles from overlapping.
 
 - In Claude Code use `/loop` as described in [CLAUDE.md](../CLAUDE.md).
-- For other CLIs, schedule the CLI in headless mode for discovery and triage only. Without scheduling
-  support, run one cycle on request. Use the installed CLI's executable, arguments and actual paths.
+- A CLI without a built-in loop runs one cycle now. Installing an OS scheduled task needs the user's OK: ask first,
+  with their waking hours. Schedule the CLI in headless mode for discovery and triage only, set so a second instance
+  never starts while one runs (Task Scheduler: "Do not start a new instance"; cron on Linux: `flock -n`). If you
+  cannot ensure that, do not install it. Use the installed CLI's executable, arguments and actual paths.
   Give the task the repo venv, required environment and access to the intended profile. Scheduled
   runs must be able to read the boards and write local job files. Skip unavailable sources.
 
-For example, with Codex, create a Windows Task Scheduler task that repeats hourly during waking hours.
-Set the action fields as follows, replacing the example locations.
+For example, with Codex and the user's OK, create a Windows Task Scheduler task that repeats hourly during waking
+hours, with "Do not start a new instance" chosen for a task already running. Set the action fields as follows,
+replacing the example locations.
 
 ```
 Program/script    C:\Tools\codex.exe
@@ -53,10 +60,10 @@ Start in          C:\work\centoist\pipeline
 Add arguments     exec "Read AGENTS.md and modes/watch.md. One unattended cycle. Discovery and triage only. Never fill or submit."
 ```
 
-An equivalent cron entry for 08:00 through 21:00 local time uses the same prompt.
+An equivalent Linux cron entry for 08:00 through 21:00 local time uses the same prompt.
 
 ```cron
-0 8-21 * * * cd /opt/centoist/pipeline && /usr/local/bin/codex exec "Read AGENTS.md and modes/watch.md. One unattended cycle. Discovery and triage only. Never fill or submit."
+0 8-21 * * * cd /opt/centoist/pipeline && flock -n /tmp/centoist-watch.lock /usr/local/bin/codex exec "Read AGENTS.md and modes/watch.md. One unattended cycle. Discovery and triage only. Never fill or submit."
 ```
 
 ### Telegram

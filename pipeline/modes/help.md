@@ -11,7 +11,7 @@ Usage:
   triage                          Re-score existing jobs/ files (no browser)
   fill | prefill                  Fill ready_to_fill; clean ones wait for your OK
                                   (auto mode: submitted)
-  fill this <url|file>            Fill that posting even if score is 5
+  fill [this] <url|file>          Fill that posting even if score is 5
   apply to this <url|file>        Same as fill this; sent only if clean and >= 6
                                   (hold mode: on your OK)
   submit it | send <file|company> Your OK for one filled form: run/approve.py, then send

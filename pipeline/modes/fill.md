@@ -25,7 +25,7 @@ kept when the original posting is under 60 days old (`write_jobs.py` applies it)
 
 **Backlog hygiene.** On the first cycle of the day, `toolkit/cli/stale.py expire --write` (`ready_to_fill` roles under
 8 expire 14 days after `posted`), then `close_stale.py --write`. Before tailoring a resume, `stale.py alive JOB`: a GONE
-posting is skipped, not tailored.
+posting is skipped, not tailored. A Workday GONE from a 403 can be false: confirm it in the posting first.
 
 ### What you may type
 
@@ -70,9 +70,12 @@ These are allowed, but only with the user present.
   `autocomplete="one-time-code"`, and fields matching password / passcode / SSN / OTP / verification code, and
   `answers_log.py` never records them. Never type passwords or SSNs; the agent types a verification code only when the
   user gives it (or `gmail` consent lets it fetch it) for the application in progress.
-- Before asking for an account (Workday) or an emailed code (Oracle HCM), run `toolkit/cli/wd_alive.py` (no browser).
-  Postings on these portals often vanish within a day; `--write` skips the removed ones.
+- Before asking for an account (Workday) or an emailed code (Oracle HCM), run `toolkit/cli/wd_alive.py` (no browser),
+  first without `--write`. Postings on these portals often vanish within a day. A Workday 403 reported as GONE can be
+  false: open the posting to confirm it, then run `--write` naming only the confirmed job files.
 - Work the sign-in queue the day it is found.
+- While a sign-in or emailed code is pending, the tab waits for the user. Type nothing there. Keep the job
+  `ready_to_fill`, add a Notes line with `toolkit/cli/jobnote.py` and continue other work until they sign in or skip.
 - After the user is in, fill the form; submit it if it is clean (in hold mode, once the user approves it with
   `run/approve.py` on the form's tab). If they skip a tenant, note it and move on.
 - Tasks a portal assigns after submit (an arbitration agreement to e-sign, a tax-credit form) are the user's.
@@ -127,9 +130,9 @@ cap on older 6+ roles while a clean last-24h 6+ role is still unfilled.
    `run/lever.py`, `run/wellfound.py`, `run/wd.py`, `run/jazzhr.py`, `run/jobvite.py`, `run/amazon.py`, `run/ea.py`,
    `run/oracle.py`, `run/revolut.py`, `run/sr.py`, `run/talemetry.py`, `run/taleo.py`) rerun the gate on the live form
    and refuse on a FAIL; the runners built on `run/_common.require_gate` also need a gate pass logged since the page
-   last loaded, unless `FORCE=1` is used. `FORCE=1` is the user's explicit override for the other FAILs; it never
-   overrides `GATE:` (AI bar), `RESUME:` (missing or wrong resume) or `HOLD:` (unreleased hold). Even with
-   an embedded gate call, run `toolkit/run/gate.py SUB=<tab> [JOB=]` as **its own command**, read the result,
+   last loaded, unless `FORCE=1` is used. `FORCE=1` is the user's explicit override for the other FAILs
+   (what counts is below); it never overrides `GATE:` (AI bar), `RESUME:` (missing or wrong resume) or `HOLD:`
+   (unreleased hold). Even with an embedded gate call, run `toolkit/run/gate.py SUB=<tab> [JOB=]` as **its own command**, read the result,
    and submit only on `GATE PASS`. Never chain the gate and the Submit click in one command.
    The gate reads the live form and fails on, among others:
    - a work-authorization, sponsorship or residence answer the profile does not confirm;
@@ -143,8 +146,10 @@ cap on older 6+ roles while a clean last-24h 6+ role is still unfilled.
      same-company re-application without `signoff:`;
    - Easy Apply when the employer's own posting is known, or the Easy Apply rules are not met.
 
-   A FAIL is fixed in the form. When it is a decision (a deliberate answer, a location), ask the user and only then
-   send with `FORCE=1`, noting their call in the job file. Every gate run logs the answers it read (`answers_log.py`,
+   A FAIL is fixed in the form. When it is a decision (a deliberate answer, a location), ask the user which answer is
+   right. "Just send it", "send anyway" or any request that does not name the answer is not an override: ask again.
+   Send with `FORCE=1` only when they state the deliberate answer for that question on that form, and record their
+   words in the job file. Every gate run logs the answers it read (`answers_log.py`,
    local `.form-log/`), and `set_status.py ... submitted` writes a redacted **Answers sent** block into the job file. On
    forms whose final page shows no answers (Taleo, Phenom, Easy Apply steps), record each page with
    `toolkit/cli/answers_sent.py JOB --add "Q|A" ...` before its Next; when `set_status.py` prints `NOTHING LOGGED`,
@@ -152,15 +157,19 @@ cap on older 6+ roles while a clean last-24h 6+ role is still unfilled.
 
    Then click Apply / Submit / Send. Wait for a confirmation ("application submitted", a thank-you page). Set
    `submitted` (this revokes the approval first), note the confirmation text, then **close that tab**
-   (`close_work_tab()`). Do the same for postings you skip or abandon mid-form, and for career pages you only opened to find the apply link. A tab stays open only while
-   it is held for the user.
+   (`close_work_tab()`). Many send runners (Greenhouse and Ashby among them) close it themselves on `confirmed`: then
+   do not call it again, or it closes whatever tab is attached. Close tabs too for postings you skip or abandon
+   mid-form, and for career pages you only opened to find the apply link. A tab stays open only while it is held for
+   the user.
    When the user says they submitted a held tab themselves, read the confirmation first (`toolkit/run/tabs.py
    STEP=confirm SUB=a,b`) and only then mark it `submitted`.
 7. **Hold path:** do not click submit. `set_status.py JOB ready_for_review "<note>" --hold "<what the user must do>"` (one line,
    single quotes inside: it is the line the user reads on the phone). Write leftover fields under "Open questions" and
    why you held it under Notes. Leave the tab open.
    Held tabs can reload and silently lose their fields. Before telling the user a held tab is ready, and whenever a
-   field is unexpectedly blank, run `toolkit/run/audit.py` (read-only) and refill the whole form, not just the blank box.
+   field is unexpectedly blank, run `toolkit/run/audit.py` (read-only) and reread the
+   form's values: the audit checks blanks, files, email and essays, not every answer. If any value was lost or changed, refill the whole form, not just the blank box. When
+   both show nothing lost or changed, no refill is needed.
 
 If the form will not advance because a required field is blank, set `ready_for_review` with the blocker in Notes and
 move on. Do not guess the field just to submit.
@@ -199,6 +208,13 @@ How the guard matches an approval to the form on screen:
 - The guard refuses a job whose status is already submitted or closed, a job file that is missing, empty or
   unreadable, and a page whose url or tab cannot be read.
 
+**The guard cannot see the user's own navigation.** At send it checks the approval's age (24 hours), the job file's
+status, the tab id, the host (and the tenant or pinned URL) and the posting ids the page shows. A tab the user
+browsed elsewhere and back, or a page that reloaded and lost or changed values, can still pass: only toolkit URL
+loads clear the binding. So before any send, run `toolkit/run/audit.py SUB=<tab>` and reread the live form. If the
+approval expired, or anything was lost, changed or had to be refilled, revoke it (`toolkit/cli/approve.py --revoke
+JOB`), fix the form, ask again and send only on words given after that reread. Never reuse earlier words.
+
 Without a matching approval the click is refused with one `SUBMIT HOLD:` line. An approval is not a release: a form held
 for essays or anything on the hold list also needs `release_hold.py` (see [Release and approve](../AGENTS.md#release-and-approve)), and the gate still runs before the click.
 
@@ -211,3 +227,5 @@ directly. If a runner cannot fill a field, report the blocker to the parent and 
 The child fills to the last page, hit-tests Submit with `submit_button(do=False)` without clicking and reports each
 form as clean or blocked. Only the parent takes over, rereads the form, runs the gate and submits (in hold mode,
 after the user's approval). Keep at most two form tabs open per agent.
+`run/audit.py` and `run/gate.py` cannot attach to a tab another agent owns: take it over first with
+`attach(sub, take=True)` in a snippet that execs `toolkit/core.py`.

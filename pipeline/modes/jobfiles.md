@@ -86,7 +86,9 @@ Full JD, verbatim. Postings disappear; this is the record.
 
 Status only moves forward, except the user can send a file back to `found` or `ready_to_fill`:
 
-`found` becomes `ready_to_fill` (score >= 6), then `submitted` (clean form, confirmed) or `ready_for_review` (hold list). The
+`found` becomes `ready_to_fill` (score >= 6), then `submitted` (clean form, confirmed) or `ready_for_review` (hold list). A
+`ready_for_review` form becomes `submitted` after approval (hold mode: the user's words; any other hold released
+first), a passing gate and a confirmation, or when the user sent it themselves and the confirmation is read. The
 user later reports `interviewing` / `rejected`. `skipped` is terminal unless the user overrides.
 
 **Change status only with `toolkit/cli/set_status.py FILE STATUS "note" [--date YYYY-MM-DD] [--event NAME]`**, never by

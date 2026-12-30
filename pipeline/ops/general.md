@@ -10,7 +10,8 @@ All personal data lives in `profile/` (`answers.md`, `answers-private.md`, `form
 ## General
 
 ### Environment and shells
-- **Python & harness commands (from `pipeline/`, with the repo `.venv` active):**
+- **Python & harness commands (from `pipeline/`, with the repo `.venv` active; launchers are described in
+  [Use inside browser-harness](../toolkit/README.md#use-inside-browser-harness)):**
   - macOS / Linux:
     ```bash
     export BU_CDP_URL="http://127.0.0.1:9222"
@@ -118,7 +119,8 @@ Telegram bridge notes are in [services.md](services.md#telegram-bridge-and-diges
 ### Board discovery and watch cycles
 - **Watchlist:** `toolkit/cli/watch_boards.py` polls Greenhouse, Ashby, and Lever boards (`discover_boards.py` expands the list from `freehire` harvests, Wellfound discoveries, and web search using domain filters rather than `site:`). Ashby board tokens are case-sensitive and may contain spaces (`poll()` URL-encodes them).
 - **Daily/periodic mix:**
-  - `watch_boards.py --jd` + `vc_boards.py --jd` (Sequoia, a16z, freehire, Simplify, YC), `cli/cycle_prep.py` + `cli/board_prefilter.py` (drops non-engineering titles, stale rows, junk aggregators, optional senior titles / `max_years_asked` per `settings.json`, caps batch size), `cli/rows_md.py board`, triage, then `cli/write_board_jobs.py ... --run "..."`.
+  - `watch_boards.py --jd` + `vc_boards.py --jd` (default sources: Sequoia, a16z, freehire, Simplify, YC; watch cycles pass
+    `--source freehire simplify yc`, see [watch](../modes/watch.md#watch-loop-and-alerts)), `cli/cycle_prep.py` + `cli/board_prefilter.py` (drops non-engineering titles, stale rows, junk aggregators, optional senior titles / `max_years_asked` per `settings.json`, caps batch size), `cli/rows_md.py board`, triage, then `cli/write_board_jobs.py ... --run "..."`.
   - `vc_boards.py --source dice --jd` once daily after 16:30 ET (21:30 UTC; 1 hour earlier during EDT; only with `dice` consent in `profile/consents.json`).
   - `run/wellfound_search.py` once daily from the parent's signed-in tab (only with `wellfound` consent in `profile/consents.json`).
   - `run/li.py` (when `profile/consents.json` allows), `cli/li_prefilter.py`, `STEP=jds`, `cli/rows_md.py linkedin`, triage, `cli/write_jobs.py`, then `scripts/posted.py backfill`.

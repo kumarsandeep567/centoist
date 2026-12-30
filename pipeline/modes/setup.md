@@ -11,6 +11,10 @@ executable (Edge, Chrome or Chromium, found automatically, or `CENTOIST_BROWSER`
 render the resumes in step 5. The drafting and interview rules are in `prompts/bank_interview.md`;
 `toolkit/cli/setup_check.py` checks **Ready to search** and records the sign-off.
 
+"Set up the pipeline" means this, not a run. The pipeline expects the repo `.venv`: if it is missing, give the user
+the steps in [`install.md`](../../install.md#centoist-checkout) (`uv venv`, then `uv pip install -e .`) and run them
+only with their OK; they need the network, so they come before setup.
+
 Run it when the user asks, and offer it when the profile is missing or not ready to search (below). Never invent a
 fact to finish faster: a gap stays open until the user fills it.
 
@@ -26,6 +30,9 @@ fact to finish faster: a gap stays open until the user fills it.
      Keep `README.md`, `experience/README.md`, `resumes/STYLE.md`, `essays/STYLE.md`, `answers-private.example.md`,
      `consents.json` (all off), `settings.json` (step 4 sets its tracks) and `application-limits.md`. Then create
      `inbox/` in the profile folder.
+   - **Only the examples** (the folder exists and holds nothing but unchanged `profile.example/` files): a first run
+     too, but ask before removing any sample file, and do not copy over the folder. If the user added or changed
+     anything, it is a Resume.
    - **Resume** (the profile exists): never overwrite or reset a file in it without asking. Run `setup_check.py`, read
      the existing bank (team items and their Decisions log included), tell the user what is done and what is open, and
      resume at the first incomplete step. New bank content is appended (`prompts/bank_interview.md`, step 2).
@@ -125,7 +132,8 @@ in the shape above.
 
 ## Browser
 
-Launch separately from offline setup. Run the examples from `pipeline/` with the repo venv active.
+Setup does not include this: it ends at sign-off with no browser. Launch separately, when a step needs the browser or
+the user asks. Run the examples from `pipeline/` with the repo venv active.
 Use `..\.venv\Scripts\Activate.ps1` in PowerShell or `. ../.venv/bin/activate` on POSIX.
 
 The pipeline drives a real browser through browser-harness (repo root; `../SKILL.md`, `../install.md`). Use a

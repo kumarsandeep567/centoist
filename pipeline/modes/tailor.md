@@ -80,5 +80,9 @@ How to write the draft (`prompts/essay_draft.md`):
 In the job file, under **Essay drafts**, record the exact prompt, the full draft, the facts used, and `status: waiting
 for review`. Paste the same text into the form so the user can edit in the open tab, then **read every box back**: no
 reviewer notes ("facts used", "waiting for review") may leak into a box. After a run, list every held essay with its
-prompt in one line. When the user approves, run `release_hold.py` with their words and submit what is in the form, not
-the old draft (hold mode: the send also needs `run/approve.py` on the form's tab, with their words saying to send it).
+prompt in one line. When the user approves, run `release_hold.py` with their words, but only when the essays were the
+only reason the job was held and they approved every draft. It removes the whole `hold:`, marks every draft approved,
+notes "released for submit", and its `released:` line stops the gate's hold checks (score under 6, pending essays,
+suspected non-employer). Otherwise keep the hold and ask. In hold mode the form stays `ready_for_review` and still
+needs their words to send it (`run/approve.py` on the form's tab) and a passing gate. Submit what is in the form, not
+the old draft.

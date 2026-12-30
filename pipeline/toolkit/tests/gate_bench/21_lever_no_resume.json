@@ -1,0 +1,18 @@
+{
+  "ats": "lever",
+  "kind": "seeded_mistake",
+  "description": "No matching resume PDF is attached to the file input or shown on the page.",
+  "frontmatter": {
+    "company": "Bayside Bio",
+    "title": "Software Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Bioinformatics API services.",
+  "drafts": [],
+  "expected_fails": [
+    "RESUME"
+  ],
+  "expected_warns": [],
+  "id": "21_lever_no_resume",
+  "html": "21_lever_no_resume.html"
+}

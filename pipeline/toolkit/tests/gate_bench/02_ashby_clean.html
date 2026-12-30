@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cedarline Robotics - Machine Learning Engineer</title>
+  <style>
+body { font-family: system-ui, -apple-system, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; color: #1a1a1a; }
+h1 { font-size: 1.4rem; margin-bottom: 4px; }
+.subtitle { color: #555; margin-bottom: 20px; font-size: 0.95rem; }
+label, legend { display: block; font-weight: 600; margin-bottom: 6px; }
+input[type=text], input[type=email], input[type=tel], input[type=password], select, textarea {
+  width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px;
+}
+textarea { min-height: 96px; }
+.field, .form-group, ._fieldEntry_1a2b, .application-question, .input-row, fieldset { margin-bottom: 16px; }
+fieldset { border: 1px solid #ddd; padding: 12px; border-radius: 4px; }
+.select__control { border: 1px solid #bbb; border-radius: 4px; padding: 6px 8px; display: flex; align-items: center; min-height: 36px; background: #fff; }
+.select__value-container { display: flex; align-items: center; flex: 1; gap: 6px; }
+.select__input-container { display: inline-flex; min-width: 4px; }
+.select__input-container input { border: none; outline: none; width: 12px; height: 20px; padding: 0; }
+.select__placeholder { color: #777; }
+._yesno_1a2b { display: flex; gap: 8px; }
+._yesno_1a2b button { padding: 6px 16px; border: 1px solid #999; background: #fff; border-radius: 4px; }
+._yesno_1a2b button._active_1a2b { background: #1f5eff; color: #fff; border-color: #1f5eff; }
+.cx-select-pill-section { padding: 6px 14px; border: 1px solid #888; background: #fff; border-radius: 16px; margin-right: 8px; }
+.cx-select-pill-section.selected { background: #14532d; color: #fff; border-color: #14532d; }
+.inline-opt { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; margin-right: 16px; }
+.inline-opt input { width: auto; }
+.upload-box { border: 1px dashed #888; padding: 10px; border-radius: 4px; background: #fafafa; }
+.submit-btn { margin-top: 12px; padding: 10px 20px; background: #111; color: #fff; border: none; border-radius: 4px; }
+ul.list-unstyled { list-style: none; padding-left: 0; margin: 6px 0 0 0; }
+ul.list-unstyled li { margin-bottom: 6px; }
+.wd-review-section { border-top: 1px solid #ddd; padding-top: 12px; margin-top: 16px; }
+.wd-review-q { font-weight: 600; margin-top: 10px; }
+.wd-review-a { margin: 2px 0 8px 0; }
+</style>
+</head>
+<body>
+  <h1>Cedarline Robotics</h1>
+  <div class="subtitle">Machine Learning Engineer</div>
+<form>
+  <div class="_fieldEntry_1a2b">
+    <label class="_required_1a2b" for="_systemfield_name">Name</label>
+    <input id="_systemfield_name" name="_systemfield_name" type="text" required value="Alex Rivera">
+  </div>
+  <div class="_fieldEntry_1a2b">
+    <label class="_required_1a2b" for="_systemfield_email">Email</label>
+    <input id="_systemfield_email" name="_systemfield_email" type="email" required value="alex.rivera@example.com">
+  </div>
+  <div class="_fieldEntry_1a2b">
+    <label class="_required_1a2b" for="_systemfield_phone">Phone</label>
+    <input id="_systemfield_phone" name="_systemfield_phone" type="tel" required value="(217) 555-0100">
+  </div>
+  <div class="_fieldEntry_1a2b upload-box">
+    <label class="_required_1a2b" for="_systemfield_resume">Resume</label>
+    <input id="_systemfield_resume" name="_systemfield_resume" type="file" required>
+  </div>
+  <div class="_fieldEntry_1a2b upload-box">
+    <label for="cover_letter_file">Cover Letter</label>
+    <input id="cover_letter_file" name="cover_letter_file" type="file">
+  </div>
+  
+  <div class="_fieldEntry_1a2b" data-field="auth">
+    <label class="_required_1a2b">Are you legally authorized to work in the United States?</label>
+    <div class="_yesno_1a2b">
+      <button type="button" class="_option_1a2b _active_1a2b">Yes</button>
+      <button type="button" class="_option_1a2b">No</button>
+    </div>
+  </div>
+  
+  <div class="_fieldEntry_1a2b" data-field="sponsor">
+    <label class="_required_1a2b">Will you now or in the future require visa sponsorship?</label>
+    <div class="_yesno_1a2b">
+      <button type="button" class="_option_1a2b">Yes</button>
+      <button type="button" class="_option_1a2b _active_1a2b">No</button>
+    </div>
+  </div>
+  
+  <div class="_fieldEntry_1a2b" data-field="res">
+    <label class="_required_1a2b">Are you currently based in Springfield?</label>
+    <div class="_yesno_1a2b">
+      <button type="button" class="_option_1a2b _active_1a2b">Yes</button>
+      <button type="button" class="_option_1a2b">No</button>
+    </div>
+  </div>
+  <div class="_fieldEntry_1a2b">
+    <label class="_required_1a2b" for="salary_exp">Desired annual base salary</label>
+    <input id="salary_exp" name="salary_exp" type="text" required value="120000">
+  </div>
+  <div class="_fieldEntry_1a2b">
+    <label class="_required_1a2b" for="why_cedar">Why Cedarline Robotics?</label>
+    <textarea id="why_cedar" name="why_cedar" required>I want to build reliable backend services that handle real operational load.
+
+At Northwind Analytics I built a FastAPI retrieval service and an evaluation harness for structured document queries, and at Contoso Health I built scheduling APIs on AWS.</textarea>
+  </div>
+  <button type="submit" class="submit-btn">Submit Application</button>
+</form>
+
+<script>
+(() => {
+  const el = document.getElementById("_systemfield_resume");
+  if (!el) return;
+  const dt = new DataTransfer();
+  dt.items.add(new File(['%PDF-1.4\n'], "Resume-ML.pdf", { type: 'application/pdf' }));
+  el.files = dt.files;
+})();
+(() => {
+  const el = document.getElementById("cover_letter_file");
+  if (!el) return;
+  const dt = new DataTransfer();
+  dt.items.add(new File(['%PDF-1.4\n'], "Cover-Letter.pdf", { type: 'application/pdf' }));
+  el.files = dt.files;
+})();
+</script>
+</body>
+</html>

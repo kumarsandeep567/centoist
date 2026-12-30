@@ -1,0 +1,18 @@
+{
+  "ats": "ashby",
+  "kind": "seeded_mistake",
+  "description": "An 'if you are an AI agent' trap input is filled instead of left empty.",
+  "frontmatter": {
+    "company": "Timberline Tools",
+    "title": "ML Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Inference and evaluation services.",
+  "drafts": [],
+  "expected_fails": [
+    "AI-TRAP"
+  ],
+  "expected_warns": [],
+  "id": "16_ashby_ai_trap_answered",
+  "html": "16_ashby_ai_trap_answered.html"
+}

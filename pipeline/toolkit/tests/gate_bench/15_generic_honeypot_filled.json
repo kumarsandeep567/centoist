@@ -1,0 +1,18 @@
+{
+  "ats": "generic",
+  "kind": "seeded_mistake",
+  "description": "Hidden CSS honeypot input has a non-empty value.",
+  "frontmatter": {
+    "company": "Clearview Metrics",
+    "title": "Software Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Analytics platform services.",
+  "drafts": [],
+  "expected_fails": [
+    "HONEYPOT"
+  ],
+  "expected_warns": [],
+  "id": "15_generic_honeypot_filled",
+  "html": "15_generic_honeypot_filled.html"
+}

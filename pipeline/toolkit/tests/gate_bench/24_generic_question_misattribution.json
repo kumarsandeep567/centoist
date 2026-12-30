@@ -1,0 +1,18 @@
+{
+  "ats": "generic",
+  "kind": "seeded_mistake",
+  "description": "Two separate inputs share one nearby label with no individual label-for, triggering the QUESTION safety net.",
+  "frontmatter": {
+    "company": "Fieldstone Labs",
+    "title": "Software Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Backend workflow tools.",
+  "drafts": [],
+  "expected_fails": [
+    "QUESTION"
+  ],
+  "expected_warns": [],
+  "id": "24_generic_question_misattribution",
+  "html": "24_generic_question_misattribution.html"
+}

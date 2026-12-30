@@ -1,0 +1,19 @@
+{
+  "ats": "lever",
+  "kind": "seeded_mistake",
+  "description": "Lever radio selects U.S. Citizen when the profile specifies a non-citizen candidate.",
+  "profile_variant": "noncitizen",
+  "frontmatter": {
+    "company": "Crestview Aerospace",
+    "title": "Systems Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Flight simulation infrastructure.",
+  "drafts": [],
+  "expected_fails": [
+    "AUTH"
+  ],
+  "expected_warns": [],
+  "id": "09_lever_citizenship_contradiction",
+  "html": "09_lever_citizenship_contradiction.html"
+}

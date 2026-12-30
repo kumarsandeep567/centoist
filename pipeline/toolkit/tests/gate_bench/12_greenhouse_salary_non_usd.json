@@ -1,0 +1,28 @@
+{
+  "ats": "greenhouse",
+  "kind": "seeded_mistake",
+  "description": "Non-USD salary (A$120,000) entered on a US role.",
+  "frontmatter": {
+    "company": "Copperfield Compute",
+    "title": "Backend Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Cloud compute services.",
+  "tiers": [
+    [
+      "Sydney",
+      "A$120K - A$150K"
+    ],
+    [
+      "Springfield",
+      "$120K - $150K"
+    ]
+  ],
+  "drafts": [],
+  "expected_fails": [
+    "SALARY"
+  ],
+  "expected_warns": [],
+  "id": "12_greenhouse_salary_non_usd",
+  "html": "12_greenhouse_salary_non_usd.html"
+}

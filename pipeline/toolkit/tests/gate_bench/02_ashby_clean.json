@@ -1,0 +1,25 @@
+{
+  "ats": "ashby",
+  "kind": "clean",
+  "description": "Clean Ashby form with _fieldEntry yes/no buttons, file-input resume and cover letter PDF, matching salary and essay.",
+  "frontmatter": {
+    "company": "Cedarline Robotics",
+    "title": "Machine Learning Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Evaluation and retrieval pipelines. Base salary: $120,000 - $150,000.",
+  "drafts": [
+    [
+      "Why Cedarline Robotics?",
+      "I want to build reliable backend services that handle real operational load.\n\nAt Northwind Analytics I built a FastAPI retrieval service and an evaluation harness for structured document queries, and at Contoso Health I built scheduling APIs on AWS."
+    ],
+    [
+      "Cover Letter",
+      "Dear Cedarline Robotics team,\n\nI am applying for the Backend Software Engineer role. At Northwind Analytics I built retrieval services and evaluation tooling in Python and PostgreSQL.\n\nSincerely,\nAlex Rivera"
+    ]
+  ],
+  "expected_fails": [],
+  "expected_warns": [],
+  "id": "02_ashby_clean",
+  "html": "02_ashby_clean.html"
+}

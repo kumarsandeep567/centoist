@@ -1,0 +1,20 @@
+{
+  "ats": "generic",
+  "kind": "seeded_mistake",
+  "description": "Email differs from the configured profile email (FAIL) and phone differs from profile phone (WARN).",
+  "frontmatter": {
+    "company": "Oakridge Instrumentation",
+    "title": "Software Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Embedded test automation services.",
+  "drafts": [],
+  "expected_fails": [
+    "CONTACT"
+  ],
+  "expected_warns": [
+    "CONTACT"
+  ],
+  "id": "22_generic_wrong_email_and_phone",
+  "html": "22_generic_wrong_email_and_phone.html"
+}

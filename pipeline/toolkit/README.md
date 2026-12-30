@@ -334,5 +334,30 @@ cd pipeline
 python -I -X utf8 -m unittest discover -s toolkit/tests
 ```
 
-The tests run on synthetic data (`tests/profile_fixture.py` builds a throwaway profile); no browser, no network. The
-pre-commit hook runs them before any commit that touches toolkit code.
+The tests run on synthetic data (`tests/profile_fixture.py` builds a throwaway profile); no network. The pre-commit hook
+runs them before any commit that touches toolkit code.
+
+## Gate benchmark
+
+A static HTML benchmark in `toolkit/tests/gate_bench/` exercises `GATE_JS` and `gate_check()` in a real headless browser
+(Edge, Chrome, or Chromium, selected via `CENTOIST_BROWSER` or standard install paths). The runner launches its own
+headless browser with a throwaway `--user-data-dir` on a free localhost port (never 9222 or 9223 and never attaching to
+an existing browser), serves each form locally, evaluates `GATE_JS`, and checks `gate_check()` against each form's JSON
+manifest:
+
+```bash
+cd pipeline
+python -I -X utf8 toolkit/cli/gate_bench.py [--verbose] [--case SUBSTR] [--json]
+```
+
+`toolkit/tests/test_gate_bench.py` runs the same benchmark inside `unittest` and skips cleanly when no browser is found.
+
+- **What it covers:** 6 clean controls (Greenhouse, Ashby, Lever, Workday Review, generic same-origin iframe with
+  sensitive fields, and Oracle pills with an edited essay warning) and 21 seeded-mistake forms across those ATS shapes
+  (sponsorship, work authorization, citizenship, residence, non-USD and band/bucket salary checks, hidden honeypots, AI
+  traps, blank required fields, missing/leaked/jammed/wording-rule essays, missing resumes, wrong contact email/phone,
+  form-level AI bars, question misattribution, and posting location conflicts). Known DOM gaps are marked `known_miss`
+  in their manifests so they stay visible in the table without breaking CI.
+- **What it does not cover:** live network lookups (Ashby compensation tier APIs, posting location APIs), SmartRecruiters
+  shadow DOM (`test_smartrecruiters_gate.py` covers that), job-file holds and same-company sign-off, resume PDF keyword
+  coverage, or live ATS JavaScript mutations after typing.

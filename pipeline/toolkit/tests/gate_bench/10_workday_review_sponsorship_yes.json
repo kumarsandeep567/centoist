@@ -1,0 +1,18 @@
+{
+  "ats": "workday",
+  "kind": "seeded_mistake",
+  "description": "Workday read-only Review page displays Yes for sponsorship, contradicting profile No.",
+  "frontmatter": {
+    "company": "Cobalt Freight Systems",
+    "title": "Data Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Warehouse ETL pipelines.",
+  "drafts": [],
+  "expected_fails": [
+    "AUTH"
+  ],
+  "expected_warns": [],
+  "id": "10_workday_review_sponsorship_yes",
+  "html": "10_workday_review_sponsorship_yes.html"
+}

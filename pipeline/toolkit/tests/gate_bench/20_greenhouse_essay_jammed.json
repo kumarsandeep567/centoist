@@ -1,0 +1,25 @@
+{
+  "ats": "greenhouse",
+  "kind": "seeded_mistake",
+  "description": "Essay box lost its paragraph breaks and jammed sentences together across paragraphs.",
+  "frontmatter": {
+    "company": "Summitline Systems",
+    "title": "Software Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Cloud reliability services.",
+  "drafts": [
+    [
+      "Why Summitline Systems?",
+      "I want to build reliable backend services that handle real operational load.\n\nAt Northwind Analytics I built a FastAPI retrieval service and an evaluation harness for structured document queries, and at Contoso Health I built scheduling APIs on AWS."
+    ]
+  ],
+  "expected_fails": [
+    "ESSAY"
+  ],
+  "expected_warns": [
+    "ESSAY"
+  ],
+  "id": "20_greenhouse_essay_jammed",
+  "html": "20_greenhouse_essay_jammed.html"
+}

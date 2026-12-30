@@ -1,0 +1,16 @@
+{
+  "ats": "generic",
+  "kind": "clean",
+  "description": "Clean same-origin iframe form with real option-0 select, underscore resume name, and filled sensitive fields that must be skipped.",
+  "frontmatter": {
+    "company": "Pinecrest Instruments",
+    "title": "Platform Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Platform tooling. Annual pay range: $94,200 - $120,000.",
+  "drafts": [],
+  "expected_fails": [],
+  "expected_warns": [],
+  "id": "05_generic_clean_iframe_sensitive",
+  "html": "05_generic_clean_iframe_sensitive.html"
+}

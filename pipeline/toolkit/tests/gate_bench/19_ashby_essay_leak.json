@@ -1,0 +1,25 @@
+{
+  "ats": "ashby",
+  "kind": "seeded_mistake",
+  "description": "Essay box contains leaked reviewer notes ('Resume facts used' and 'waiting for review').",
+  "frontmatter": {
+    "company": "Bridger Robotics",
+    "title": "Backend Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Robotics fleet backend services.",
+  "drafts": [
+    [
+      "Why Bridger Robotics?",
+      "I want to build reliable backend services that handle real operational load.\n\nAt Northwind Analytics I built a FastAPI retrieval service and an evaluation harness for structured document queries, and at Contoso Health I built scheduling APIs on AWS."
+    ]
+  ],
+  "expected_fails": [
+    "ESSAY"
+  ],
+  "expected_warns": [
+    "ESSAY"
+  ],
+  "id": "19_ashby_essay_leak",
+  "html": "19_ashby_essay_leak.html"
+}

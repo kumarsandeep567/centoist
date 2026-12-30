@@ -1,0 +1,39 @@
+{
+  "ats": "greenhouse",
+  "kind": "seeded_mistake",
+  "description": "Configured resume_only_when_asked term in essay absent from JD, wording_avoid warning, and posting city mismatch.",
+  "frontmatter": {
+    "company": "Westbridge Cloud",
+    "title": "Backend Engineer",
+    "location": "Denver, CO"
+  },
+  "jd": "Build Python REST APIs and PostgreSQL data pipelines.",
+  "posting_locs": [
+    "Austin, TX"
+  ],
+  "settings_override": {
+    "resume_only_when_asked": [
+      {
+        "pattern": "\\bKubernetes\\b",
+        "label": "Kubernetes"
+      }
+    ],
+    "wording_avoid": [
+      {
+        "pattern": "\\bseamless\\b",
+        "say": "avoid 'seamless'"
+      }
+    ]
+  },
+  "drafts": [],
+  "expected_fails": [
+    "ESSAY",
+    "LOCATION (posting)"
+  ],
+  "expected_warns": [
+    "ESSAY STYLE",
+    "LOCATION"
+  ],
+  "id": "25_greenhouse_wording_and_posting_loc",
+  "html": "25_greenhouse_wording_and_posting_loc.html"
+}

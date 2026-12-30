@@ -1,0 +1,21 @@
+{
+  "ats": "lever",
+  "kind": "clean",
+  "description": "Clean Lever form with uppercase resume text, custom radio cards, no-range minimum salary, and matching essay.",
+  "frontmatter": {
+    "company": "Meadowbrook Cloud",
+    "title": "Software Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Build cloud infrastructure tooling in Python and Go. Competitive compensation and benefits.",
+  "drafts": [
+    [
+      "Why Meadowbrook Cloud?",
+      "I want to build reliable backend services that handle real operational load.\n\nAt Northwind Analytics I built a FastAPI retrieval service and an evaluation harness for structured document queries, and at Contoso Health I built scheduling APIs on AWS."
+    ]
+  ],
+  "expected_fails": [],
+  "expected_warns": [],
+  "id": "03_lever_clean",
+  "html": "03_lever_clean.html"
+}

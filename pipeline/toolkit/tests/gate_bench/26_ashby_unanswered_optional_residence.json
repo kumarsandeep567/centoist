@@ -1,0 +1,20 @@
+{
+  "ats": "ashby",
+  "kind": "seeded_mistake",
+  "description": "Optional Ashby yes/no residence question left unanswered (gate_check claims to fail unanswered residence questions, tested in gate_selftest.py).",
+  "frontmatter": {
+    "company": "Brookside Robotics",
+    "title": "Software Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Robotics software engineering.",
+  "drafts": [],
+  "expected_fails": [
+    "LOCATION"
+  ],
+  "expected_warns": [],
+  "known_miss": true,
+  "known_miss_reason": "GATE_JS (lines 76-82) never emits unanswered Ashby yes/no buttons to out.qa (and only adds to out.blank when _required), so gate_check() lines 269-271 ('if not a: if _fr.RESIDENCE_RX.search(q)') are unreachable from real DOM output.",
+  "id": "26_ashby_unanswered_optional_residence",
+  "html": "26_ashby_unanswered_optional_residence.html"
+}

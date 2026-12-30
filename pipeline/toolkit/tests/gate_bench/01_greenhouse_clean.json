@@ -1,0 +1,21 @@
+{
+  "ats": "greenhouse",
+  "kind": "clean",
+  "description": "Clean Greenhouse form with react-selects, hidden requiredInput, checkboxes, resume, essay, and empty traps.",
+  "frontmatter": {
+    "company": "Northstar Data Systems",
+    "title": "Backend Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Build Python and PostgreSQL services. Compensation range: $100,000 - $135,000 USD.",
+  "drafts": [
+    [
+      "Why Northstar Data Systems?",
+      "I want to build reliable backend services that handle real operational load.\n\nAt Northwind Analytics I built a FastAPI retrieval service and an evaluation harness for structured document queries, and at Contoso Health I built scheduling APIs on AWS."
+    ]
+  ],
+  "expected_fails": [],
+  "expected_warns": [],
+  "id": "01_greenhouse_clean",
+  "html": "01_greenhouse_clean.html"
+}

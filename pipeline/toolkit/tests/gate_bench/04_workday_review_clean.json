@@ -1,0 +1,21 @@
+{
+  "ats": "workday",
+  "kind": "clean",
+  "description": "Clean Workday read-only Review page with sponsorship No, work auth Yes, resume filename, and essay in page text.",
+  "frontmatter": {
+    "company": "Harborview Logistics",
+    "title": "Software Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Distributed routing and event pipelines for freight logistics.",
+  "drafts": [
+    [
+      "Why Harborview Logistics?",
+      "I want to build reliable backend services that handle real operational load.\n\nAt Northwind Analytics I built a FastAPI retrieval service and an evaluation harness for structured document queries, and at Contoso Health I built scheduling APIs on AWS."
+    ]
+  ],
+  "expected_fails": [],
+  "expected_warns": [],
+  "id": "04_workday_review_clean",
+  "html": "04_workday_review_clean.html"
+}

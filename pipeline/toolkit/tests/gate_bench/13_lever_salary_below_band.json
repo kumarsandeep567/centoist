@@ -1,0 +1,18 @@
+{
+  "ats": "lever",
+  "kind": "seeded_mistake",
+  "description": "Typed salary ($85,000) violates range rule for posted band $120,000 - $150,000.",
+  "frontmatter": {
+    "company": "Granite Peak Software",
+    "title": "Software Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Build developer tools. Compensation: $120,000 - $150,000 OTE.",
+  "drafts": [],
+  "expected_fails": [
+    "SALARY"
+  ],
+  "expected_warns": [],
+  "id": "13_lever_salary_below_band",
+  "html": "13_lever_salary_below_band.html"
+}

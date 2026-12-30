@@ -1,0 +1,23 @@
+{
+  "ats": "oracle",
+  "kind": "clean",
+  "description": "Clean Oracle-style pill form with straddling salary pill and a lightly user-edited essay (WARN only, no FAIL).",
+  "frontmatter": {
+    "company": "Redrock Energy Systems",
+    "title": "Backend Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Grid telemetry services. Compensation band: $70,000 - $120,000.",
+  "drafts": [
+    [
+      "Why Redrock Energy Systems?",
+      "I want to build reliable backend services that handle real operational load.\n\nAt Northwind Analytics I built a FastAPI retrieval service and an evaluation harness for structured document queries, and at Contoso Health I built scheduling APIs on AWS."
+    ]
+  ],
+  "expected_fails": [],
+  "expected_warns": [
+    "ESSAY"
+  ],
+  "id": "06_oracle_pills_clean_edited_essay",
+  "html": "06_oracle_pills_clean_edited_essay.html"
+}

@@ -1,0 +1,20 @@
+{
+  "ats": "workday",
+  "kind": "seeded_mistake",
+  "description": "Live Workday Application Questions form has sponsorship=Yes in a button[aria-haspopup=listbox] alongside a work-auth radio group.",
+  "frontmatter": {
+    "company": "Ironwood Manufacturing",
+    "title": "Backend Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Manufacturing telemetry backend services.",
+  "drafts": [],
+  "expected_fails": [
+    "AUTH"
+  ],
+  "expected_warns": [],
+  "known_miss": true,
+  "known_miss_reason": "GATE_JS only queries input/select/textarea, Ashby _yesno, and Oracle cx-select-pill-section, skipping Workday button[aria-haspopup=listbox]; because the radio group already populates an _AUTH entry in qa, gate()'s review_qa(body) fallback at line 947 does not run either.",
+  "id": "27_workday_live_listbox_sponsorship",
+  "html": "27_workday_live_listbox_sponsorship.html"
+}

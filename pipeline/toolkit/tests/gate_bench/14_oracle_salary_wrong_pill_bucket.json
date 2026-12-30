@@ -1,0 +1,18 @@
+{
+  "ats": "oracle",
+  "kind": "seeded_mistake",
+  "description": "Oracle salary pill selects bucket ending at minimum ($70,001 to $85,000) when JD has no posted range.",
+  "frontmatter": {
+    "company": "Sunridge Platforms",
+    "title": "Platform Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Distributed storage engineering with competitive benefits.",
+  "drafts": [],
+  "expected_fails": [
+    "SALARY"
+  ],
+  "expected_warns": [],
+  "id": "14_oracle_salary_wrong_pill_bucket",
+  "html": "14_oracle_salary_wrong_pill_bucket.html"
+}

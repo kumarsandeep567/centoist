@@ -1,0 +1,18 @@
+{
+  "ats": "ashby",
+  "kind": "seeded_mistake",
+  "description": "Ashby yes/no answers No to residing in Springfield when the profile location is Springfield, IL.",
+  "frontmatter": {
+    "company": "Riverbend Telemetry",
+    "title": "Software Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Must be based in Springfield, IL.",
+  "drafts": [],
+  "expected_fails": [
+    "LOCATION"
+  ],
+  "expected_warns": [],
+  "id": "11_ashby_residence_contradiction",
+  "html": "11_ashby_residence_contradiction.html"
+}

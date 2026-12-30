@@ -1,0 +1,18 @@
+{
+  "ats": "ashby",
+  "kind": "seeded_mistake",
+  "description": "Ashby yes/no button has Yes active for visa sponsorship, contradicting profile No.",
+  "frontmatter": {
+    "company": "Quarryline Systems",
+    "title": "Backend Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Backend APIs in Python and PostgreSQL.",
+  "drafts": [],
+  "expected_fails": [
+    "AUTH"
+  ],
+  "expected_warns": [],
+  "id": "07_ashby_sponsorship_yes",
+  "html": "07_ashby_sponsorship_yes.html"
+}

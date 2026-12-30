@@ -1,0 +1,23 @@
+{
+  "ats": "lever",
+  "kind": "seeded_mistake",
+  "description": "Essay textarea is empty even though the job file has an approved essay draft.",
+  "frontmatter": {
+    "company": "Stonebridge Analytics",
+    "title": "Software Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Data quality pipelines.",
+  "drafts": [
+    [
+      "Why Stonebridge Analytics?",
+      "I want to build reliable backend services that handle real operational load.\n\nAt Northwind Analytics I built a FastAPI retrieval service and an evaluation harness for structured document queries, and at Contoso Health I built scheduling APIs on AWS."
+    ]
+  ],
+  "expected_fails": [
+    "ESSAY"
+  ],
+  "expected_warns": [],
+  "id": "18_lever_essay_missing",
+  "html": "18_lever_essay_missing.html"
+}

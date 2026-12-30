@@ -1,0 +1,18 @@
+{
+  "ats": "greenhouse",
+  "kind": "seeded_mistake",
+  "description": "Greenhouse react-select answers No to authorized without sponsorship, contradicting profile Yes.",
+  "frontmatter": {
+    "company": "Silveroak Labs",
+    "title": "Software Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Distributed storage services.",
+  "drafts": [],
+  "expected_fails": [
+    "AUTH"
+  ],
+  "expected_warns": [],
+  "id": "08_greenhouse_auth_without_sponsorship_no",
+  "html": "08_greenhouse_auth_without_sponsorship_no.html"
+}

@@ -1,0 +1,18 @@
+{
+  "ats": "generic",
+  "kind": "seeded_mistake",
+  "description": "Live form body contains an employer restriction barring AI-assisted applications.",
+  "frontmatter": {
+    "company": "Meridian Civic Tech",
+    "title": "Backend Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Public-sector records APIs.",
+  "drafts": [],
+  "expected_fails": [
+    "GATE"
+  ],
+  "expected_warns": [],
+  "id": "23_generic_ai_bar_on_form",
+  "html": "23_generic_ai_bar_on_form.html"
+}

@@ -1,0 +1,18 @@
+{
+  "ats": "greenhouse",
+  "kind": "seeded_mistake",
+  "description": "Required phone field and required react-select dropdown are left empty.",
+  "frontmatter": {
+    "company": "Maplewood Networks",
+    "title": "Backend Engineer",
+    "location": "Springfield, IL"
+  },
+  "jd": "Network telemetry services.",
+  "drafts": [],
+  "expected_fails": [
+    "BLANK"
+  ],
+  "expected_warns": [],
+  "id": "17_greenhouse_blank_required",
+  "html": "17_greenhouse_blank_required.html"
+}

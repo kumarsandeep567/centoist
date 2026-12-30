@@ -48,6 +48,8 @@ Read this before discovery or applying on `wellfound.com`, `dice.com`, `freehire
 
 ## freehire, VC boards, Simplify, and YC
 
+Applying to a YC company on Work at a Startup: [other-ats.md](other-ats.md#work-at-a-startup-yc).
+
 - **Tools:** `toolkit/cli/vc_boards.py` (`--source sequoia a16z freehire simplify yc`, `--jd`), `toolkit/vcboards.py` (`sequoia_browser`, `a16z_browser`), `toolkit/cli/boards_common.py`, `toolkit/cli/freehire_check.py`.
 - **freehire (`freehire.me/api/v1`):** keyless, 600 req/min (`X-RateLimit-*`; back off on 429). Filter with `open_within_days` (first-crawled; `posted_within_days` can be reset by reposts), `countries=us`, `reality=fresh`, optional `seniority` (from `settings.json`, off by default), and `requires_clearance=false` only when `profile.citizen_restriction_applies()` is true. Check `meta.ignored_params` for dropped params.
   - `apply_url` can be a go-link (`freehire.me/api/v1/go/<slug>`, resolved by `fh_resolve`). Rows that resolve to `linkedin.com/jobs/view/<id>` need a `run/li.py STEP=jds` check for applicant count before tailoring. Rows that resolve to third-party aggregators (Indeed, etc.) need a web-search lookup for the employer's own ATS URL before tailoring.

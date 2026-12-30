@@ -113,6 +113,8 @@ All personal data lives in `profile/` (`answers.md`, `answers-private.md`, `form
 
 ## Watch loop and alerts
 
+Telegram bridge notes are in [services.md](services.md#telegram-bridge-and-digest-alerts).
+
 ### Board discovery and watch cycles
 - **Watchlist:** `toolkit/cli/watch_boards.py` polls Greenhouse, Ashby, and Lever boards (`discover_boards.py` expands the list from `freehire` harvests, Wellfound discoveries, and web search using domain filters rather than `site:`). Ashby board tokens are case-sensitive and may contain spaces (`poll()` URL-encodes them).
 - **Daily/periodic mix:**

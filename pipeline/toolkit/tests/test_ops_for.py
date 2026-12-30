@@ -27,6 +27,11 @@ def headings(rel):
     return out
 
 
+def slug(heading):
+    """The anchor GitHub gives a heading."""
+    return re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+
+
 def targets():
     found = [t for _, _, ts in ops_for.TABLE for t in ts]
     return found + [t for _, ts in ops_for.QUERY_KEYS for t in ts]
@@ -62,6 +67,24 @@ class Table(unittest.TestCase):
         for i, (rule, prefix, want) in enumerate(ops_for.TABLE):
             if isinstance(rule, str):
                 self.assertEqual(ops_for.lookup("https://" + rule + prefix), want, "row %d: %s" % (i, rule))
+
+
+class Links(unittest.TestCase):
+    def test_links_into_ops_resolve(self):
+        ops = ["ops/" + f for f in os.listdir(OPS) if f.endswith(".md")]
+        seen = 0
+        for page in ops + ["claude-operations.md", "../README.md"]:
+            with open(os.path.join(PIPE, page), encoding="utf-8") as fh:
+                links = re.findall(r"\]\(([^)\s]+\.md)(?:#([^)\s]+))?\)", fh.read())
+            for link, anchor in links:
+                path = os.path.normpath(os.path.join(PIPE, os.path.dirname(page), link))
+                if os.path.dirname(path) != OPS:
+                    continue
+                seen += 1
+                self.assertTrue(os.path.isfile(path), "%s: %s" % (page, link))
+                if anchor:
+                    self.assertIn(anchor, [slug(h) for _, h in headings(path)], "%s: %s#%s" % (page, link, anchor))
+        self.assertGreater(seen, len(ops))
 
 
 class Urls(unittest.TestCase):

@@ -12,7 +12,7 @@ screen, and the final click happens in that same tab moments later, so run/appro
     {"<job file name>": {"date": "2099-12-28T14:03:00+00:00", "words": "<the user's own words>",
                          "tab": "<CDP target id>", "url": "<page url at approval>", "host": "<its host>",
                          "ids": ["<posting ids>"], "source_url": "<job URL if the form dropped an ID>",
-                         "path": "<job file>", "cleared_hold": "<hold text>"}}
+                         "pinned": true (only for exact forms), "path": "<job file>", "cleared_hold": "<hold text>"}}
 One record per job (keyed by the job file's name: files move between jobs/ folders, the name stays). It is valid for
 0 <= age < APPROVAL_HOURS (aware UTC; malformed, naive, future or out-of-range dates never count, see _when), and
 set_status.py removes it before it writes `submitted`. A toolkit URL load on the tab (core.goto_url / open_tab) turns
@@ -24,8 +24,7 @@ guard() in hold mode allows a final click only when
 - the job (JOB=, or the one usable approval bound to this tab) has a live approval;
 - its job file exists, is readable, has a status, and that status is not submitted / closed;
 - the current tab is the approved tab (same CDP target id; a closed, reopened or different tab is refused);
-- the current host equals the host at approval, exactly (a path change on that host passes: Oracle's code page,
-  Workday's later steps);
+- the current host equals the host at approval and the shared site's tenant or pinned URL still matches;
 - the page shows no posting id that conflicts with one recorded at approval (posting_ids(): known positions only).
 In auto mode guard() needs no approval, but a job that is already submitted / closed is still refused.
 
@@ -46,7 +45,7 @@ import tempfile
 import time
 from functools import cache
 from pathlib import Path
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit, urlunsplit
 
 import profile as _profile
 
@@ -240,7 +239,7 @@ def valid(record, now=None):
     return problem(record, now) is None
 
 
-def approve(job, words, tab, url, now=None, path=None, cleared_hold=None, source_url=None):
+def approve(job, words, tab, url, now=None, path=None, cleared_hold=None, source_url=None, pinned=False):
     """Record the user's go-ahead for this one job on this one tab (replacing an earlier approval for the job). A ready
     hold cleared by an earlier approval of the same job is kept, so revoke can still restore it. Returns the record."""
     if not str(words or "").strip():
@@ -252,10 +251,12 @@ def approve(job, words, tab, url, now=None, path=None, cleared_hold=None, source
         raise ValueError("the tab's url could not be read (%r); open the form and approve again" % str(url)[:80])
     record = {"date": _now(now).replace(microsecond=0).isoformat(), "words": str(words).strip(), "tab": str(tab),
               "url": str(url), "host": host, "ids": sorted(posting_ids(url))}
+    if pinned:
+        record["pinned"] = True
     if source_url:
         record["source_url"] = source_url
         record["ids"] = sorted(posting_ids(url) | posting_ids(source_url))
-    if ambiguous_ids(record["ids"]):
+    if ambiguous_ids(record["ids"]) or _contradicts(fragment_ids(url), record["ids"]):
         raise ValueError("conflicting posting ids on the form or in the job file")
     if os.path.isfile(str(job)):
         record["path"] = os.path.abspath(str(job))
@@ -326,7 +327,7 @@ def _tok(v):
     return v if _TOKEN.fullmatch(v) and re.search(r"\d", v) else None
 
 
-def _split(url):
+def _split(url, *, employer_routes=False):
     try:
         s = urlsplit(str(url or "").strip())
         host = s.hostname
@@ -335,13 +336,13 @@ def _split(url):
     if s.scheme not in ("http", "https") or not host:
         return None
     path, query = s.path, s.query
-    if s.fragment.startswith(("/", "!/")):
+    if employer_routes and s.fragment.startswith(("/", "!/")) and _site(host.lower().rstrip(".")) not in _SHARED:
         route, _, args = s.fragment.lstrip("!").partition("?")
         path += route
         query += "&" + args
     segs = [unquote(x) for x in path.split("/") if x]
     q = {}
-    for k, v in parse_qsl(query, keep_blank_values=False):
+    for k, v in parse_qsl(query, keep_blank_values=True):
         q.setdefault(k.lower(), []).append(v)
     return host.lower().rstrip("."), segs, q
 
@@ -359,19 +360,29 @@ def posting_ids(url):
     - Workday: the requisition at the end of the posting slug after /job/ or /details/ (Backend-Engineer_R0012345 ->
       r0012345, ..._JR-12345 -> jr-12345); never the career-site or location segments;
     - SmartRecruiters: the numeric posting after the company, and the oneclick publication uuid as 'pub:<uuid>';
+    - Paylocity Jobs/Details and Jobs/Apply, JazzHR tokens (case sensitive on app.jazz.co), Talemetry applications
+      (a jobs.talemetry.com careers posting number is 'tm:<n>', another kind);
     - elsewhere: the segment after a posting marker (/job/, /jobs/, /requisitions/, /view/, /apply/, /j/ ...) that has
       a digit, uuids in the path (not a tenant's board uuid), known posting query keys (gh_jid, ashby_jid, jobId, job,
-      opportunityId ...), Greenhouse embed `token`, ADP `r`.
+      opportunityId ...), Greenhouse embed `token`, ADP `r`, Taleo Business Edition `rid`.
     Tracking, session and campaign values, sites, locations and tenant names never count."""
-    parts = _split(url)
+    parts = _split(url, employer_routes=True)
     if parts is None:
         return set()
     host, segs, q = parts
     low = [x.lower() for x in segs]
     ids = set()
-    if "gh_jid" in q and not domain(host, "greenhouse.io"):
-        # The employer's CMS slug and query numbers are not Greenhouse posting IDs.
-        return {t for t in map(_tok, q["gh_jid"]) if t}
+    site = _site(host)
+    if site not in _SHARED:
+        # A CMS can have its own numeric slug and query numbers alongside the vendor's posting ID.
+        handoff = q.get("gh_jid", []) + q.get("ashby_jid", [])
+        if any(handoff):
+            return {t for t in map(_tok, handoff) if t}
+    route_id = _route_id(host, segs, q)
+    if route_id:
+        ids.add(route_id)
+    if site in _COMPANY_QUERY:
+        ids.update(t for t in map(_tok, q.get("career_job_req_id", ())) if t)
     ids.update("seq:" + t for t in map(_tok, q.get("jobseqno", ())) if t)
     if _workday(host):
         for i, seg in enumerate(low):
@@ -385,7 +396,7 @@ def posting_ids(url):
                     if t:
                         ids.add(t)
                 break
-    elif host == "jobs.smartrecruiters.com" or host == "careers.smartrecruiters.com":
+    elif host.removeprefix("www.") in ("jobs.smartrecruiters.com", "careers.smartrecruiters.com"):
         if low[:2] == ["oneclick-ui", "company"]:
             if "publication" in low and low.index("publication") + 1 < len(low):
                 u = low[low.index("publication") + 1]
@@ -395,13 +406,18 @@ def posting_ids(url):
             m = re.match(r"\d{6,}", low[1])
             if m:
                 ids.add(m.group(0))
-    else:
+    elif not route_id:
         for i, seg in enumerate(low):
             prev = low[i - 1] if i else ""
-            if prev in _CONTAINER:
+            if not segs[i].isascii():
+                continue  # lower() folds look-alikes such as the Kelvin sign into ASCII
+            if prev in _CONTAINER or (i == 1 and ((site == "dover.com" and prev == "apply")
+                                                  or (site in ("comeet.co", "comeet.com") and prev == "jobs"))):
                 continue
             if _UUID.fullmatch(seg):
                 ids.add(seg)
+            elif site == "workable.com" and prev == "j" and _TOKEN.fullmatch(seg):
+                ids.add(seg)  # A Workable shortcode can be all letters.
             elif prev == "application" and domain(host, "talemetry.com") and _TOKEN.fullmatch(seg):
                 ids.add(seg)
             elif prev in _ID_AFTER:
@@ -410,9 +426,41 @@ def posting_ids(url):
                     ids.add(t)
     for k, values in q.items():
         if k in _ID_KEYS or (k == "token" and domain(host, "greenhouse.io") and low[:1] == ["embed"]) or \
-                (k == "r" and domain(host, "adp.com")):
+                (k == "r" and domain(host, "adp.com")) or (k == "rid" and _TBE.fullmatch(host.removeprefix("www."))):
             ids.update(t for t in map(_tok, values) if t)
+    if host.removeprefix("www.") == "jobs.talemetry.com":
+        # Careers posting numbers and apply.talemetry.com application UUIDs are different kinds of ID.
+        return {i if _ns(i) else "tm:" + i for i in ids}
     return ids
+
+
+def fragment_ids(url):
+    """Posting ids in a shared site's hash route (#/jobs/<id>, #/?jobId=<id>). Conflict evidence only: they never
+    supply a tenant, never confirm a match and never satisfy a route. posting_ids() already reads employer routes."""
+    try:
+        s = urlsplit(str(url or "").strip())
+        host = (s.hostname or "").lower().rstrip(".")
+    except (ValueError, TypeError):
+        return set()
+    if not host or _site(host) not in _SHARED or not s.fragment.startswith(("/", "!/")):
+        return set()
+    route, _, args = s.fragment.lstrip("!").partition("?")
+    return posting_ids(urlunsplit((s.scheme, s.netloc, route, args, "")))
+
+
+def _contradicts(ids, against):
+    """Ids of a kind `against` has that it does not contain."""
+    kinds = {_ns(i) for i in against}
+    return sorted(i for i in ids if _ns(i) in kinds and i not in against)
+
+
+def fragment_clash(left, right):
+    """Hash-route ids on one URL that the other URL's ids contradict (or the URL's own path and query ids)."""
+    for a, b in ((left, right), (right, left)):
+        clash = _contradicts(fragment_ids(a), posting_ids(b) | fragment_ids(b))
+        if clash:
+            return clash
+    return []
 
 
 def _ns(i):
@@ -459,37 +507,141 @@ def _site(host):
     return ".".join(labels[-2:])
 
 
-# Tenant locations, not an allowlist of destinations. Any vendor can be a recorded form_url.
-_PATH_TENANTS = {"greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com", "workable.com", "jobvite.com",
-                 "rippling.com", "gem.com", "adp.com", "ultipro.com", "people-jobs.com", "revolutpeople.com"}
-_HOST_TENANTS = {"myworkdayjobs.com", "oraclecloud.com", "taleo.net", "icims.com", "phenompro.com", "applytojob.com",
-                 "clearcompany.com", "bamboohr.com", "breezy.hr", "avature.net", "pinpointhq.com", "applicantpro.com",
-                 "isolvedhire.com", "eightfold.ai", "paradox.ai"}
+# Known board routes. Each path expression captures the tenant and stops at a route boundary.
+# The first expression matches the host labels before the vendor domain (after optional www).
+_LOCALE = r"[a-z]{2}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?"
+_PATH_TENANTS = {
+    "greenhouse.io": (r"(?:job-)?boards(?:\.eu)?", r"([^/]+)(?:/jobs(?:/.*)?)?"),
+    "lever.co": (r"jobs(?:\.eu)?", r"([^/]+)(?:/[^/]+(?:/apply)?)?"),
+    "ashbyhq.com": ("jobs", r"([^/]+)(?:/[^/]+(?:/application)?)?"),
+    "gem.com": ("jobs", r"([^/]+)(?:/[^/]+(?:/apply)?)?"),
+    "smartrecruiters.com": ("jobs|careers", r"(?:oneclick-ui/company/)?([^/]+)(?:/(?:publication/|\d).*)?"),
+    "workable.com": ("apply", r"([^/]+)(?:/j/[^/]+(?:/.*)?)?"),
+    "jobvite.com": ("jobs", r"(?:careers/)?([^/]+)(?:/job(?:/.*)?)?"),
+    "rippling.com": ("ats", rf"(?:{_LOCALE}/)?([^/]+)/jobs(?:/.*)?"),
+    "adp.com": ("myjobs", r"([^/]+)/(?:cx|apply)(?:/.*)?"),
+    "ultipro.com": (r"recruiting\d*", r"([^/]+)/jobboard(?:/.*)?"),
+    "people-jobs.com": ("", r"([^/]+)/apply(?:/.*)?"),
+    "revolutpeople.com": ("", r"([^/]+)/public(?:/.*)?"),
+    "myworkdaysite.com": (r"wd\d+", rf"(?:{_LOCALE}/)?recruiting/([^/]+)(?:/.*)?"),
+    "dayforcehcm.com": (r"(?:jobs|[a-z]+\d+)?",
+                        rf"(?:([^/]+)/candidateportal|{_LOCALE}/([^/]+)/(?:candidateportal|[^/]+/jobs)|"
+                        rf"candidateportal/(?:{_LOCALE}/(?!posting/|jobs/))?([^/]+))(?:/.*)?"),
+    "paycomonline.net": ("", r"(?:v4/ats/web\.php/)?portal/([^/]+)(?:/.*)?"),
+    "dover.com": ("app", r"apply/([^/]+)(?:/.*)?"),
+    "talemetry.com": ("jobs", r"([^/]+)(?:/.*)?"),
+    "clearcompany.com": ("apply", r"([^/]+)"),
+    "comeet.co": ("", r"jobs/([^/]+)(?:/.*)?"),
+    "comeet.com": ("", r"jobs/([^/]+)(?:/.*)?"),
+}
+_COMPANY_QUERY = {"successfactors.com", "successfactors.eu", "sapsf.com", "ns2cloud.com"}
+_QUERY_TENANTS = {
+    "workforcenow.adp.com": ("cid", "client"),
+    "recruiting.adp.com": ("c",),
+    "paycomonline.net": ("clientkey",),
+}
+_TBE = re.compile(r"[a-z0-9-]+\.tbe\.taleo\.net")  # Taleo Business Edition pods: the company is in org=
+# Match the whole prefix. Infrastructure labels before or after the company are vendor-specific.
+_HOST_TENANTS = {
+    "myworkdayjobs.com": r"([^.]+)\.wd\d+",
+    "oraclecloud.com": r"([^.]+)\.fa(?:\.[^.]+)?",
+    "teamtailor.com": r"(?:careers\.)?([^.]+)(?:\.(?:na|eu|apac))?",
+    "paycomonline.net": r"([^.]+)\.us-(?:east|west)",
+    "hibob.com": r"(?:careers\.)?([^.]+)(?:\.careers)?",
+    **{site: r"(?:careers\.)?([^.]+)" for site in (
+        "keka.com", "zohorecruit.com", "zohorecruit.eu", "zohorecruit.in",
+        "inforcloudsuite.com", "taleo.net", "icims.com", "phenompro.com", "applytojob.com",
+        "clearcompany.com", "bamboohr.com", "breezy.hr", "avature.net", "pinpointhq.com",
+        "applicantpro.com", "isolvedhire.com", "eightfold.ai", "paradox.ai")},
+}
+_STATIC = {"www", "recruit", "recruiting", "careers", "career", "mingle-portal", "view", "job", "jobs", "auth",
+           "apply", "embed", "j", "api", "app", "application", "candidateportal", "portal", "posting", "oneclick-ui",
+           "company", "publication", "mascsr", "default", "login", "jobboard", "details", "public", "cx", "search", "review",
+           "olivia", "hrmdirect", "pcs", "my", "candidate", "external", "confirmation", "thanks", "signin", "tbe",
+           "sites"}
+# A denylist: an unknown vendor-wide host label or path word still reads as a tenant until it is listed here.
+# Bare language codes Dayforce puts before or after CandidatePortal (two-letter company slugs such as hp still count).
+_LANGS = {"en", "fr", "de", "es", "it", "pt", "nl", "ja", "zh", "ko", "pl", "sv", "da", "fi", "no", "nb", "cs", "hu",
+          "ro", "tr", "ru", "ar", "he", "el", "th", "vi"}
+# Only these routes carry a posting or application identifier independent of a tenant.
+_PAYLOCITY = r"(?:recruiting/)?jobs/(?:details|apply)/(\d+)"
+_ID_ROUTES = {
+    "recruiting.paylocity.com": _PAYLOCITY,
+    "2000recruiting.paylocity.com": _PAYLOCITY,
+    "app.jazz.co": r"apply/(?:job/)?([a-z0-9]+)(?:/[^/]+)?",
+    "apply.talemetry.com": rf"(?:application|apply)/({_UUID.pattern}|[0-9]+)(?:/step/\d+)?",
+}
+_SHARED = set(_PATH_TENANTS) | set(_HOST_TENANTS) | _COMPANY_QUERY | {h.split(".", 1)[1] for h in _ID_ROUTES}
+
+
+def _route_id(host, segs, q):
+    name = host.removeprefix("www.")
+    if re.fullmatch("(?:" + _PATH_TENANTS["greenhouse.io"][0] + r"|app)\.greenhouse\.io", name):
+        tokens = q.get("token", [])
+        if ([s.lower() for s in segs] == ["embed", "job_app"] and "for" not in q
+                and len(tokens) == 1 and re.fullmatch("[0-9]+", tokens[0])):
+            return tokens[0]
+    if name == "apply.workable.com" and len(segs) in (2, 3) and segs[0].lower() == "j" \
+            and [s.lower() for s in segs[2:]] in ([], ["apply"]) and re.fullmatch("[A-Za-z0-9]+", segs[1]):
+        # The short-link code is global: cli/workable_form.py fetches a form by code with no company.
+        return segs[1].lower()
+    pattern = _ID_ROUTES.get(name)
+    if pattern and domain(name, "paylocity.com"):
+        # A title may contain encoded slashes. Only the real route through the numeric ID matters.
+        segs = segs[:4 if segs and segs[0].lower() == "recruiting" else 3]
+    if pattern and not any("/" in s for s in segs):
+        match = re.fullmatch(pattern, "/".join(segs), re.I | re.ASCII)
+        if match and match[1].lower() not in _STATIC:
+            return match[1] if domain(host, "jazz.co") else match[1].lower()
+    return None
 
 
 def board(url):
-    """Host and tenant, when exposed by the shared application service."""
+    """Host and tenant, when a known route exposes one unambiguous company."""
     parts = _split(url)
     if parts is None:
         return None, None
     host, segs, q = parts
     site = _site(host)
-    low = [x.lower() for x in segs]
-    slug = None
-    if site in _PATH_TENANTS:
-        if low[:1] == ["embed"]:
-            slug = (q.get("for") or [""])[0].lower() or None
-        elif low[:2] == ["oneclick-ui", "company"] and len(low) > 2:
-            slug = low[2]
-        elif low:
-            slug = low[0]
-    elif site == "myworkdaysite.com":
-        s = low[1:] if low and re.fullmatch(r"[a-z]{2}(-[a-z]{2})?", low[0]) else low
-        slug = s[1] if s[:1] == ["recruiting"] and len(s) > 1 else None
-    elif site in _HOST_TENANTS:
-        slug = host.removeprefix("www.").split(".")[0]
-    elif site in {"successfactors.com", "successfactors.eu", "sapsf.com", "ns2cloud.com"}:
-        slug = (q.get("company") or [""])[0].lower() or None
+    name = host.removeprefix("www.")
+    prefix = name.removesuffix(site).rstrip(".")
+    values = []
+    keys = _QUERY_TENANTS.get(name, ("org",) if _TBE.fullmatch(name) else ())
+    if site in _HOST_TENANTS and urlsplit(url).netloc.isascii():
+        match = re.fullmatch(_HOST_TENANTS[site], prefix)
+        if match and match[1] not in _STATIC:
+            values.append(match[1])
+    if site in _COMPANY_QUERY:
+        keys = ("company",)
+    if site in _PATH_TENANTS and not any("/" in s for s in segs):
+        hosts, route = _PATH_TENANTS[site]
+        if name == "jobs.dover.com":
+            hosts, route = "jobs", rf"([^/]+)/{_UUID.pattern}"
+        embed = site == "greenhouse.io" and bool(segs) and segs[0].lower() == "embed"
+        if re.fullmatch(hosts, prefix) or (embed and prefix == "app"):
+            path = "/".join(segs)
+            if embed:
+                keys = ("for",)
+            else:
+                match = re.fullmatch(route, path, re.I | re.ASCII)
+                if match:
+                    values.extend(v for v in match.groups() if v)
+    # Workforce Now's cid and client are different namespaces. Prefer cid, but never accept duplicate keys.
+    if any(len(q.get(key, ())) > 1 for key in keys):
+        return host, None
+    values.extend(next((q[key] for key in keys if key in q), ()))
+    if not values or not all(v.isascii() for v in values):
+        return host, None
+    slugs = {v.lower() for v in values}
+    slug = slugs.pop() if len(slugs) == 1 else None
+    if not slug or slug in _STATIC:
+        return host, None
+    if site == "dover.com" and prefix == "app" and re.fullmatch("[a-z]", slug):
+        return host, None
+    if site == "dayforcehcm.com" and (slug in _LANGS or ("-" in slug and re.fullmatch(_LOCALE, slug))):
+        return host, None
+    if not all(_TOKEN.fullmatch(word) for word in (slug.split(" ") if site == "ashbyhq.com" else [slug])):
+        return host, None
     return host, slug
 
 
@@ -501,12 +653,54 @@ def tenant_conflict(left, right):
     lh, ls = board(left)
     rh, rs = board(right)
     a, b = _site(lh), _site(rh)
-    return bool((a == b or _people_pair(a, b)) and ls and rs and ls != rs)
+    if a not in _SHARED or (a != b and not _people_pair(a, b)):
+        return False
+    if ls or rs:
+        if a == b and a in ("greenhouse.io", "workable.com") and not (ls and rs):
+            # A Greenhouse token-only embed and a Workable short link identify a global posting even when the other
+            # URL names its tenant.
+            embed, board_url = (right, left) if ls else (left, right)
+            route = _route_id(*_split(embed))
+            return not route or route not in posting_ids(board_url)
+        return ls != rs
+    # A query parameter or arbitrary numeric path cannot substitute for a global posting route.
+    posting = _route_id(*_split(left))
+    if a == b == "greenhouse.io":
+        return not posting or posting != _route_id(*_split(right))  # boards. and app. embeds share token ids
+    return lh != rh or not posting or posting != _route_id(*_split(right))
 
 
-def posting_conflict(left, right):
+def _successfactors_form(source, page):
+    """Only a verified exact form can inherit a company from a matching requisition."""
+    parts = _split(source)
+    if not parts:
+        return False
+    sh, _, q = parts
+    ph, path, dest = _split(page)
+    return (sh == ph and _site(sh) in _COMPANY_QUERY and bool(board(source)[1]) and "company" not in dest
+            and len(path) == 3 and [s.lower() for s in path[:2]] == ["talentcommunity", "apply"]
+            and path[2].isascii() and path[2].isdigit() and q.get("career_job_req_id") == [path[2]])
+
+
+def _form_handoff(source, page):
+    """Secondary links that need a verified destination. Check posting IDs separately."""
+    sh, path, _ = _split(source)
+    ph, dest, _ = _split(page)
+    first = path[0].lower() if path else ""
+    if sh.removeprefix("www.") == "workforcenow.adp.com" and ph.removeprefix("www.") == "myjobs.adp.com":
+        # A Workforce Now CID and a MyJobs slug are in different namespaces.
+        return first == "mascsr" and bool(board(source)[1] and board(page)[1])
+    if sh.removeprefix("www.") == "jobs.talemetry.com" and ph.removeprefix("www.") == "apply.talemetry.com":
+        # The careers posting names the company; the application UUID is site-wide.
+        return bool(board(source)[1] and _route_id(*_split(page)))
+    return _site(ph) in _COMPANY_QUERY and _successfactors_form(source, page)
+
+
+def posting_conflict(left, right, *, verified_form=False):
     a, b = posting_ids(left), posting_ids(right)
-    return tenant_conflict(left, right) or ambiguous_ids(a | b)
+    if ambiguous_ids(a | b):
+        return True
+    return tenant_conflict(left, right) and not (verified_form and _form_handoff(left, right))
 
 
 def _mapped(source, page):
@@ -515,8 +709,8 @@ def _mapped(source, page):
     if not sh or not ph:
         return False
     q = _split(source)[2]
-    return ((ph == "greenhouse.io" and "gh_jid" in q)
-            or (ph == "ashbyhq.com" and "ashby_jid" in q)
+    return ((ph == "greenhouse.io" and any(q.get("gh_jid", ())))
+            or (ph == "ashbyhq.com" and any(q.get("ashby_jid", ())))
             or _people_pair(sh, ph))
 
 
@@ -540,41 +734,104 @@ def _sources(fm):
 
 
 def _describe(field, url):
-    ids = ", ".join(sorted(posting_ids(url))) or "no posting ID"
+    ids = ", ".join(sorted(posting_ids(url) | fragment_ids(url))) or "no posting ID"
     host, tenant = board(url)
     return "%s names %s on %s%s" % (field, ids, host, " (tenant %s)" % tenant if tenant else "")
 
 
-def approval_source(fm, page, *, opening=False):
-    """Check comparable URLs before releasing a hold. Retain IDs missing on this step."""
-    site = _site(_host(page))
+_UNKNOWN_FORM = ("URL shape not recognized: verify this is the job's company and posting, then record this exact form "
+                 "URL as form_url: and approve again")
+
+
+def _same_form(left, right):
+    return left.partition("#")[0] == right.partition("#")[0]
+
+
+def _unknown_form(url):
+    host, tenant = board(url)
+    return _site(host) in _SHARED and not tenant and not _route_id(*_split(url))
+
+
+def approval_match(fm, page, *, opening=False):
+    """Check comparable URLs. Return the source of missing IDs and whether the send must stay on this exact URL."""
+    host, tenant = board(page)
+    site = _site(host)
     if not site:
         raise ValueError("the form URL could not be read. Verify SUB=")
     page_ids = posting_ids(page)
+    own = _contradicts(fragment_ids(page), page_ids)
+    if own:
+        raise ValueError("the tab's hash route names posting %s, not %s. Check the posting on the form's tab"
+                         % (", ".join(own), ", ".join(sorted(page_ids))))
+    sources = list(_sources(fm))
+    exact = opening or any(f == "form_url" and _same_form(u, page) for f, u in sources)
+    pinned = _unknown_form(page)
+    if pinned and not exact:
+        raise ValueError(_UNKNOWN_FORM)
+    # A known SuccessFactors handoff must still agree on the source company and requisition.
+    if pinned and site in _COMPANY_QUERY and re.fullmatch(r"/talentcommunity/apply/[0-9]+/?", urlsplit(page).path, re.I):
+        for _, url in sources:
+            sh, _, query = _split(url)
+            if _site(sh) == site and ("company" in query or "career_job_req_id" in query):
+                if not _same_form(url, page) and not _successfactors_form(url, page):
+                    raise ValueError("cannot verify the tenant and requisition for the SuccessFactors form")
     evidence = None
     matched = False
+    verified = exact
     checked = [("tab", page)]
-    for field, url in _sources(fm):
+    for field, url in sources:
         local = _site(_host(url)) == site
         if not local and not _mapped(url, page):
             continue  # An employer CMS or a discovery site has its own ID space.
+        if _form_handoff(url, page) and not verified:
+            raise ValueError("verify this company's application form and record its URL as form_url: in the job file")
         for name, other in checked:
-            if posting_conflict(url, other):
-                raise ValueError("job file %s conflicts with %s. Check the saved URLs, JOB= and SUB="
+            if fragment_clash(url, other):
+                # Hash-route ids only ever refuse; no pin or verified form overrides them.
+                raise ValueError("job file %s conflicts with %s. Check the posting ID, JOB= and SUB="
                                  % (_describe(field, url), _describe(name, other)))
+            if not posting_conflict(url, other, verified_form=verified):
+                continue
+            # A pin can supply missing tenant evidence, never override conflicting tenants or posting IDs.
+            if (_unknown_form(url) or _unknown_form(other)) and not ambiguous_ids(posting_ids(url) | posting_ids(other)):
+                if not exact:
+                    raise ValueError(_UNKNOWN_FORM)
+                pinned = True
+                continue
+            raise ValueError("job file %s conflicts with %s. Check the tenant, posting ID, JOB= and SUB="
+                             % (_describe(field, url), _describe(name, other)))
+        if field == "form_url" and ((tenant and board(url) == (host, tenant))
+                                    or (_host(url) == host and _route_id(*_split(url)) == _route_id(*_split(page))
+                                        and _route_id(*_split(page)))):
+            verified = True
         checked.append((field, url))
         ids = posting_ids(url)
         if not local and not ids.intersection(page_ids):
             continue
         matched = True
-        if ids - page_ids or (not evidence and board(url)[1] and not board(page)[1]):
+        if ids - page_ids or (not evidence and not tenant and board(url)[1]):
             evidence = url
     if not matched and not opening:
-        saved = "; ".join(_describe(f, u) for f, u in _sources(fm)) or "the job file has no url, apply_url or form_url"
+        saved = "; ".join(_describe(f, u) for f, u in sources) or "the job file has no url, apply_url or form_url"
         raise ValueError("no job URL or recognized handoff matches this tab (%s; %s). Verify JOB= and SUB=; if this "
                          "tab is the verified application form, record its URL as form_url: in the job file"
                          % (_describe("tab", page), saved))
-    return evidence
+    return evidence, pinned
+
+
+def approval_source(fm, page, *, opening=False):
+    """Validate the destination and return the source carrying any missing posting IDs."""
+    return approval_match(fm, page, opening=opening)[0]
+
+
+def sweep_verdict(job_fields: dict, tab_url: str) -> str:
+    """Run the hold approval's URL checks only (approval_match): no profile, approvals store, job status, AI hold or
+    other-job check, and nothing is written. Returns "ok" or the refusal text."""
+    try:
+        approval_source(job_fields, tab_url)
+    except ValueError as exc:
+        return str(exc)
+    return "ok"
 
 
 def check_other_jobs(path, fm, page):
@@ -711,7 +968,7 @@ def infer(tab, now=None, path=None):
 def guard(page_url=None, job=None, tab=None, now=None, path=None):
     """Allow a final submit click, or raise Refused with one line. Hold-all: always refused, first. Auto: allowed (a
     known job that is submitted / closed is refused; the gate still runs where it ran before). Hold: a live approval for
-    this job, made on this tab, on this exact host, with no conflicting posting id on the page, for a job file that can
+    this job, made on this tab and exact host, with no tenant or posting ID conflict, for a job file that can
     still be sent for. job: the job file (path or name); without one, the one usable approval bound to this tab."""
     m = mode()
     if m == "hold-all":
@@ -748,9 +1005,20 @@ def guard(page_url=None, job=None, tab=None, now=None, path=None):
     if host != record["host"]:
         _refuse("this tab is now on %s, not %s where the form was approved; re-approve on the form's tab"
                 % (host, record["host"]), job)
-    if tenant_conflict(record["url"], page_url) or tenant_conflict(record.get("source_url"), page_url):
-        _refuse("this tab now shows another tenant. Re-approve on the form's tab", job)
-    clash = id_conflict(posting_ids(page_url), record["ids"])
+    source = record.get("source_url")
+    inherited = source and _site(host) in _COMPANY_QUERY and _successfactors_form(source, record["url"])
+    if record.get("pinned") is True or inherited:
+        if not _same_form(page_url, record["url"]):
+            form = "SuccessFactors form" if inherited else "exact form URL"
+            _refuse("the tenant cannot be verified outside the approved " + form, job)
+    elif (tenant_conflict(record["url"], page_url)
+          or (board(record["url"])[1] and not board(page_url)[1])
+          or (source and tenant_conflict(source, page_url) and not _form_handoff(source, record["url"]))):
+        if host.removeprefix("www.") in _ID_ROUTES or _route_id(*_split(record["url"])):
+            _refuse("the site-wide posting ID changed or is missing. Check the posting on the form's tab", job)
+        _refuse("the tenant changed or cannot be verified. Check the company and posting on the form's tab", job)
+    approved = set(record.get("ids") or ()) | fragment_ids(record["url"])
+    clash = id_conflict(posting_ids(page_url), approved) or _contradicts(fragment_ids(page_url), approved)
     if clash:
         _refuse("this tab now shows another posting (%s) than the one approved (%s); re-approve on the form's tab"
                 % (", ".join(clash), ", ".join(record.get("ids") or ())), job)

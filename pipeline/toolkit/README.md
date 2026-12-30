@@ -250,6 +250,23 @@ every guarded final action, approved or not). Generic click steps (`run/peek.py 
 STEP=goto`, `run/adp.py STEP=click` / `expand`, `run/clearcompany.py`, `run/talemetry.py STEP=click`) pass the element
 the helper will click to `check_click`, which asks the shared classifier and requires the gate when it is final; a
 control still unreadable after one retry is refused. For standalone helpers, run the live gate separately.
+
+On shared sites the company in the subdomain, path or query must match. Recognized Paylocity, JazzHR
+(`app.jazz.co`) and Talemetry routes, Greenhouse token-only embeds and Workable short links (`apply.workable.com/j/<code>`,
+a global code) can match by ID alone; a known company on the other side must still agree.
+For ADP Workforce Now links that open MyJobs and `jobs.talemetry.com` postings that open an
+`apply.talemetry.com` application, save the verified company form as `form_url:`. A scraped `apply_url:` is checked
+for conflicts and cannot verify a redirect. Jobvite can drop
+`/careers/` for the same company and posting. Employer links with matching `ashby_jid` or `gh_jid` work even on numeric paths.
+
+If you see `URL shape not recognized`, verify on screen that the form is the job's company and posting, record its
+exact URL as `form_url:` and approve again; `run/approve.py` then says the approval is pinned to that URL.
+The approval stays on that URL, as does a SuccessFactors form that drops `company=` from a matching requisition.
+Changing the scheme, host, path or even the query requires new approval. On shared sites a fragment never names the
+company, a match or a route, but a posting ID in a hash route (`#/jobs/<id>`) that differs from the approved one
+refuses. An exact URL cannot override conflicting companies or posting IDs. A Paycom regional host and a `clientkey=`
+link for the same company are two namespaces and are refused with no way out.
+
 Toolkit URL loads clear the binding and do not restore the ready-to-send hold; the guard then says a navigation cleared the approval, and the form needs a new one from the user. A reused tab can show another form on the same host. When the URL gives no
 comparable posting ID, verify the job. Raw primitives, low-level non-button clicks and bare unlabeled clicks on
 unreadable targets can bypass the guard. Never use them for final actions.

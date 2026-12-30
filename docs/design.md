@@ -59,23 +59,26 @@ require `release_hold.py`.
 
 The final click follows `"submit"` in `profile/settings.json`:
 
-- `"hold"` is the default, also when the key is absent or holds anything but the exact string `"auto"`. With the
-  finished form on screen, `run/approve.py SUB=<tab> JOB=<file> WORDS="<their words>"` records the user's words,
-  job, tab, host and posting IDs in `profile/submit-approvals.json`. Subdomains can change before approval if
-  the tenant matches. For a different domain, record the verified `form_url` unless a known handoff ID matches.
-  A stronger match to another live job, or another live job's approval on this tab, blocks approval. Closed, submitted
-  or unreadable jobs are refused. Writes are locked.
-  Approvals expire after 24 hours. `set_status.py ... submitted` revokes approval before writing the status.
+- `"hold"` is the default unless the value is exactly `"auto"`. With the finished form on screen,
+  `run/approve.py SUB=<tab> JOB=<file> WORDS="<their words>"` records the user's words, job, tab, host and
+  posting IDs in `profile/submit-approvals.json`. Save the verified destination in `form_url:` when a redirect changes
+  tenant formats or domains without a recognized handoff ID. Scraped `apply_url:` cannot verify a redirect.
+  A stronger match to another live job or another job's live approval on this tab blocks approval.
+  Closed, submitted or unreadable jobs are refused. Writes are locked. Approvals expire after 24 hours.
+  `set_status.py ... submitted` revokes approval before writing the status.
 - `"auto"` is the opt-in: clean applications that score 6 or higher are submitted, still through the gate.
 
 `CENTOIST_SUBMIT=hold` (hold-all) blocks every guarded final action, even with an approval. In hold mode without `JOB=`,
 the runner uses the tab's one usable approval for the gate and every guard.
 
 **Tradeoff.** Binding approval to the tab lets Workday move to candidate home and Oracle change sections.
-Matching URLs alone confused locations and tracking tokens with posting IDs. A different tab or host, a tenant
-change or a conflicting posting ID stops the send. Explicit toolkit URL loads clear the binding and discard the
-saved ready-to-send hold. The digest no longer lists it as waiting. Ask the user for fresh approval. A reused tab
-can show another form on the same host. When the URL gives no comparable posting ID, the agent must verify the job.
+A different tab, host or conflicting posting ID stops the send. Shared sites require matching tenants.
+Recognized Paylocity, JazzHR, Talemetry, Greenhouse and Workable links can match by ID alone. For an unknown URL shape,
+verify the company and posting, record the exact form URL as `form_url:` and approve again. This pins the URL
+through send, including the query. A hash-route posting ID only ever refuses. The same rule applies when
+SuccessFactors drops the company from a matching requisition.
+Toolkit URL loads clear approval and discard the ready-to-send hold. The digest stops listing it as waiting.
+Ask for fresh approval. Verify the job manually when no posting ID is comparable.
 
 ## Mistakes the gate catches
 

@@ -47,7 +47,7 @@ def approve(path, words, tab, url):
         if jobfiles.ai_hold(path):
             raise SystemExit("REFUSED: " + jobfiles.AI_HOLD)
         fm = jobfiles.read(path)
-        source = submit_policy.approval_source(fm, url)
+        source, pinned = submit_policy.approval_match(fm, url)
         submit_policy.check_other_jobs(path, fm, url)
     except (OSError, ValueError) as e:
         raise SystemExit("REFUSED: %s" % e)
@@ -55,7 +55,7 @@ def approve(path, words, tab, url):
     ready = submit_policy.is_ready_hold(hold)
     try:
         record = submit_policy.approve(path, words, tab, url, cleared_hold=hold if ready else None,
-                                       source_url=source)
+                                       source_url=source, pinned=pinned)
     except ValueError as e:
         raise SystemExit("REFUSED: %s" % e)
     _note(path, "approved to send on the user's go-ahead: %s" % record["words"], record["date"][:10],
@@ -118,6 +118,9 @@ def report(path, record, notes):
     else:
         out.append("approved: %s for %dh from %s | tab %s on %s" % (
             os.path.basename(path), submit_policy.APPROVAL_HOURS, record["date"], record["tab"][:12], record["host"]))
+    if record.get("pinned") is True:
+        out.append("pinned to this exact form URL: the send must be on it, and any change to the URL (query included) "
+                   "needs a new approval")
     m = submit_policy.mode()
     if m == "auto":
         out.append("note: settings.json says \"submit\": \"auto\"; the approval is recorded but not needed")

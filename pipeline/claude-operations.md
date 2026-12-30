@@ -401,6 +401,7 @@ All personal data lives in `profile/` (`answers.md`, `answers-private.md`, `form
 ## Workable
 
 - **Recognize:** `apply.workable.com/<co>/j/<shortcode>/apply/`.
+- **Submit hold:** the short link `apply.workable.com/j/<shortcode>` is a global posting ID, so a job file with that `url` approves on the company form without `form_url:`; another shortcode, or a company that differs from one the job file names, is refused.
 - **Tools:** `toolkit/cli/workable_form.py` (no-browser form API `apply.workable.com/api/v1/jobs/<shortcode>/form`; check during triage for required cover letters/essays and 404s), `toolkit/workable.py` (`wk_profile`, `wk_clear_optional_address`, `wk_text`, `wk_essays`, `wk_yes`, `wk_state`, `wk_submit`).
 - **Steps:**
   1. Check `cli/workable_form.py` first for field IDs and required essay/document holds.

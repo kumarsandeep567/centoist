@@ -50,6 +50,20 @@ AMAZON = "https://www.amazon.jobs/en/jobs/2841234/sde"
 ACCOUNT = "https://account.amazon.jobs/en-US/applicant/jobs/2841234/apply"
 CMS = "https://careers.northwind.example/jobs/123"
 TM = "https://apply.talemetry.com/application/11111111-2222-3333-4444-555555555555"
+WFN = "https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html"
+TENANT_FORMS = [
+    ("https://jobs.dayforcehcm.com/en-US/northwind/CANDIDATEPORTAL", "https://jobs.dayforcehcm.com/en-US/"),
+    ("https://www.paycomonline.net/v4/ats/web.php/portal/northwind", "https://www.paycomonline.net/v4/ats/web.php/portal/"),
+    ("https://app.dover.com/apply/northwind", "https://app.dover.com/apply/"),
+    ("https://www.comeet.co/jobs/northwind", "https://www.comeet.co/jobs/"),
+    ("https://www.comeet.com/jobs/northwind", "https://www.comeet.com/jobs/"),
+    (WFN + "?cid=northwind", WFN),
+    ("https://northwind.keka.com/careers/applyjob", "https://keka.com/careers/applyjob"),
+    ("https://northwind.zohorecruit.com/jobs/Careers", "https://www.zohorecruit.com/jobs/Careers"),
+    ("https://northwind.careers.hibob.com/jobs", "https://careers.hibob.com/jobs"),
+    ("https://northwind.inforcloudsuite.com/hcm", "https://inforcloudsuite.com/hcm"),
+    ("https://northwind.teamtailor.com/jobs", "https://teamtailor.com/jobs"),
+]
 PH_JOB = "https://northwind.phenompro.com/us/en/job/R12345/Backend-Engineer"
 PH_FORM = "https://northwind.phenompro.com/us/en/apply?jobSeqNo=NWUSR12345EXTERNALENUS"
 GH_SLUG = EMPLOYER.replace("careers?", "careers/jobs/backend-engineer-2?")
@@ -158,6 +172,7 @@ class PostingIds(unittest.TestCase):
             OR_URL + "/apply/section/3?token=1234567890": {"45678"},
             "https://northwind.taleo.net/careersection/external_101/jobapply.ftl?job=260001&lang=en": {"260001"},
             "https://jobs.smartrecruiters.com/Northwind/744000012345678-backend-engineer": {"744000012345678"},
+            "https://www.jobs.smartrecruiters.com/Northwind/744000012345678-backend-engineer": {"744000012345678"},
             "https://jobs.smartrecruiters.com/oneclick-ui/company/Northwind/publication/"
             "11111111-2222-3333-4444-555555555555": {"pub:11111111-2222-3333-4444-555555555555"},
             "https://www.northwind.example/careers?ashby_jid=11111111-2222-3333-4444-555555555555":
@@ -272,6 +287,338 @@ class Guard(_Settings, unittest.TestCase):
         self.ok(OR_URL + "/apply/section/4", self.path)
         self.ok(OR_URL + "/apply/section/4?token=1234567890", self.path)   # a session token is not a posting id
         self.ok("https://eabc.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/my-profile", self.path)
+
+    def test_shared_tenant_required_at_approval_and_send(self):
+        for form, missing in TENANT_FORMS:
+            with self.subTest(form=form):
+                self.assertEqual(sp.board(form)[1], "northwind")
+                self.assertIsNone(sp.board(missing)[1])
+                self.assertFalse(sp.posting_ids(form))
+                self.approve(form)
+                step = form + ("&" if "?" in form else "?") + "step=review"
+                sp.approval_source({"url": form}, step)
+                self.ok(step)
+                for changed in (form.replace("northwind", "contoso"), missing):
+                    for left, right in ((form, changed), (changed, form)):
+                        reason = ("URL shape not recognized" if missing in (left, right) else
+                                  r"\(tenant \w+\).*tab names .*\(tenant \w+\)")
+                        with self.assertRaisesRegex(ValueError, reason):
+                            sp.approval_source({"url": left}, right)
+                    reason = ("tenant changed or cannot be verified" if sp.board(form)[0] == sp.board(changed)[0]
+                              else "this tab is now on")
+                    self.assertIn(reason, self.refused(changed, tab=TAB))
+
+    def test_unreadable_tenant_cannot_use_matching_id(self):
+        form = WFN + "?jobId=123&cid=northwind"
+        self.approve(form)
+        for cid in ("", "%20", "%2F", "northwind&cid=contoso", "northwind&cid="):
+            self.assertIn("tenant changed or cannot be verified", self.refused(form.replace("northwind", cid), tab=TAB))
+        self.approve(EMBED)
+        self.assertIn("tenant changed or cannot be verified", self.refused(EMBED.replace("for=northwind&", ""), tab=TAB))
+
+    def test_shared_site_without_tenants_needs_positive_id(self):
+        for form in (TM, "https://recruiting.paylocity.com/Recruiting/Jobs/Apply/123",
+                     "https://app.jazz.co/apply/job/Nw123"):
+            with self.subTest(form=form):
+                self.approve(form)
+                self.ok(form + "?step=review")
+                alias = form.replace("https://", "https://www.")
+                self.assertTrue(sp.tenant_conflict(form, alias))
+                self.assertIn("this tab is now on", self.refused(alias, tab=TAB))
+                missing = form.rsplit("/", 1)[0] + "/"
+                self.assertIn("site-wide posting ID changed or is missing", self.refused(missing, tab=TAB))
+                with self.assertRaisesRegex(ValueError, "URL shape not recognized"):
+                    sp.approval_source({"url": missing}, missing + "review")
+
+    def test_paylocity_details_and_jazzhr_tokens(self):
+        root = "https://recruiting.paylocity.com/Recruiting/Jobs/"
+        for source, form, posting in [
+            (root + "Details/1234567", root + "Apply/1234567", "1234567"),
+            ("https://app.jazz.co/apply/job/AbCdEfGhIj", "https://app.jazz.co/apply/AbCdEfGhIj", "AbCdEfGhIj"),
+        ]:
+            with self.subTest(form=form):
+                for url in (source, form):
+                    self.assertEqual(sp.posting_ids(url), {posting})
+                for extra in ({}, {"form_url": form}):
+                    sp.approval_source({"url": source, **extra}, form)
+                self.approve(source)
+                self.ok(form)
+                other = form.replace(posting, "9876543" if posting.isdigit() else posting.lower())
+                with self.assertRaisesRegex(ValueError, "url names " + posting + ".*tab names " + other.split("/")[-1]):
+                    sp.approval_source({"url": source}, other)
+                self.assertIn("site-wide posting ID changed", self.refused(other, tab=TAB))
+
+    def test_static_hosts_and_routes_cannot_authorize_another_form(self):
+        for left, right in [
+            ("recruit.zohorecruit.com/recruit/Apply.na?digest=AAAA", "recruit.zohorecruit.com/recruit/Apply.na?digest=BBBB"),
+            ("mingle-portal.inforcloudsuite.com/hcm/a", "mingle-portal.inforcloudsuite.com/hcm/b"),
+            ("www.www.keka.com/careers/a", "www.www.keka.com/careers/b"),
+            ("careers.hibob.com/jobs/123", "careers.hibob.com/jobs/123/apply"),
+            ("careers.teamtailor.com/jobs/123", "careers.teamtailor.com/jobs/123/apply"),
+            ("jobs.workable.com/view/abcdef/role-a", "jobs.workable.com/view/zyxwvu/role-b"),
+            ("jobs.jobvite.com/careers/job/apply", "jobs.jobvite.com/job/apply"),
+            ("jobs.jobvite.com/careers/%20/job/oX1", "jobs.jobvite.com/%20/job/oX1"),
+            ("job-boards.greenhouse.io/jobs/123", "job-boards.greenhouse.io/jobs/123/apply"),
+            ("myjobs.adp.com/auth/apply", "myjobs.adp.com/auth/cx"),
+            ("app.dover.com/apply/a/" + TM.split("/")[-1], "app.dover.com/apply/a/" + TM.split("/")[-1]),
+            ("jobs.dayforcehcm.com/unknown/jobs/123", "jobs.dayforcehcm.com/elsewhere/jobs/123"),
+            ("jobs.dayforcehcm.com/en-US/CandidatePortal/jobs/123", "jobs.dayforcehcm.com/CandidatePortal/jobs/123"),
+            ("jobs.dayforcehcm.com/en-US/a%2Fb/CandidatePortal", "jobs.dayforcehcm.com/en-US/c%2Fd/CandidatePortal"),
+            ("www.paycomonline.net/unknown/jobs/123", "www.paycomonline.net/elsewhere/jobs/123"),
+        ]:
+            a, b = "https://" + left, "https://" + right
+            with self.subTest(a=a):
+                self.assertIsNone(sp.board(a)[1])
+                self.assertIsNone(sp.board(b)[1])
+                self.assertFalse(sp._form_handoff(a, b))
+                with self.assertRaisesRegex(ValueError, "URL shape not recognized"):
+                    sp.approval_source({"url": a, "apply_url": b}, b)
+                self.assertTrue(sp.approval_match({"url": a, "form_url": b}, b)[1])
+                self.approve(a)  # Simulate a stored approval from before the policy change.
+                self.assertIn("tenant changed or cannot be verified", self.refused(b, tab=TAB))
+
+    def test_subdomain_company_and_regional_zoho(self):
+        for suffix in ("careers.northwind.teamtailor.com", "careers.northwind.keka.com", "careers.northwind.hibob.com",
+                       "northwind.careers.hibob.com", "northwind.zohorecruit.eu", "northwind.zohorecruit.in"):
+            with self.subTest(suffix=suffix):
+                form = "https://" + suffix + "/jobs/123"
+                other = form.replace("northwind", "contoso")
+                self.assertEqual(sp.board(form.upper())[1], "northwind")
+                sp.approval_source({"url": form}, form + "/apply")
+                with self.assertRaisesRegex(ValueError, r"\(tenant northwind\).*tab names .*\(tenant contoso\)"):
+                    sp.approval_source({"url": form}, other)
+                self.approve(form)
+                self.ok(form + "/apply")
+                self.assertIn("this tab is now on", self.refused(other, tab=TAB))
+
+    def test_alternate_tenant_routes_with_matching_ids(self):
+        day = "https://jobs.dayforcehcm.com/"
+        pc = "https://www.paycomonline.net/v4/ats/web.php/"
+        for form in (
+            day + "northwind/CANDIDATEPORTAL/jobs/1002/apply",
+            "https://US232.DAYFORCEHCM.COM/CandidatePortal/en-US/northwind/Posting/View/123",
+            "https://us58.dayforcehcm.com/CandidatePortal/northwind/Posting/View/1234",
+            pc + "jobs/ViewJobDetails?job=300001&clientkey=northwind",
+            WFN.replace("//", "//www.") + "?jobId=9001&cid=northwind",
+            WFN + "?jobId=9001&client=northwind",
+            "https://recruiting.adp.com/srccar/public/RTI.home?r=123&c=northwind",
+            "https://ats.rippling.com/en-gb/northwind/jobs/" + TM.split("/")[-1],
+        ):
+            with self.subTest(form=form):
+                self.assertEqual(sp.board(form)[1], "northwind")
+                self.assertTrue(sp.posting_ids(form))
+                other = form.replace("northwind", "contoso")
+                encoded = form.replace("northwind", "%4EORTHWIND")
+                sp.approval_source({"url": form}, encoded)
+                self.approve(form)
+                self.ok(encoded)
+                with self.assertRaisesRegex(ValueError, r"\(tenant northwind\).*tab names .*\(tenant contoso\)"):
+                    sp.approval_source({"url": form, "form_url": other}, other)
+                self.assertIn("tenant changed or cannot be verified", self.refused(other, tab=TAB))
+        for left, right in (
+            (day + "northwind/CANDIDATEPORTAL/jobs/1002", day + "en-US/northwind/CANDIDATEPORTAL/jobs/1002/apply"),
+            (pc + "jobs/ViewJobDetails?job=300001&clientkey=AAA111", pc + "portal/AAA111/jobs/300001/apply"),
+            (WFN + "?jobId=9001&client=northwind", WFN + "?jobId=9001&cid=northwind"),
+        ):
+            with self.subTest(left=left):
+                sp.approval_source({"url": left}, right)
+                self.approve(left)
+                self.ok(right)
+
+    def test_ambiguous_tenant_is_not_an_id_only_route(self):
+        for url in (WFN + "?cid=a1&cid=b2&jobId=9001", WFN + "?cid=nw&client=lark&client=lark&jobId=86721",
+                    WFN + "?cid=nw&cid=nw&client=lark&jobId=86721",
+                    "https://www.paycomonline.net/portal/a1/jobs/9001?clientkey=b2",
+                    "https://career4.successfactors.com/career?company=&career_job_req_id=9001",
+                    "https://recruiting.paylocity.com/unknown?jobId=9001"):
+            with self.subTest(url=url):
+                self.assertIsNone(sp.board(url)[1])
+                with self.assertRaisesRegex(ValueError, "URL shape not recognized"):
+                    sp.approval_source({"url": url}, url)
+                self.approve(url)
+                reason = "site-wide posting ID changed" if "paylocity" in url else "tenant changed or cannot be verified"
+                self.assertIn(reason, self.refused(url.replace("a1", "c3").replace("b2", "d4"), tab=TAB))
+
+    def test_company_routes_and_locales(self):
+        uid = "a1bf9d3e-123a-416c-b2c5-ff773dcb0ca8"
+        for route in (
+            "northwind.fa.oraclecloud.com/hcmUI/en/sites/CX_8/job/86721/apply/section/2",
+            "jobs.ashbyhq.com/northwind%20Labs/" + uid + "/application#/review",
+            "jobs.talemetry.com/northwind/jobs/86721",
+            "jobs.dayforcehcm.com/en-US/northwind/SKYCAREERS/jobs/86721",
+            "jobs.dayforcehcm.com/zh-Hant-TW/northwind/CandidatePortal/jobs/86721",
+            "us83.dayforcehcm.com/CandidatePortal/zh-Hans/northwind/Posting/View/86721",
+            "us83.dayforcehcm.com/CandidatePortal/zh-Hant-TW/northwind/Posting/View/86721",
+            "jobs.dayforcehcm.com/en-US/hp/CandidatePortal/jobs/86721",
+            "us83.dayforcehcm.com/CandidatePortal/hp/Posting/View/86721",
+            "jobs.dayforcehcm.com/hp/CandidatePortal/en-US/jobs/86721",
+            "phx2.tbe.taleo.net/phx2/ats/careers/requisition.jsp?org=northwind&cws=37&rid=86721&source=sky&gns=lark",
+            "jobs.dover.com/northwind/" + uid,
+            "northwind.na.teamtailor.com/jobs/86721",
+            "northwind.us-west.paycomonline.net/jobs/86721",
+            "apply.clearcompany.com/northwind?jobId=86721",
+            "chp.tbe.taleo.net/career/application?org=northwind&jobId=86721",
+            "workforcenow.adp.com/mascsr/default?client=sky&cid=northwind&jobId=86721",
+            "jobs.lever.co/northwind/" + uid + "/apply#/step/2",
+        ):
+            with self.subTest(route=route):
+                form = "https://" + route
+                slug = "hp" if "/hp/" in route else "northwind"
+                tenant = "northwind labs" if "%20" in route else slug
+                self.assertEqual(sp.board(form)[1], tenant)
+                other = form.replace(slug, "contoso")
+                source = form.partition("#")[0]
+                for extra in ({}, {"form_url": form}):
+                    self.assertEqual(sp.approval_match({"url": source, **extra}, form), (None, False))
+                    with self.assertRaisesRegex(ValueError, r"tenant .*tenant contoso"):
+                        sp.approval_source({"url": source, **extra}, other)
+                self.approve(source)
+                self.ok(form)
+                reason = "tenant changed" if sp.board(other)[0] == sp.board(form)[0] else "this tab is now on"
+                self.assertIn(reason, self.refused(other, tab=TAB))
+
+    def test_site_wide_routes_with_suffixes(self):
+        uid = "f3ebc7b0-1855-4d03-8cc1-acb4ce96afef"
+        pay = "https://recruiting.paylocity.com/Recruiting/Jobs/"
+        jazz = "https://app.jazz.co/apply/"
+        tm = "https://apply.talemetry.com/application/" + uid
+        gh = "https://boards.greenhouse.io/embed/job_app?token=86721"
+        for source, form, posting, other in [
+            (pay + "Details/86721/Analyst", pay + "Apply/86721/Sky-Labs/Analyst%2FLead?source=Sky#/step2", "86721", "86722"),
+            (pay.replace("//", "//2000") + "Details/86721", pay.replace("//", "//2000") + "Apply/86721#/step2",
+             "86721", "86722"),
+            (jazz + "job/SkYvAn", jazz + "SkYvAn/Data-Analyst", "SkYvAn", "skyvan"),
+            (tm, tm + "/step/2", uid, uid.replace("f3eb", "f4eb")),
+            (gh, gh + "&source=sky", "86721", "86722"),
+            ("https://job-boards.greenhouse.io/northwind/jobs/86721", gh, "86721", "86722"),
+        ]:
+            with self.subTest(form=form):
+                self.assertEqual(sp.posting_ids(form), {posting})
+                changed = form.replace(posting, other)
+                for extra in ({}, {"form_url": form}):
+                    self.assertFalse(sp.approval_match({"url": source, **extra}, form)[1])
+                    with self.assertRaisesRegex(ValueError, posting + ".*tab names " + other):
+                        sp.approval_source({"url": source, **extra}, changed)
+                self.approve(form)
+                self.ok(form.partition("#")[0] + "#/review")
+                self.assertIn("posting ID changed", self.refused(changed, tab=TAB))
+
+    def test_shared_fragments_supply_no_evidence(self):
+        for url in (
+            WFN + "#/?cid=northwind&jobId=86721",
+            "https://jobs.lever.co/#/northwind/86721",
+            "https://recruiting.paylocity.com/#/Recruiting/Jobs/Apply/86721",
+            "https://boards.greenhouse.io/embed/job_app#/?token=86721",
+            "https://career8.successfactors.com/talentcommunity/apply/86721#/?company=northwind",
+        ):
+            with self.subTest(url=url):
+                base = url.partition("#")[0]
+                self.assertIsNone(sp.board(url)[1])
+                self.assertIsNone(sp._route_id(*sp._split(url)))
+                # The hash route's id is read, but only as conflict evidence: never a posting id, tenant or route.
+                self.assertEqual(sp.posting_ids(url), sp.posting_ids(base))
+                self.assertLessEqual(sp.fragment_ids(url), {"86721"})
+                if "jobId" in url or "Apply" in url:
+                    self.assertEqual(sp.fragment_ids(url), {"86721"})
+                with self.assertRaisesRegex(ValueError, "URL shape not recognized"):
+                    sp.approval_source({"url": url}, url)
+                with self.assertRaisesRegex(ValueError, "URL shape not recognized"):
+                    sp.approval_source({"url": base}, base)
+        self.assertEqual(sp.posting_ids("https://northwind.example/#!/jobs/86721"), {"86721"})
+        self.assertEqual(sp.fragment_ids("https://northwind.example/#!/jobs/86721"), set())
+
+    def test_shared_hash_route_ids_only_refuse(self):
+        careers = "https://northwind.bamboohr.com/careers"
+        # At approval: a hash route id that differs from the job file's (or the tab's own) refuses.
+        self.assertEqual(sp.sweep_verdict({"url": careers + "#/jobs/86721"}, careers + "#/jobs/86721"), "ok")
+        self.assertRegex(sp.sweep_verdict({"url": careers + "#/jobs/86721"}, careers + "#/jobs/86722"),
+                         "url names 86721.*tab names 86722")
+        self.assertRegex(sp.sweep_verdict({"url": careers + "?jobId=86721"}, careers + "?jobId=86721#/jobs/86722"),
+                         "hash route names posting 86722, not 86721")
+        wfn = WFN + "?cid=northwind&jobId=86721"
+        self.assertEqual(sp.sweep_verdict({"url": wfn}, wfn + "#/?cid=contoso&jobId=86721"), "ok")
+        self.assertRegex(sp.sweep_verdict({"url": wfn}, wfn + "#/?jobId=86722"), "86722")
+        # A fragment cannot rescue a pin either.
+        form = "https://jobs.dayforcehcm.com/express/start"
+        self.assertRegex(sp.sweep_verdict({"url": form + "#/jobs/86721", "form_url": form}, form + "#/jobs/86722"),
+                         "url names 86721.*tab names 86722")
+        # At send: the same tab moving to another posting of the same company refuses; SPA steps still pass.
+        self.approve(careers + "#/jobs/111")
+        for step in ("#/jobs/111", "#/jobs/111/apply", "#/step/2", "#/review", ""):
+            self.ok(careers + step)
+        self.assertIn("another posting (222)", self.refused(careers + "#/jobs/222", tab=TAB))
+        self.assertIn("another posting (222)", self.refused(careers + "?jobId=222", tab=TAB))
+        sp.clear(self.path)
+        self.approve(careers)
+        self.ok(careers + "#/jobs/222")  # nothing to compare: the approval named no posting
+        sp.clear(self.path)
+        self.approve(wfn)
+        self.ok(wfn + "#/step/2")
+        self.assertIn("another posting (86722)", self.refused(wfn + "#/?jobId=86722", tab=TAB))
+        sp.clear(self.path)
+        # The round-2 spoof routes still supply nothing that passes.
+        for url in (WFN + "#/?company=northwind&jobId=86721", WFN + "#/?cid=northwind&jobId=86721",
+                    "https://recruiting.paylocity.com/#/Recruiting/Jobs/Apply/86721"):
+            with self.subTest(url=url):
+                self.assertIn("URL shape not recognized", sp.sweep_verdict({"url": url}, url))
+
+    def test_round4_route_fixes(self):
+        embed = "https://app.greenhouse.io/embed/job_app?for=northwind&token=4411"
+        self.assertEqual(sp.board(embed), ("app.greenhouse.io", "northwind"))
+        self.assertEqual(sp.sweep_verdict({"url": "https://job-boards.greenhouse.io/northwind/jobs/4411"}, embed), "ok")
+        self.assertRegex(sp.sweep_verdict({"url": "https://job-boards.greenhouse.io/contoso/jobs/4411"}, embed),
+                         "tenant contoso.*tenant northwind")
+        token = "https://boards.greenhouse.io/embed/job_app?token=4411"
+        self.assertEqual(sp.sweep_verdict({"url": token}, token.replace("boards.", "app.")), "ok")
+        self.assertRegex(sp.sweep_verdict({"url": token}, token.replace("boards.", "app.").replace("4411", "4412")),
+                         "4411.*tab names 4412")
+        for url in ("https://tbe.taleo.net/ats/a", "https://careers.tbe.taleo.net/ats/a",
+                    "https://jobs.dayforcehcm.com/en/CandidatePortal/apply",
+                    "https://jobs.dayforcehcm.com/CandidatePortal/en/Posting/View/123",
+                    "https://jobs.dayforcehcm.com/en-US/sites/northwind/jobs/123"):
+            with self.subTest(url=url):
+                self.assertIsNone(sp.board(url)[1])
+        self.assertEqual(sp.board("https://careers.tbe.taleo.net/ats/a?org=NORTHWIND")[1], "northwind")
+        self.assertEqual(sp.board("https://jobs.dayforcehcm.com/en-US/hp/CandidatePortal/jobs/1")[1], "hp")
+        tbe = "https://www.phx2.tbe.taleo.net/phx2/ats/careers/apply.jsp?org=NORTHWIND&rid=4411"
+        self.assertEqual((sp.board(tbe)[1], sp.posting_ids(tbe)), ("northwind", {"4411"}))
+        self.assertEqual(sp.posting_ids("https://www.jobs.talemetry.com/northwind/jobs/4411"), {"tm:4411"})
+        uid = "a1bf9d3e-123a-416c-b2c5-ff773dcb0ca8"
+        form = "https://apply.talemetry.com/application/" + uid
+        self.assertEqual(sp.sweep_verdict({"url": "https://www.jobs.talemetry.com/northwind/jobs/4411", "form_url": form},
+                                          form + "/step/2"), "ok")
+
+    def test_more_static_routes_and_non_ascii_tenants(self):
+        for route in (
+            "olivia.paradox.ai", "hrmdirect.clearcompany.com", "pcs.eightfold.ai", "my.isolvedhire.com",
+            "candidate.zohorecruit.com", "external.icims.com", "boards.greenhouse.io/confirmation",
+            "jobs.lever.co/thanks", "jobs.ashbyhq.com/candidate", "jobs.smartrecruiters.com/confirmation",
+            "jobs.jobvite.com/careers/signin", "jobs.jobvite.com/%E2%84%AAite/job/Sky86721",
+            "workforcenow.adp.com/mascsr?cid=%E2%84%AAite", "\u212aite.keka.com/jobs",
+            *("app.dover.com/apply/" + c + "/a1bf9d3e-123a-416c-b2c5-ff773dcb0ca8" for c in "abc"),
+        ):
+            with self.subTest(route=route):
+                url = "https://" + route
+                self.assertIsNone(sp.board(url)[1])
+                self.assertIn("URL shape not recognized", sp.sweep_verdict({"url": url}, url))
+
+    def test_sweep_verdict_only_checks_approval_urls(self):
+        wrong = JOB_URL.replace("northwind", "contoso")
+        fields = {"url": JOB_URL}
+        with mock.patch.object(sp, "mode", side_effect=AssertionError), mock.patch.object(sp, "load", side_effect=AssertionError):
+            self.assertEqual(sp.sweep_verdict(fields, JOB_URL), "ok")
+            with self.assertRaisesRegex(ValueError, "tenant contoso") as err:
+                sp.approval_source(fields, wrong)
+            self.assertEqual(sp.sweep_verdict(fields, wrong), str(err.exception))
+            self.assertIn("could not be read", sp.sweep_verdict(fields, "invalid"))
+        self.assertEqual(fields, {"url": JOB_URL})
+        self.assertFalse(self.approvals.exists())
+
+    def test_tenant_tokens_are_not_posting_ids(self):
+        for form in ("https://app.dover.com/apply/northwind2", "https://www.comeet.co/jobs/123.456",
+                     "https://www.comeet.com/jobs/123.456"):
+            self.assertFalse(sp.posting_ids(form), form)
+            self.assertEqual(sp.posting_ids(form + "/" + TM.split("/")[-1]), sp.posting_ids(TM))
 
     def test_smartrecruiters_oneclick_form(self):
         form = ("https://jobs.smartrecruiters.com/oneclick-ui/company/Northwind/publication/"
@@ -469,6 +816,16 @@ class ApproveCli(_Settings, unittest.TestCase):
         self.assertIsNotNone(datetime.datetime.fromisoformat(data["date"]).tzinfo)
         self.assertTrue(out.startswith("approved: "), out)
         self.assertTrue(sp.guard(WD_URL + "/apply/applyManually", self.path, tab=TAB))
+
+    def test_report_says_when_the_approval_is_pinned(self):
+        form = "https://jobs.dayforcehcm.com/express/start"
+        self.write(extra="form_url: %s\n" % form)
+        rec, out = self.run_approve(url=form)
+        self.assertTrue(rec["pinned"])
+        self.assertIn("pinned to this exact form URL", out)
+        self.write()
+        rec, out = self.run_approve()
+        self.assertNotIn("pinned", out)
 
     def test_refusals(self):
         self.write()
@@ -921,6 +1278,243 @@ class ApprovalRunner(_Settings, unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, "REFUSED"):
                     self.record(path)
                 self.send(path, False)
+
+    def test_shapes_outside_the_table_require_an_exact_url_pin(self):
+        unknown = "https://jobs.dayforcehcm.com/express/teams/northwind?role=sky"
+        known = "https://jobs.dayforcehcm.com/en-US/northwind/CandidatePortal/jobs/86721"
+        for source, form in (
+            (unknown, unknown),
+            (known, unknown),
+            (unknown, known),
+            (CMS, "https://jobs.ashbyhq.com/forms/sky/preview/start?lang=en"),
+            (CMS, "https://apply.workable.com/teams/northwind/quick?role=sky"),
+            (CMS, "https://recruiting.paylocity.com/candidate/start?role=sky"),
+            (CMS, "https://app.dover.com/apply/b/a1bf9d3e-123a-416c-b2c5-ff773dcb0ca8"),
+        ):
+            with self.subTest(source=source, form=form):
+                path = self.job(url=source, apply_url=form)
+                self.pg.url = form + "#/review"
+                hint = sp._UNKNOWN_FORM
+                self.assertEqual(sp.sweep_verdict({"url": source, "apply_url": form}, self.pg.url), hint)
+                with self.assertRaisesRegex(SystemExit, hint):
+                    self.record(path)
+                self.send(path, False)
+                drift = form + ("&" if "?" in form else "?") + "step=next"
+                self.assertEqual(sp.sweep_verdict({"url": source, "form_url": drift}, form), hint)
+                sp.approval_source({"url": source}, form, opening=True)
+                jobfiles.set_fields(path, {"form_url": form + "#/start"})
+                self.record(path)
+                record = sp.load()[NAME]
+                self.assertTrue(record["pinned"])
+                source_ids = set() if source == CMS else sp.posting_ids(source)
+                self.assertEqual(set(record["ids"]), source_ids | sp.posting_ids(form))
+                self.send(path, True)
+                self.pg.url = form + "#/step/2"
+                self.send(path, True)
+                for changed in (drift, form.replace("https:", "http:"), form.replace(".com/", ".com/other/")):
+                    with self.assertRaisesRegex(sp.Refused, "outside the approved exact form URL"):
+                        sp.guard(changed, path, tab=TAB)
+                self.pg.url = drift
+                self.send(path, False)
+                sp.clear(path)
+
+    def test_sweep_shapes_from_saved_job_urls(self):
+        hint = ("URL shape not recognized: verify this is the job's company and posting, then record this exact form URL "
+                "as form_url: and approve again")
+        self.assertEqual(sp._UNKNOWN_FORM, hint)
+        tbe = "https://phx2.tbe.taleo.net/phx2/ats/careers/"
+        listing = tbe + "requisition.jsp?org=NORTHWIND&cws=37&rid=4411&source=sky&gns=lark"
+        form = tbe + "apply.jsp?org=NORTHWIND&cws=37&rid=4411"
+        self.assertEqual(sp.board(form)[1], "northwind")
+        self.assertEqual(sp.posting_ids(form), {"4411"})
+        self.assertEqual(sp.sweep_verdict({"url": listing}, form), "ok")
+        self.assertRegex(sp.sweep_verdict({"url": listing}, form.replace("4411", "4412")), "url names 4411.*tab names 4412")
+        self.assertRegex(sp.sweep_verdict({"url": listing}, form.replace("NORTHWIND", "CONTOSO")),
+                         "tenant northwind.*tenant contoso")
+        for embed in ("https://boards.greenhouse.io/embed/job_app?token=4411&gh_src=sky12",
+                      "https://app.greenhouse.io/embed/job_app?token=4411&gh_src=sky12"):
+            for source in (embed, "https://job-boards.greenhouse.io/northwind/jobs/4411"):
+                self.assertEqual(sp.sweep_verdict({"url": source}, embed), "ok")
+                self.assertRegex(sp.sweep_verdict({"url": source}, embed.replace("4411", "4412")), "4411.*tab names 4412")
+        self.assertEqual(sp.posting_ids("https://app.greenhouse.io/embed/job_app?token=4411"), {"4411"})
+        # Tabs that name no company need the exact-URL pin.
+        for source, tab in (
+            ("https://myjobs.adp.com/apply/cx/job/4411", "https://myjobs.adp.com/apply/cx/job/4411"),
+            (WFN + "?cid=northwind&jobId=4411", "https://myjobs.adp.com/apply/cx/job/4411"),
+        ):
+            with self.subTest(tab=tab):
+                self.assertEqual(sp.sweep_verdict({"url": source, "apply_url": tab}, tab), hint)
+                self.assertEqual(sp.sweep_verdict({"url": source, "form_url": tab}, tab), "ok")
+                self.assertTrue(sp.approval_match({"url": source, "form_url": tab}, tab)[1])
+                self.assertRegex(sp.sweep_verdict({"url": source, "form_url": tab}, tab.replace("4411", "4412")),
+                                 hint + "|4411.*4412")
+
+    def test_talemetry_posting_opens_a_site_wide_application(self):
+        uid = "a1bf9d3e-123a-416c-b2c5-ff773dcb0ca8"
+        source = "https://jobs.talemetry.com/northwind/jobs/4411"
+        form = "https://apply.talemetry.com/application/" + uid
+        self.pg.url = form + "/step/4"
+        path = self.job(url=source, apply_url=form)
+        with self.assertRaisesRegex(SystemExit, "record its URL as form_url:"):
+            self.record(path)  # a scraped apply_url does not verify the handoff
+        self.send(path, False)
+        sp.approval_source({"url": source}, form, opening=True)  # what the toolkit opener checks
+        jobfiles.set_fields(path, {"apply_url": "", "form_url": form})
+        self.record(path)
+        record = sp.load()[NAME]
+        self.assertNotIn("pinned", record)
+        self.assertEqual(record["source_url"], source)
+        self.assertEqual(set(record["ids"]), {"tm:4411", uid})
+        self.send(path, True)
+        self.pg.url = form + "/step/3"
+        self.send(path, True)
+        self.pg.url = form.replace("a1bf", "b2bf") + "/step/4"
+        self.send(path, False)
+        sp.clear(path)
+        other = form.replace("a1bf", "b2bf")
+        with self.assertRaisesRegex(ValueError, "form_url names .*tab names b2bf"):
+            sp.approval_source({"url": source, "form_url": form}, other + "/step/4")
+
+    def test_workable_short_link_is_a_global_posting(self):
+        short = "https://apply.workable.com/j/SKY4411"
+        form = "https://apply.workable.com/northwind/j/SKY4411/apply"
+        self.assertEqual(sp._route_id(*sp._split(short)), "sky4411")
+        for tab in (form, form.removesuffix("apply"), short):
+            with self.subTest(tab=tab):
+                self.assertFalse(sp.approval_match({"url": short}, tab)[1])
+        self.assertRegex(sp.sweep_verdict({"url": short}, form.replace("SKY4411", "SKY4412")), "sky4411.*tab names sky4412")
+        # The code is global, so another company label alone is not evidence; a known tenant that disagrees is.
+        self.assertEqual(sp.sweep_verdict({"url": short}, form.replace("northwind", "contoso")), "ok")
+        self.assertRegex(sp.sweep_verdict({"url": short, "apply_url": form}, form.replace("northwind", "contoso")),
+                         "apply_url names .*tenant northwind.*tenant contoso")
+        self.assertEqual(sp.posting_ids("https://apply.workable.com/j/%E2%84%AA4411"), set())
+        self.pg.url = form
+        path = self.job(url=short)
+        self.record(path)
+        self.assertNotIn("pinned", sp.load()[NAME])
+        self.send(path, True)
+        self.pg.url = form.replace("SKY4411", "SKY4412")
+        self.send(path, False)
+        self.pg.url = form.replace("northwind", "contoso")
+        self.send(path, False)
+        sp.clear(path)
+
+    def test_pin_cannot_override_conflicting_evidence(self):
+        form = "https://jobs.dayforcehcm.com/express/start"
+        source = "https://jobs.dayforcehcm.com/en-US/northwind/CandidatePortal/jobs/86721"
+        for wrong, reason in ((source.replace("northwind", "contoso"), "tenant northwind.*tenant contoso"),
+                              (source.replace("86721", "86722"), "url names 86721.*apply_url names 86722")):
+            with self.assertRaisesRegex(ValueError, reason):
+                sp.approval_source({"url": source, "apply_url": wrong, "form_url": form}, form)
+        with self.assertRaisesRegex(ValueError, "url names 86721.*tab names 86722"):
+            sp.approval_source({"url": source, "form_url": form + "?jobId=86722"}, form + "?jobId=86722")
+
+    def test_scraped_destination_cannot_verify_a_handoff(self):
+        for source, wrong in (
+            (WFN + "?cid=northwind&jobId=86721", "https://myjobs.adp.com/contoso/cx/apply"),
+        ):
+            with self.subTest(source=source):
+                self.pg.url = wrong
+                path = self.job(url=source, apply_url=wrong)
+                with self.assertRaisesRegex(SystemExit, "record its URL as form_url:"):
+                    self.record(path)
+                self.send(path, False)
+                self.pg.url = wrong.replace("contoso", "northwind")
+                jobfiles.set_fields(path, {"form_url": self.pg.url})
+                with self.assertRaisesRegex(SystemExit, "apply_url names .*tenant contoso.*tenant northwind"):
+                    self.record(path)
+                self.send(path, False)
+
+    def test_successfactors_requires_verified_form_and_company_requisition(self):
+        base = "https://career4.successfactors.com/"
+        source = base + "career?company=northwind&career_job_req_id=83761"
+        form = base + "talentcommunity/apply/83761"
+        self.pg.url = form
+        path = self.job(url=source)
+        for apply_url in ("", form):
+            jobfiles.set_fields(path, {"apply_url": apply_url})
+            with self.assertRaisesRegex(SystemExit, "URL shape not recognized.*form_url:"):
+                self.record(path)
+            self.send(path, False)
+        sp.approval_source({"url": source}, form, opening=True)
+        jobfiles.set_fields(path, {"form_url": form})
+        self.record(path)
+        self.assertEqual(sp.load()[NAME]["source_url"], source)
+        self.send(path, True)
+        sp.guard(form + "#/review", path, tab=TAB)
+        for changed in (form + "?company=contoso", form + "?locale=en", form.replace("83761", "83762"), base + "career"):
+            with self.assertRaisesRegex(sp.Refused, "outside the approved SuccessFactors form"):
+                sp.guard(changed, path, tab=TAB)
+        sp.clear(path)
+        self.assertTrue(sp.approval_match({"url": form, "form_url": form}, form)[1])
+        for bad in (source.replace("83761", "83762"), source.replace("northwind", "")):
+            with self.assertRaisesRegex(ValueError, "cannot verify the tenant"):
+                sp.approval_source({"url": bad, "form_url": form}, form)
+        with self.assertRaisesRegex(ValueError, "tenant contoso.*tenant northwind"):
+            sp.approval_source({"url": source.replace("northwind", "contoso"), "apply_url": source,
+                                "form_url": form}, form)
+
+    def test_secondary_links_with_and_without_a_recorded_company_form(self):
+        uid = "11111111-2222-3333-4444-555555555555"
+        for source, form, posting in [
+            ("https://apply.workable.com/j/ABCDEFAB", "https://apply.workable.com/northwind/j/ABCDEFAB/apply", "abcdefab"),
+            ("https://northwind.example/2026/careers?ashby_jid=" + uid, "https://jobs.ashbyhq.com/northwind/" + uid, uid),
+            (CMS + "?ashby_jid=" + uid, "https://jobs.ashbyhq.com/northwind/" + uid + "/application", uid),
+            ("https://jobs.jobvite.com/careers/northwind/job/oX1", "https://jobs.jobvite.com/northwind/job/oX1/apply", "ox1"),
+            (WFN + "?cid=" + uid + "&jobId=123", "https://myjobs.adp.com/northwind/cx/apply", "123"),
+        ]:
+            with self.subTest(source=source):
+                path = self.job(url=source, extra='hold: "%s"\n' % sp.READY_HOLD)
+                self.pg.url = form
+                for apply_url in ("", form):
+                    jobfiles.set_fields(path, {"apply_url": apply_url})
+                    if "ashby_jid" in source or "jobvite.com" in source or "workable.com" in source:
+                        self.record(path)
+                        self.send(path, True)
+                        sp.clear(path)
+                    else:
+                        with self.assertRaisesRegex(SystemExit, "record its URL as form_url:"):
+                            self.record(path)
+                        self.assertEqual(jobfiles.read(path)["hold"], sp.READY_HOLD)
+                        self.send(path, False)
+                sp.approval_source({"url": source}, form, opening=True)
+                jobfiles.set_fields(path, {"apply_url": "", "form_url": form})
+                self.pg.url = form.replace("northwind", "contoso")
+                with self.assertRaisesRegex(SystemExit, "tenant northwind.*tenant contoso"):
+                    self.record(path)
+                self.send(path, False)
+                self.pg.url = form
+                self.record(path)
+                self.assertEqual(sp.load()[NAME]["ids"], [posting])
+                self.send(path, True)
+                self.pg.url = form.replace("northwind", "contoso")
+                self.send(path, False)
+                self.pg.url = source
+                # Both Jobvite paths still identify the approved host, tenant and posting.
+                self.send(path, source.startswith("https://jobs.jobvite.com/"))
+                sp.clear(path)
+
+    def test_secondary_links_cannot_override_conflicting_sources(self):
+        for source, form, reason in [
+            ("https://apply.workable.com/j/ABC123", "https://apply.workable.com/northwind/j/ABC456/apply",
+             "url names abc123.*tab names abc456"),
+            (CMS + "?ashby_jid=11111111-2222-3333-4444-555555555555",
+             "https://jobs.ashbyhq.com/northwind/99999999-2222-3333-4444-555555555555/application",
+             "url names 11111111.*tab names 99999999"),
+            ("https://jobs.jobvite.com/careers/contoso/job/oX1", "https://jobs.jobvite.com/northwind/job/oX1/apply",
+             "tenant contoso.*tenant northwind"),
+            (WFN + "?cid=nw123&jobId=123", "https://myjobs.adp.com/northwind/cx/apply?jobId=456",
+             "url names 123.*tab names 456"),
+        ]:
+            with self.subTest(source=source):
+                self.pg.url = form
+                path = self.job(url=source, extra="form_url: %s\n" % form)
+                with self.assertRaisesRegex(SystemExit, reason):
+                    self.record(path)
+                self.send(path, False)
+        adp = "https://myjobs.adp.com/northwind/cx/apply"
+        with self.assertRaisesRegex(ValueError, "tenant nw123.*tenant co456"):
+            sp.approval_source({"url": WFN + "?cid=nw123", "apply_url": WFN + "?cid=co456", "form_url": adp}, adp)
 
     def test_form_openers_record_the_destination(self):
         plan = Path(self.tmp, "plan.json")

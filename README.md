@@ -396,7 +396,7 @@ Phone alerts and two-way chat with your own Telegram bot. Set `TELEGRAM_BOT_TOKE
 
 ### Gmail verification codes
 
-Off until you record `gmail` consent and sign in to Gmail in the job-search browser. Then `pipeline/toolkit/run/gmail.py` opens one verification email at a time, for the application in progress, and prints the code or link it finds. It never replies, forwards, deletes or archives. Without consent, Claude asks you to read out the code or open the link. Notes: [`pipeline/claude-operations.md`](pipeline/claude-operations.md#gmail-verification-codes-and-links).
+Off until you record `gmail` consent and sign in to Gmail in the job-search browser. Then `pipeline/toolkit/run/gmail.py` opens one verification email at a time, for the application in progress, and prints the code or link it finds. It never replies, forwards, deletes or archives. Without consent, Claude asks you to read out the code or open the link. Notes: [`pipeline/ops/services.md`](pipeline/ops/services.md#gmail-verification-codes-and-links).
 
 ### Dice API key
 
@@ -439,7 +439,7 @@ Needs `wellfound` consent (see [Before you run it](#before-you-run-it)) and a si
 
 ### Calendar reminders
 
-`pipeline/toolkit/cli/reminders.py` turns `deadline:` fields in job files into `pipeline/reminders/deadlines.ics`, with alarms 2 days, 1 day, 6 hours and 1 hour before. Only when you ask, `pipeline/toolkit/run/gcal.py` imports it into Google Calendar in its own tab of the job-search browser. Notes: [`pipeline/claude-operations.md`](pipeline/claude-operations.md#google-calendar-reminders).
+`pipeline/toolkit/cli/reminders.py` turns `deadline:` fields in job files into `pipeline/reminders/deadlines.ics`, with alarms 2 days, 1 day, 6 hours and 1 hour before. Only when you ask, `pipeline/toolkit/run/gcal.py` imports it into Google Calendar in its own tab of the job-search browser. Notes: [`pipeline/ops/services.md`](pipeline/ops/services.md#google-calendar-reminders).
 
 ### LinkedIn outreach
 

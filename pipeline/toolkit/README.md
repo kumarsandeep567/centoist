@@ -49,6 +49,8 @@ PY
 
 On Windows, Git Bash with a quoted heredoc is the most reliable way to pipe a snippet (PowerShell can add a byte-order
 mark or re-encode the text). In PowerShell use `Get-Content -Raw script.py | ..\.venv\Scripts\browser-harness.exe`.
+`../browser-harness` runs the checkout source and keeps its daemon state apart from the
+installed `browser-harness` (the same source in this editable install), so use one launcher for a whole session.
 Keep snippet bodies ASCII. For anything long (essays, per-job answer lists), write a script file in the scratchpad that
 execs `core.py` and pipe it the same way.
 
@@ -115,7 +117,8 @@ the `python` on PATH may be the Microsoft Store stub.
 
 ## Command line (no browser)
 
-Run from `pipeline/` with `python -I -X utf8 ...`.
+Run from `pipeline/` with `python -I -X utf8 ...`. The core adds `-B`, which only stops Python writing
+`__pycache__`; add it to any command below.
 
 ### Discovery
 
@@ -154,7 +157,7 @@ python -I -X utf8 toolkit/cli/ashby_limits.py BOARD[:JOB_ID] ...                
 
 ```bash
 python -I -X utf8 toolkit/cli/set_status.py jobs/FILE.md STATUS "note" [--date D] [--event E] [--resume PATH] [--hold "..."] [--channel C]
-python -I -X utf8 toolkit/cli/release_hold.py jobs/FILE.md "<user's words>"           # release a hold (gate stops failing it)
+python -I -X utf8 toolkit/cli/release_hold.py jobs/FILE.md "<user's words>"           # removes hold:, approves every essay draft, stops all gate hold checks
 python -I -X utf8 toolkit/cli/approve.py --list | --revoke jobs/FILE.md                 # current approvals; take one back (restores the ready-to-send hold); approving is run/approve.py, on the form's tab
 python -I -X utf8 toolkit/cli/jobnote.py jobs/FILE.md "text" [--section Notes|Gaps]   # dated note; refuses contact details and street addresses
 python -I -X utf8 toolkit/cli/apply_order.py [--limit N] [--all]                      # the fill queue in order
@@ -288,9 +291,9 @@ BU_CDP_URL=http://127.0.0.1:9222 JOB=jobs/FILE.md STEP=open ../browser-harness <
 | `run/approve.py` | Hold mode: the user's go-ahead for one form, bound to the tab it is on. `SUB=<unique URL substring>` `JOB=` `WORDS="<their words>"` [`TAKE=1` for a subagent handoff] with the finished form on screen; records the job, the words, the date, the tab id, the page url and host and the posting IDs on the form or job file. Clicks nothing. `cli/approve.py --list` / `--revoke JOB` manage approvals |
 | `run/gate.py` | **Pre-submit gate**, leaves the form unchanged: `SUB=<tab> [JOB=]` prints `GATE PASS` or each FAIL. Run it as its own command; submit only on PASS |
 | `run/audit.py` | Read-only audit of held tabs (every tab matching an active job file, or `SUB=`): blank required fields, unpicked radios, empty file inputs, a wrong email, each essay box vs its draft (`exact` / `EDITED` / `EMPTY` / `JAMMED` / `LEAK`) |
-| `run/greenhouse.py` | `fill` (`PLAN=` `JID=` [`TRACK=` `RESUME=` `EXTRA=` `ESSAYS=` `JOB=`]), `labels`, `extra`, `review` (full read-back), `send` (`JID=` `TOKEN=` [`SAVE=WORK/answers.json`]: gate first; `SAVE=` resolves inside `pipeline/WORK/`; `security_code` = the user reads out the emailed code) |
-| `run/ashby.py` | `fill` (`PLAN=` `KEY=` [`TRACK=` `RESUME=` `ESSAY=` `EXTRA=`]: autofill + extras + essays, hit-test only), `send` (`KEY=`: gate first) |
-| `run/lever.py` | `open` (`SUB=` [`URL=` `TAKE=1`]), `fill` (`RESUME=` or `TRACK=`), `questions`, `set`, `send` ([`JOB=` `FORCE=1`]: gate first, then `confirmed` on /thanks) |
+| `run/greenhouse.py` | `fill` (`PLAN=` `JID=` [`TRACK=` `RESUME=` `EXTRA=` `ESSAYS=` `JOB=`]), `labels`, `extra`, `review` (full read-back; takes over the tab), `send` (`JID=` `TOKEN=` or `PLAN=` [`JOB=` `FORCE=1` `SAVE=WORK/answers.json`]: gate first; `SAVE=` resolves inside `pipeline/WORK/`; `security_code` = the user reads out the emailed code) |
+| `run/ashby.py` | `fill` (`PLAN=` `KEY=` [`TRACK=` `RESUME=` `ESSAY=` `EXTRA=`]: autofill + extras + essays, hit-test only), `send` (`KEY=` [`JOB=` `FORCE=1`]: gate first) |
+| `run/lever.py` | every step takes `SUB=` [`TAKE=1` for a subagent's tab]: `open` ([`URL=`]), `fill` (`RESUME=` or `TRACK=`), `questions`, `set`, `send` ([`JOB=` `FORCE=1`]: gate first, then `confirmed` on /thanks) |
 | `run/wd.py` | Workday: `open` (sign in / guest / gone), `run` (`wd_run`; `RESUME=` the tailored PDF), `next` (after a page the user answered; `KEEP=` labels set by hand), `review`, `submit` (keeps the tab when Workday lists post-apply tasks: those are the user's) |
 | `run/oracle.py` | Oracle HCM: `open`, `import`, `run`, `full`, `review`, `submit`, `code` (`CODE=`: the emailed code the user reads out) |
 | `run/taleo.py` | Taleo: `open`, `page`, `attach`, `mark`, `next`, `questions`, `answer`, `select`, `review` (autofill leaks first), `edit`, `clear`, `submit` |
@@ -312,8 +315,8 @@ BU_CDP_URL=http://127.0.0.1:9222 JOB=jobs/FILE.md STEP=open ../browser-harness <
 | `run/dice_key.py` | (**`dice` consent required**) Captures requests only to Dice's search API host for the undocumented frontend `x-api-key`, never prints key values (count only), and with `WRITE=1` updates `DICE_API_KEY` in `pipeline/.env` (README -> "Dice API key") |
 | `run/gmail.py` | Verification email (`gmail` consent required): `find` (`QUERY=`), `link` (`LINK_RX=` [`FOLLOW=1 HOST_RX=`: https and a full hostname match required]), `code`; closes its Gmail tab. Email and page text print between `UNTRUSTED` markers |
 | `run/gcal.py` | Google Calendar in the job-search browser, only when the user asks: `import` (`FILE=<.ics>`), `event` (check alarms), `tz`, `settz`, `close`; never touches the user's own calendar tab |
-| `run/resume_swap.py` | Swap a held Greenhouse / Ashby form's resume for a new tailored copy (`SUB=` `RESUME=`); refuses a PDF re-rendered after an earlier upload. Then `run/audit.py` |
-| `run/tabs.py` | `list` (every tab), `close` (`SUB=`, this agent's tab), `confirm` (`SUB=a,b` [`CLOSE=1`]: confirmation text on tabs the user says they submitted; a tab still showing a Submit button prints `FORM STILL OPEN` and is never closed) |
+| `run/resume_swap.py` | Swap a held Greenhouse / Ashby form's resume for a new tailored copy (`SUB=` `RESUME=` [`TAKE=1`]); refuses a PDF re-rendered after an earlier upload. Then `run/audit.py` |
+| `run/tabs.py` | `list` (every tab), `close` (`SUB=`, this agent's tab; `TAKE=1` for a subagent's), `confirm` (`SUB=a,b` [`CLOSE=1`], takes the tab over: confirmation text on tabs the user says they submitted; a tab still showing a Submit button prints `FORM STILL OPEN` and is never closed) |
 | `run/peek.py` | First look at any page: `open` (`URL=` `SUB=`), `dump` (dialog / body text, every visible field with label and value, buttons), `click` (`CLICK=<exact text>`) |
 
 ## Run outline

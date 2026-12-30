@@ -21,9 +21,9 @@ Run everything from `{PIPELINE}` using the repo `.venv` Python (`python -I -X ut
 1. **API check first, for every file:** `toolkit/cli/stale.py alive <files...>` (no `--write`). It prints
    `LIVE` / `GONE` / `?` per file from the Greenhouse, Ashby, Lever, SmartRecruiters and Workday / Oracle APIs, or a
    plain GET (404 / 410 = GONE). Take its LIVE and GONE as the verdict, with the portal and status code as evidence.
-   Workday answers HTTP 429 when many tenants are polled from this machine at once. Retry
-   once after a minute; if it is still 429, fetch the same CXS job url with WebFetch (200 = LIVE, 403 / 404 = GONE).
-2. **Every `?` row:** read that job file's front matter (`url`, `apply_url`, `ats`, `company`, `title`).
+   A Workday 403 or 429 prints `?`. Report `UNKNOWN` with the code and leave it to the parent. Stop Workday
+   checks for this run after repeated rate limits. Never retry through another service or a browser pass.
+2. **Other `?` rows:** read that job file's front matter (`url`, `apply_url`, `ats`, `company`, `title`).
    - If the only urls are on `linkedin.com`, the verdict is `UNKNOWN` ("LinkedIn only: parent checks"). Never fetch a
      LinkedIn page: LinkedIn is parent-only and serial.
    - Otherwise fetch the apply url (then the posting url) with WebFetch, and ask it whether the page shows this role
@@ -47,6 +47,7 @@ Run everything from `{PIPELINE}` using the repo `.venv` Python (`python -I -X ut
 ## Browser pass (only when the parent says "browser pass")
 
 For `UNKNOWN` rows whose pages need JavaScript or block plain fetches (Paycom, Phenom, JS-rendered careers portals).
+Leave Workday to the parent.
 Replaces steps 1-2; steps 3, the rules and the output still apply,
 except that this pass uses the dedicated job-search browser:
 
@@ -77,6 +78,8 @@ Reply to the parent with the counts (LIVE / GONE / UNKNOWN), then one line per G
 - GONE: `toolkit/cli/set_status.py FILE skipped "posting closed: <evidence> (posting_alive <date>)"`.
 - LIVE: stays queued; tell the user which ones, with scores, since they will expire by age unless the user keeps them
   (a `keep:` field).
+- For a Workday 403, the parent can confirm one posting with `toolkit/run/wd_check.py` before acting. Keep
+  `UNSURE` queued. Never bulk-check around a rate limit.
 - UNKNOWN: LinkedIn-only rows the parent checks in the browser (serial, 5-10 s gaps): the job page says "No longer
   accepting applications" when closed; test for that phrase on its own, not a first-match regex that also matches
   "apply". The rest go to the user.

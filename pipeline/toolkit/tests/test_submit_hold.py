@@ -183,6 +183,19 @@ class PersistentHold(_Settings, unittest.TestCase):
         self.assertIn("hold-all is off", self.cli("status").stdout)
         self.assertEqual(sp.mode(), "auto")
 
+    def test_file_blocks_live_approval_and_final_control(self):
+        self.set_submit("hold")
+        job = self.job()
+        sp.approve(job, "Send this one", TAB, JOB_URL, now=NOW)
+        self.assertIn(NAME, sp.guard(JOB_URL, job, TAB, now=NOW))
+        sp.set_hold_all(True)
+        for setting in ("hold", "auto"):
+            self.set_submit(setting)
+            with self.assertRaisesRegex(sp.Refused, "hold-all.json"):
+                sp.guard(JOB_URL, job, TAB, now=NOW)
+            with self.assertRaisesRegex(sp.Refused, "hold-all.json"):
+                sp.decide(SUBMIT)
+
     def test_damaged_marker_only_tightens(self):
         self.root.mkdir()
         for raw in ("{", "[]", '{"date":"bad"}', '{"submit":"auto"}', "false"):

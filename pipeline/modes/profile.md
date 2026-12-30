@@ -18,6 +18,7 @@ profile/
   settings.json         optional tuning; every key defaults to empty (see below)
   consents.json         the user's recorded consents (linkedin, dice, wellfound, ats_terms, gmail), written only from their own words
   submit-approvals.json the user's per-application send approvals, each bound to a tab (run/approve.py); local only, refused by the pre-commit hook
+  hold-all.json         optional local switch with the time set and optional words, managed by toolkit/cli/hold_all.py
   application-limits.md companies / portals that cap applications; the user's consent per company
   experience/           the experience bank: one file per role, projects/, skills.md, team-items.md
   resumes/<track>/      one folder per user-defined track (e.g. backend, ml): the resume .md (source) and its rendered PDF
@@ -35,7 +36,7 @@ profile/
 
 | Key | Read by | Meaning |
 |---|---|---|
-| `submit` | `submit_policy.py` (via `core.submit_guard`, the module submit helpers, `run/_common.require_gate`) | `"hold"` (default; also absent, null or any value but the exact string `"auto"`): no guarded final submit / apply / send action without the user's approval for that one form and its tab (`run/approve.py`, 24 h, revoked on `submitted`). `"auto"`: clean forms are submitted under the core's submit rules, still through the gate. `CENTOIST_SUBMIT=hold` in the environment refuses every guarded final action, in auto mode and with an approval too (`hold-all`) |
+| `submit` | `submit_policy.py` (via `core.submit_guard`, the module submit helpers, `run/_common.require_gate`) | `"hold"` (default; also absent, null or any value but the exact string `"auto"`): no guarded final submit / apply / send action without the user's approval for that one form and its tab (`run/approve.py`, 24 h, revoked on `submitted`). `"auto"`: clean forms are submitted under the core's submit rules, still through the gate. Either `hold-all.json` or `CENTOIST_SUBMIT=hold` blocks every guarded final action, even with approval or in auto mode. The file persists across sessions until `hold-all off`. |
 | `tracks` | `profile.py` | list of track folder names under `profile/resumes/` (e.g. `["backend", "ml"]`); when absent/empty, uses the subfolders that exist under `profile/resumes/` (excluding `archive`) |
 | `track_title_rules` | `profile.py` | `{"<regex>": "<track>"}`: optional mapping from job title patterns to a default track (empty by default) |
 | `track_labels` | `profile.py` | display label per track in resume file names, e.g. `{"backend": "Backend", "ml": "ML"}` (defaults to uppercase folder name) |

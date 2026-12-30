@@ -25,7 +25,7 @@ kept when the original posting is under 60 days old (`write_jobs.py` applies it)
 
 **Backlog hygiene.** On the first cycle of the day, `toolkit/cli/stale.py expire --write` (`ready_to_fill` roles under
 8 expire 14 days after `posted`), then `close_stale.py --write`. Before tailoring a resume, `stale.py alive JOB`: a GONE
-posting is skipped, not tailored. A Workday GONE from a 403 can be false: confirm it in the posting first.
+posting is skipped. A Workday 403 prints `?`. Confirm that posting with `toolkit/run/wd_check.py` before acting.
 
 ### What you may type
 

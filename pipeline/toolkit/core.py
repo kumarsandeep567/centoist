@@ -386,7 +386,8 @@ def submit_guard(job=None):
     click or key. Returns in "submit": "auto" mode, or in hold mode when run/approve.py recorded the user's go-ahead for
     this job on this tab (JOB= from the environment when not given: run/_common.run_job() sets it once per run; else
     the one approval bound to this tab), the tab is still on the host it was approved on, and the page shows no other
-    posting; otherwise one SystemExit line saying what to do. hold-all (CENTOIST_SUBMIT=hold) always refuses."""
+    posting. Otherwise one SystemExit line says what to do. Either hold-all.json in the private profile
+    or CENTOIST_SUBMIT=hold blocks every guarded final action."""
     return _submit_policy.guard(page_url(), job or os.environ.get("JOB") or None, tab=tab_id())
 
 

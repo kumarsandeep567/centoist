@@ -387,6 +387,16 @@ class Digest(unittest.TestCase):
         for text in (md, call.args[0]):
             self.assertEqual(text.count("hold-all is on"), 1)
 
+    def test_file_hold_shows_without_words_and_never_triggers_a_push(self):
+        record = '{"date":"2099-01-01T00:00:00+00:00","words":"Pause for review"}'
+        with mock.patch.dict(os.environ, {"CENTOIST_SUBMIT": ""}), profile_file("hold-all.json", record):
+            quiet, no_push = self.run_digest({})
+            self.assertIsNone(no_push)
+            md, call = self.run_digest({"status": "ready_for_review"})
+        for text in (quiet, md, call.args[0]):
+            self.assertIn("hold-all.json since", text)
+            self.assertNotIn("Pause for review", text)
+
     def test_hold_reason_link_and_extra_lose_control_characters(self):
         fm = dict(status="ready_for_review", company="Acme", title="Engineer", hold="\x1b[2Jcheck\x00now",
                   apply_url="https://jobs.example.com/1\x1b[31m\x00")

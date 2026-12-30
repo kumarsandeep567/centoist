@@ -22,6 +22,7 @@ Check that the posting is still open before asking the user to create an account
 """
 from sensitive_fields import safe_fields
 import re
+from urllib.parse import unquote, urlsplit
 
 import profile as _profile
 
@@ -51,11 +52,19 @@ def _wd_pick_degree(options, degree):
 
 def wd_posting_url(url):
     """Accept one Workday posting. Drop tracking parameters and any application step."""
-    if re.search(r"[\s\\]", url):
+    if re.search(r"[\s\\\x00-\x1f\x7f]", url):
         return None
-    url = re.split(r"[?#]", url, 1)[0].rstrip("/")
-    url = re.sub(r"/apply(?:/.*)?$", "", url)
-    if re.fullmatch(r"https://(?:[a-zA-Z0-9-]+\.wd\d+\.myworkdayjobs\.com/(?:[a-z]{2}-[A-Z]{2}/)?"
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
+    if parts.scheme != "https" or re.search(r"%2f|%5c", parts.path, re.I):
+        return None
+    if any(segment in (".", "..") for segment in unquote(parts.path).split("/")):
+        return None
+    path = re.sub(r"/apply(?:/.*)?$", "", parts.path.rstrip("/"))
+    url = "https://" + parts.netloc.lower() + path
+    if re.fullmatch(r"https://(?:[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com/(?:[a-z]{2}-[A-Z]{2}/)?"
                     r"|wd\d+\.myworkdaysite\.com/(?:[a-z]{2}-[A-Z]{2}/)?recruiting/[^/]+/)"
                     r"[^/]+/job/[^:]+", url):
         return url
@@ -66,7 +75,7 @@ def wd_posting_state(text, has_apply):
     """Classify visible posting text and an enabled Apply control. Never echo page content."""
     lines = [" ".join(line.lower().replace("\u2019", "'").split()).rstrip(".!") for line in text.splitlines()]
     if any(re.match(r"(?:access denied|too many requests|forbidden|verify you are human|"
-                    r"sign in to continue|(?:error )?(?:403|429))\b", line) for line in lines):
+                    r"sign in to continue|(?:http )?(?:error )?(?:403|429))\b", line) for line in lines):
         return "UNSURE", "access blocked or sign-in required"
     gone = any(re.fullmatch(r"the page you are looking for (?:doesn't|does not) exist|"
                             r"(?:this|the) (?:job|job posting|position) (?:is no longer available|has been removed)",

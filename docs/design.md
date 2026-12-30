@@ -68,7 +68,8 @@ The final click follows `"submit"` in `profile/settings.json`:
   `set_status.py ... submitted` revokes approval before writing the status.
 - `"auto"` is the opt-in: clean applications that score 6 or higher are submitted, still through the gate.
 
-`CENTOIST_SUBMIT=hold` (hold-all) blocks every guarded final action, even with an approval. In hold mode without `JOB=`,
+Either `hold-all.json` in the private profile or `CENTOIST_SUBMIT=hold` blocks every guarded final action, even with
+an approval. The file persists across sessions until `hold-all off`. In hold mode without `JOB=`,
 the runner uses the tab's one usable approval for the gate and every guard.
 
 **Tradeoff.** Binding approval to the tab lets Workday move to candidate home and Oracle change sections.

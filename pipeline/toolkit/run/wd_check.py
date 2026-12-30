@@ -10,6 +10,7 @@ def wd_check(url):
     if not url:
         return "UNSURE", "provide one Workday posting URL"
     existing = {tab["targetId"] for tab in tabs()}
+    existing.add(tab_id())  # tabs() omits the current tab if another agent claimed it
     try:
         open_tab(url, new=True)  # core waits for load and the SPA
         page = js(r"""(() => ({
@@ -27,7 +28,7 @@ def wd_check(url):
         return "UNSURE", "could not load or read the posting"
     finally:
         # Loading can fail before or after open_tab switches to the new tab.
-        if (current := tab_id()) and current not in existing:
+        if (current := tab_id()) and current not in existing and any(t["targetId"] == current for t in tabs()):
             close_work_tab()
 
 

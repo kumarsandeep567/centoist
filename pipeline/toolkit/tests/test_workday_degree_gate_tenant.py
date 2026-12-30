@@ -251,6 +251,26 @@ class PostingCheck(unittest.TestCase):
                         write.assert_called_once()
                         self.assertIn("skipped", write.call_args.args[0])
 
+    def test_posting_url_normalizes_only_scheme_and_host(self):
+        posting = wd_ns()["wd_posting_url"]
+        shared = "https://wd5.myworkdaysite.com/en-US/recruiting/Northwind/External/job/Engineer_R123"
+        for url in (self.url, shared):
+            origin, path = url.split("/en-US/")
+            mixed = origin.upper() + "/en-US/" + path + "/apply/autofillWithResume?source=example#start"
+            self.assertEqual(posting(mixed), url)
+
+    def test_posting_url_rejects_non_postings_and_dot_segments(self):
+        posting = wd_ns()["wd_posting_url"]
+        base = self.url.split("/job/")[0] + "/job/"
+        for url in (self.url.replace("https:", "http:"), "javascript:alert(1)",
+                    self.url.replace("northwind", "user@northwind"),
+                    self.url.replace(".com/", ".com.example/"), self.url.replace(".com/", ".com@outside.example/"),
+                    self.url.replace("/External/", "/%2e/"), "https://[invalid/job/123",
+                    base, base + "a b", base + "a\nb", base + "a\\b", base + "..", base + "./role",
+                    base + "../../logout", base + "%2e%2E/logout", base + ".%2e/logout", base + "%2E./logout",
+                    base + "%2e%2e%2flogout", base + "..%5clogout", base + "role/apply/../logout"):
+            self.assertIsNone(posting(url), url)
+
     def test_page_signals(self):
         classify = wd_ns()["wd_posting_state"]
         missing = "The page you are looking for doesn't exist."
@@ -262,6 +282,8 @@ class PostingCheck(unittest.TestCase):
                 (missing, True, "UNSURE"), ("Access denied\n" + missing, False, "UNSURE"),
                 ("Apply", False, "UNSURE"), ("", False, "UNSURE"), ("Sign In", False, "UNSURE"),
                 ("Too many requests", False, "UNSURE"), ("403 Forbidden\n" + missing, False, "UNSURE"),
+                ("HTTP 403 Forbidden\n" + missing, False, "UNSURE"),
+                ("HTTP 429 Too Many Requests\n" + missing, False, "UNSURE"),
                 ("If a job doesn't exist, try another search.", False, "UNSURE")):
             result, reason = classify(text, apply)
             self.assertEqual(result, verdict, text)
@@ -275,8 +297,10 @@ class PostingCheck(unittest.TestCase):
                               (RuntimeError("read failed"), "UNSURE")):
             g = wd_ns(mock.Mock(side_effect=[page]))
             opened, closed = mock.Mock(), mock.Mock()
+            held, fresh = {"targetId": "held"}, {"targetId": "fresh"}
             g.update(open_tab=opened, close_work_tab=closed, load=lambda name: None,
-                     tabs=lambda: [{"targetId": "held"}], tab_id=lambda: "fresh",
+                     tabs=mock.Mock(side_effect=[[held], [held, fresh]]),
+                     tab_id=mock.Mock(side_effect=["held", "fresh"]),
                      env=lambda *a, **kw: self.url + "/apply?source=example")
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 exec(src[src.index('load("workday")'):], g)
@@ -286,11 +310,16 @@ class PostingCheck(unittest.TestCase):
             self.assertEqual(g["wd_check"]("https://outside.example/job/1")[0], "UNSURE")
             self.assertEqual(opened.call_count, 1)
             opened.side_effect = RuntimeError("load failed")
+            g["tabs"].side_effect = [[held], [held, fresh]]
+            g["tab_id"].side_effect = ["held", "fresh"]
             self.assertEqual(g["wd_check"](self.url)[0], "UNSURE")
             self.assertEqual(closed.call_count, 2)
-            g["tab_id"] = lambda: "held"
-            self.assertEqual(g["wd_check"](self.url)[0], "UNSURE")
-            self.assertEqual(closed.call_count, 2)
+            # A failed open can leave a previous tab current, even one hidden by the ownership filter.
+            for before, after in (("held", "held"), ("claimed", "claimed"), ("held", "transferred")):
+                g["tabs"].side_effect = [[held], [held]]
+                g["tab_id"].side_effect = [before, after]
+                self.assertEqual(g["wd_check"](self.url)[0], "UNSURE")
+                self.assertEqual(closed.call_count, 2)
 
 
 class ApplyUrl(unittest.TestCase):

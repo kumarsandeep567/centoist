@@ -97,7 +97,7 @@ def wbj_tree():
     """A temp pipeline with copies of write_board_jobs.py, boards_common.py and jobfiles.py: PIPE is the temp dir."""
     tmp = tempfile.mkdtemp()
     os.makedirs(os.path.join(tmp, "toolkit", "cli"))
-    for rel in ("cli/write_board_jobs.py", "cli/boards_common.py", "jobfiles.py"):
+    for rel in ("cli/write_board_jobs.py", "cli/boards_common.py", "jobfiles.py", "scored_io.py"):
         shutil.copy(os.path.join(TK, rel), os.path.join(tmp, "toolkit", rel))
     return tmp
 

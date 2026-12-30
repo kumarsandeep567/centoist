@@ -162,6 +162,7 @@ class WriterTests(unittest.TestCase):
         os.makedirs(os.path.join(tk, "cli"))
         os.makedirs(os.path.join(self.d, "jobs", "closed"))
         shutil.copy(os.path.join(TOOLKIT, "jobfiles.py"), tk)
+        shutil.copy(os.path.join(TOOLKIT, "scored_io.py"), tk)
         for f in ("write_board_jobs.py", "boards_common.py"):
             shutil.copy(os.path.join(CLI, f), os.path.join(tk, "cli"))
         long_a = "Software Engineer, Machine Learning Infrastructure and Platform Tools Alpha"

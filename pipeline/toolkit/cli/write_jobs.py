@@ -21,6 +21,7 @@ import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import jobfiles  # noqa: E402
+import scored_io  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from applicants import fields as applicant_fields  # noqa: E402
 from boards_common import fetch_jd, _fh, ckey  # noqa: E402
@@ -80,9 +81,12 @@ a = ap.parse_args()
 
 d = json.load(open(os.path.join(a.work, "jds.json"), encoding="utf-8"))
 cards = json.load(open(os.path.join(a.work, "cards.json"), encoding="utf-8"))
-ns = {}
-exec(open(a.scored, encoding="utf-8").read(), ns)
-J = ns["J"]
+# a triage subagent wrote SCORED after reading raw postings: read it as data, never run it (#4)
+try:
+    J = scored_io.load(a.scored, "J")
+except (scored_io.ScoredFileError, OSError) as e:
+    print("ERROR: %s" % e, file=sys.stderr)
+    sys.exit(2)
 now = datetime.datetime.now().astimezone()
 LI = "https://www.linkedin.com/jobs/view/{}/"
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')

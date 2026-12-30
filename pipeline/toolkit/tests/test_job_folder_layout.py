@@ -357,7 +357,7 @@ class Writers(unittest.TestCase):
         try:
             os.makedirs(os.path.join(tmp, "toolkit", "cli"))
             os.makedirs(os.path.join(tmp, "jobs"))
-            for rel in ("cli/write_board_jobs.py", "cli/boards_common.py", "jobfiles.py"):
+            for rel in ("cli/write_board_jobs.py", "cli/boards_common.py", "jobfiles.py", "scored_io.py"):
                 shutil.copy(os.path.join(TK, rel), os.path.join(tmp, "toolkit", rel))
             rows = [dict(source="freehire", company="Acme %s" % c, title="Software Engineer", locations=["Remote (US)"],
                          apply_url="https://jobs.lever.co/acme%s/%s" % (c, str(ord(c)) * 4 + "-0000-0000-0000-" + str(ord(c)) * 6),
@@ -589,6 +589,7 @@ class WriteJobs(unittest.TestCase):
         os.makedirs(os.path.join(tk, "cli"))
         os.makedirs(os.path.join(self.d, "jobs"))
         shutil.copy(os.path.join(TK, "jobfiles.py"), tk)
+        shutil.copy(os.path.join(TK, "scored_io.py"), tk)
         for f in ("write_jobs.py", "applicants.py", "boards_common.py"):
             shutil.copy(os.path.join(TK, "cli", f), os.path.join(tk, "cli"))
         work = os.path.join(self.d, "work")
@@ -777,7 +778,7 @@ class PinsBoardWriter(unittest.TestCase):
         tmp = tempfile.mkdtemp()
         try:
             os.makedirs(os.path.join(tmp, "toolkit", "cli"))
-            for rel in ("cli/write_board_jobs.py", "cli/boards_common.py", "jobfiles.py"):
+            for rel in ("cli/write_board_jobs.py", "cli/boards_common.py", "jobfiles.py", "scored_io.py"):
                 shutil.copy(os.path.join(TK, rel), os.path.join(tmp, "toolkit", rel))
             name = "%s-acme-a-software-engineer.md" % datetime.date.today().isoformat()
             old = write(os.path.join(tmp, "jobs", "parked", name), text().replace("Acme", "Zeta").replace("SWE", "Other"))

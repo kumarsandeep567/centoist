@@ -102,16 +102,17 @@ def _build_triage(kind, work, rows=None, scored=None, notes=None, part=None):
     body = re.sub(r"\{ROWS:.*?\}", lambda _m: rows_desc, body, count=1, flags=re.DOTALL)
     body = re.sub(r"\{known duplicates.*?\}", lambda _m: batch_notes, body, count=1, flags=re.DOTALL)
 
+    # the self-check parses the file as data (toolkit/cli/scored_check.py); it never runs it (#4)
     output_block = (
-        "Output (verify it imports with\n"
-        f'`"{_posix(sys.executable)}" -I -c "exec(open(r\'{scored_path}\',encoding=\'utf-8\').read()); print(len(B))"` '
-        "from pipeline):\n"
+        "Output (check it with\n"
+        f'`"{_posix(sys.executable)}" -I -X utf8 toolkit/cli/scored_check.py "{scored_path}" --var B` '
+        "from pipeline; it must print OK):\n"
         f"- {scored_path}: `B = [dict(i=N, score=..., resume=..., why=..., gaps=...)]`, "
         f"{id_desc}, one entry per row, nothing else.\n"
         "Write only that file. Do not edit anything else, do not use git, the web or a browser.\n\n"
         "Reply with a short table (i, company, title, score, resume, one-phrase reason).\n"
     )
-    out_idx = body.find("Output (verify")
+    out_idx = body.find("Output (check")
     if out_idx >= 0:
         body = body[:out_idx] + output_block
     else:

@@ -57,9 +57,10 @@ publication record not shown in the bank, score it lower / apply the core-specia
 act as an automated prescreen disqualifier, write "Likely prescreen knockout: <requirement> ('<JD line>')" in gaps.
 The score stands; the parent tells the user before tailoring.
 
-Output (verify each imports with the repo `.venv` Python, e.g.
-`python -I -c "exec(open(r'PATH',encoding='utf-8').read()); print(len(J if 'J' in dir() else B))"`
-from pipeline):
+Output (check each with the repo `.venv` Python, e.g.
+`python -I -X utf8 toolkit/cli/scored_check.py PATH`
+from pipeline; it must print OK. The file is data only: `J = [...]` or `B = [...]` of `dict(key=value, ...)` rows with
+plain text, numbers, True / False / None and lists; no other code, no imports, no expressions):
 - LinkedIn rows -> {WORK}/A/scored.py: `J = [dict(id='JOBID', company=..., title=..., ats='linkedin' for Easy Apply
   else greenhouse/lever/ashby/workday/other from the apply url, score=..., resume=..., why=..., gaps=...)]`
 - Board rows -> {WORK}/W/scored.py (or V/ for vc_boards rows): `B = [dict(i=N, score=..., resume=..., why=..., gaps=...)]`

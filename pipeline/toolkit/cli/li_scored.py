@@ -4,7 +4,7 @@
 
 Loads every WORK/LI/*/scored.py (sorted by path), merges them via merge_scored.py (first file wins; warns on a
 repeated id with different scores), looks up title and company in WORK/jds.json, sets ats='linkedin', and writes
-OUT.py with J = [...].
+OUT.py with J = [...]. Every file is read as data by toolkit/scored_io.py, never executed (#4).
 """
 import argparse
 import glob
@@ -13,6 +13,8 @@ import os
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import scored_io  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import merge_scored  # noqa: E402
 
@@ -40,13 +42,9 @@ def _extract_title_company(entry):
 def _warn_score_conflicts(parts, drop):
     first = {}
     for p in parts:
-        ns = {}
-        exec(open(p, encoding="utf-8").read(), ns)
-        rows = ns.get("B")
-        if not isinstance(rows, list):
-            continue
+        rows = scored_io.load(p, "B")   # data only, never executed (#4)
         for r in rows:
-            if not isinstance(r, dict) or r.get("i") is None:
+            if r.get("i") is None:
                 continue
             k = str(r["i"])
             if k in drop:
@@ -68,7 +66,11 @@ def convert(work, out_path, drop=()):
         return 2
 
     drop_set = {str(d) for d in drop}
-    _warn_score_conflicts(parts, drop_set)
+    try:
+        _warn_score_conflicts(parts, drop_set)
+    except (scored_io.ScoredFileError, OSError) as e:
+        print("ERROR: %s" % e, file=sys.stderr)
+        return 2
 
     with tempfile.TemporaryDirectory() as tmp:
         merged_path = os.path.join(tmp, "merged.py")
@@ -83,9 +85,11 @@ def convert(work, out_path, drop=()):
             sys.argv = old_argv
         if rc:
             return rc
-        ns = {}
-        exec(open(merged_path, encoding="utf-8").read(), ns)
-        rows = ns["B"]
+        try:
+            rows = scored_io.load(merged_path, "B")
+        except (scored_io.ScoredFileError, OSError) as e:
+            print("ERROR: %s" % e, file=sys.stderr)
+            return 2
 
     jds = json.load(open(os.path.join(work, "jds.json"), encoding="utf-8"))
     out = []
@@ -106,8 +110,7 @@ def convert(work, out_path, drop=()):
         row["ats"] = "linkedin"
         out.append(row)
 
-    with open(out_path, "w", encoding="utf-8") as f:
-        f.write("J = %r\n" % out)
+    scored_io.dump(out, "J", out_path)
     print("%d rows -> %s (missing from jds.json: %d)" % (len(out), out_path, missing))
     return 0
 

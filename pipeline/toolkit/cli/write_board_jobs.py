@@ -22,6 +22,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import jobfiles  # noqa: E402
+import scored_io  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from boards_common import ckey, posting_key, url_ids  # noqa: E402
 
@@ -39,8 +40,12 @@ ap.add_argument("--dry", action="store_true")
 a = ap.parse_args()
 
 rows = json.load(open(a.vc, encoding="utf-8"))
-ns = {}
-exec(open(a.scored, encoding="utf-8").read(), ns)
+# a triage subagent wrote SCORED after reading raw postings: read it as data, never run it (#4)
+try:
+    B = scored_io.load(a.scored, "B")
+except (scored_io.ScoredFileError, OSError) as e:
+    print("ERROR: %s" % e, file=sys.stderr)
+    sys.exit(2)
 now = datetime.datetime.now().astimezone()
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')
 norm = lambda s: re.sub(r'[^a-z0-9]', '', s.lower())
@@ -94,7 +99,7 @@ def text(jd):
     return re.sub(r'\n{3,}', '\n\n', re.sub(r'[ \t]+', ' ', jd)).strip()
 
 
-for b in ns["B"]:
+for b in B:
     r = rows[b["i"]]
     company, title = r["company"].strip(), r["title"].strip()
     if HOSTLIKE.search(company):

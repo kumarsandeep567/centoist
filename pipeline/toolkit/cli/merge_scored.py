@@ -7,9 +7,14 @@ LinkedIn halves define J = [dict(id=...)] (write_jobs.py input); board halves de
 (write_board_jobs.py input). --drop takes LinkedIn ids (or board row indexes) to leave out: the same posting twice in
 one batch (two cities for one req), a card that repeats a role already on file, or a row a subagent marked "Duplicate of".
 Rows are de-duplicated by id / i (first file wins). Replaces the per-cycle scratchpad merge.py.
+The parts are read as data by toolkit/scored_io.py (never executed) and OUT is written the same way (#4).
 """
 import argparse
+import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import scored_io  # noqa: E402
 
 
 def main():
@@ -23,24 +28,26 @@ def main():
     drop = {str(d) for d in a.drop}
     out, seen, dropped = [], set(), 0
     for p in a.parts:
-        ns = {}
-        exec(open(p, encoding="utf-8").read(), ns)
-        # refuse a part without the expected variable or rows missing the key rather than writing [] or dropping rows
-        if a.var not in ns:
-            print("ERROR: %s does not define %s (wrong --var? J = LinkedIn, B = boards)" % (p, a.var), file=sys.stderr)
+        # triage subagents wrote these after reading raw postings: parse them as data, never run them (#4).
+        # A part without the expected variable, or with rows missing the key, is refused rather than writing [] or
+        # dropping rows
+        try:
+            rows = scored_io.load(p, a.var)
+        except (scored_io.ScoredFileError, OSError) as e:
+            print("ERROR: %s" % e, file=sys.stderr)
             return 2
-        bad = [r for r in ns[a.var] if not isinstance(r, dict) or r.get(key) is None]
+        bad = [r for r in rows if r.get(key) is None]
         if bad:
             print("ERROR: %s: %d row(s) without %r, e.g. %r" % (p, len(bad), key, bad[0])[:300], file=sys.stderr)
             return 2
-        for r in ns[a.var]:
+        for r in rows:
             k = str(r.get(key))
             if k in drop or k in seen:
                 dropped += 1
                 continue
             seen.add(k)
             out.append(r)
-    open(a.out, "w", encoding="utf-8").write("%s = %r\n" % (a.var, out))
+    scored_io.dump(out, a.var, a.out)
     print("%d rows -> %s (dropped %d)" % (len(out), a.out, dropped))
 
 

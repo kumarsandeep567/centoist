@@ -21,6 +21,7 @@ import random
 import re
 import urllib.parse
 import profile as _profile
+import prompt_fence  # posting and modal text print in untrusted fences (#9)
 
 US_GEO = "103644278"
 SENIOR_T = re.compile(r"\b(senior|sr\.?|staff|principal|lead)\b", re.I)
@@ -122,7 +123,10 @@ return {title:document.title, head:(document.querySelector('main')||document.bod
             d['seen_at'] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")   # head has "Posted / Reposted N ago"
             d['premium'] = premium_applicants()
             res[jid] = d
-            print(jid, d['title'][:80], len(d['jd']), 'SIGNED OUT (no apply link)' if d['guest'] else [a['aria'] for a in d['ap']][:1], flush=True)
+            # our status outside; the page title and apply-button label in a fence (#9)
+            print(jid, len(d['jd']), 'SIGNED OUT (no apply link)' if d['guest'] else 'ok', flush=True)
+            print(prompt_fence.fence("%s | %s" % (d['title'][:80], [a['aria'] for a in d['ap']][:1]), "POSTING"),
+                  flush=True)
         except Exception as e:
             res[jid] = {'error': str(e)}; print(jid, 'ERR', e, flush=True)
         json.dump(res, open(out, "w", encoding="utf-8"), indent=1)
@@ -302,11 +306,11 @@ def ea_walk(known, resume=None):
         consent = js("[...window.__dlg.querySelectorAll('fieldset')].filter(f=>f.getBoundingClientRect().width>0&&f.querySelector('input[type=checkbox]')&&/\\*|required/i.test((f.querySelector('legend,span')||f).innerText)&&!f.querySelector('input[type=checkbox]:checked')).map(f=>f.innerText.replace(/\\s+/g,' ').trim().slice(0,90))") or []
         if consent and not empty and not unanswered:
             print('STOP: required checkbox (user):', consent)
-            print(js("window.__dlg.innerText.slice(0,1500)"))
+            print(prompt_fence.fence(js("window.__dlg.innerText.slice(0,1500)"), "PAGE"))
             return 'STOP'
         if empty or unanswered:
             print('STOP: empty', [f['label'][:80] for f in empty], 'unanswered radio groups', unanswered)
-            print(js("window.__dlg.innerText.slice(0,3000)"))
+            print(prompt_fence.fence(js("window.__dlg.innerText.slice(0,3000)"), "PAGE"))
             return 'STOP'
         if 'Submit application' in r['buttons']:
             return 'REVIEW'

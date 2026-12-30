@@ -13,6 +13,9 @@ Each row carries a "keywords:" line: the JD's required skills matched word for w
 track's current resume (resume_eval.keyword_summary), which the triage subagent folds into the score
 (CLAUDE.md -> Triage -> Keyword match). A "flags:" line appears when the JD is citizen / green-card only (score 0)
 or an agency posting for an unnamed client ("Our client is looking for...": Suspected non-employer).
+Each JD sits in an untrusted fence (toolkit/prompt_fence.py, a new random marker per row), so a posting cannot end its
+row, start another or add a flags: / keywords: line; the header fields are kept to one line, and the file ends with
+prompt_fence.reminder() outside every fence (Centoist #9).
 """
 import argparse
 import html
@@ -25,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import profile as _profile
 import resume_eval  # noqa: E402  keyword line per row
+import prompt_fence  # noqa: E402  fence each JD; one-line header fields (#9)
 from boards_common import CITIZEN_ONLY, CLIENT_POSTER  # noqa: E402  "flags:" line per row
 
 ap = argparse.ArgumentParser()
@@ -45,7 +49,7 @@ def kw(jd):
         line = resume_eval.keyword_summary(jd)
     except Exception as e:   # never block triage input on the keyword pass
         line = "unavailable (%s)" % type(e).__name__
-    return "keywords: %s\n" % line if line else ""
+    return "keywords: %s\n" % prompt_fence.sanitize_line(line) if line else ""
 
 
 LOCATION_RULE = re.compile(r"(must|required to|need to|expected to) (be )?(currently )?(based|located|reside|live|residing|be local) (in|within|near)"
@@ -96,7 +100,8 @@ def flags(jd, company=""):
             out.append(lc)
     except ImportError:
         pass
-    return "flags: %s\n" % " | ".join(out) if out else ""
+    # each flag quotes the JD: one line, no fence lines (#9)
+    return "flags: %s\n" % " | ".join(prompt_fence.sanitize_line(x) for x in out) if out else ""
 
 
 def clean(s):
@@ -108,6 +113,13 @@ def clean(s):
     return re.sub(r"\n\s*\n+", "\n", s).strip()
 
 
+_s = prompt_fence.sanitize_line   # a header field from the posting, kept to one line (#9)
+
+
+def jd_fence(jd):
+    return prompt_fence.fence(clean(jd)[:a.max_jd], "POSTING")
+
+
 data = json.load(open(a.src, encoding="utf-8"))
 if a.kind == "board":
     keys = list(range(len(data)))
@@ -116,17 +128,19 @@ if a.kind == "board":
         r = data[i]
         return ("======== ROW i=%d ========\nsource: %s\ncompany: %s\ntitle: %s\nlocations: %s\nats: %s\nposted: %s\n"
                 "salary: %s\nmin_years: %s\nfreshness: %s\n%s--- JD ---\n%s\n"
-                % (i, r.get("source"), r.get("company"), r.get("title"), "; ".join(r.get("locations") or []),
-                   r.get("ats"), r.get("ats_published") or r.get("posted"), r.get("salary"), r.get("min_years"),
-                   r.get("reality"), flags(clean(r.get("jd")), r.get("company") or "") + kw(clean(r.get("jd"))), clean(r.get("jd"))[:a.max_jd]))
+                % (i, _s(r.get("source")), _s(r.get("company")), _s(r.get("title")),
+                   _s("; ".join(r.get("locations") or [])), _s(r.get("ats")), _s(r.get("ats_published") or r.get("posted")),
+                   _s(r.get("salary")), _s(r.get("min_years")), _s(r.get("reality")),
+                   flags(clean(r.get("jd")), r.get("company") or "") + kw(clean(r.get("jd"))), jd_fence(r.get("jd"))))
 else:
     keys = list(data)
 
     def block(k):
         v = data[k]
         return ("======== ROW id=%s ========\ntitle line: %s\nheader: %s\napply: %s\n%s--- JD ---\n%s\n"
-                % (k, v.get("title"), (v.get("head") or "")[:400].replace("\n", " "), v.get("ap"),
-                   flags(clean(v.get("jd")), v.get("company") or (v.get("head") or "")[:200]) + kw(clean(v.get("jd"))), clean(v.get("jd"))[:a.max_jd]))
+                % (_s(k), _s(v.get("title")), _s((v.get("head") or "")[:400]), _s(v.get("ap")),
+                   flags(clean(v.get("jd")), v.get("company") or (v.get("head") or "")[:200]) + kw(clean(v.get("jd"))),
+                   jd_fence(v.get("jd"))))
 
 n = 1 if a.name else max(1, a.split)   # --name means one folder
 size = (len(keys) + n - 1) // n if keys else 0
@@ -136,5 +150,8 @@ for k, name in enumerate(names):
     d = os.path.join(a.work, name)
     os.makedirs(d, exist_ok=True)
     # errors="replace": lone surrogates from LinkedIn emoji would otherwise fail the write
-    open(os.path.join(d, "rows.md"), "w", encoding="utf-8", errors="replace").write("\n".join(block(x) for x in part))
+    # the reminder goes after the last row, outside every fence (#9)
+    body = "\n".join(block(x) for x in part)
+    open(os.path.join(d, "rows.md"), "w", encoding="utf-8", errors="replace").write(
+        (body + "\n" if body else "") + prompt_fence.reminder() + "\n")
     print("%s/rows.md: %d rows (%s)" % (d, len(part), "%s..%s" % (part[0], part[-1]) if part else "empty"))

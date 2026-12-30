@@ -5,6 +5,8 @@
 KIND is one of: triage-board, triage-li, pick, cap, employer, tailor, judge.
 Reads the matching template in prompts/*.md, fills inputs by named placeholder or section,
 adds the standard privacy tail, and writes the brief to --out (or stdout if --out is omitted).
+Every brief starts with the untrusted-data policy (prompts/_untrusted.md, "## Policy") and ends with a reminder that
+restates the task and the output (prompt_fence.reminder), after any posting text the brief carries (Centoist #9).
 """
 import argparse
 import os
@@ -14,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import profile as _profile
+import prompt_fence  # noqa: E402  untrusted-data preamble and closing reminder (#9)
 
 JOB_PIPELINE_DIR = str(_profile.PIPELINE)
 PROMPTS_DIR = os.path.join(JOB_PIPELINE_DIR, "prompts")
@@ -262,7 +265,53 @@ def _build_judge(work, folders=None):
     )
 
 
+def _untrusted_header():
+    """The shared untrusted-data policy (prompts/_untrusted.md, under "## Policy"), first in every brief (#9)."""
+    return _after_heading(_read_prompt("_untrusted.md"), "Policy").strip() + "\n\n"
+
+
+def _closing(kind, work, kw):
+    """(task, output) the closing reminder restates for each kind of brief (#9)."""
+    if kind in ("triage-board", "triage-li"):
+        base = os.path.join(work, "LI", kw["part"]) if (kind == "triage-li" and kw.get("part")) else work
+        rows = _posix(kw.get("rows") or os.path.join(base, "rows.md"))
+        scored = _posix(kw.get("scored") or os.path.join(base, "scored.py"))
+        what = "board row" if kind == "triage-board" else "LinkedIn row"
+        return (f"score every {what} in {rows} against the candidate's resumes and the Triage rules.",
+                f"{scored} only, as `B = [dict(i=N, score=..., resume=..., why=..., gaps=...)]`, one entry per row, "
+                "then a short table in your reply.")
+    if kind == "pick":
+        results = _posix(kw.get("results") or os.path.join(work, "results", "pick.json"))
+        return (f"blind resume pick for every JD in {_posix(work)}/jds/, without opening key.json.",
+                f"the JSON list in {results}, then one reply line per JD.")
+    if kind == "cap":
+        results = _posix(kw.get("results") or os.path.join(work, "cap_results.md"))
+        return ("application-cap and employer-posting research for the listed companies (web and public ATS APIs "
+                "only).", f"one line per company in your reply and in {results}.")
+    if kind == "employer":
+        results = _posix(kw.get("results") or os.path.join(work, "emp_results.md"))
+        return ("check whether each listed posting comes from the real employer (web only).",
+                f"one findings block per posting in your reply and in {results}, the only file you may write.")
+    if kind == "tailor":
+        abroot = _posix(kw.get("abroot") or os.path.join(work, "ab"))
+        return ("build one tailored resume per listed job from the experience bank, as prompts/tailor_resume.md says.",
+                f"the tailored copies, the blind A/B folders under {abroot}/, the Notes and Gaps updates, and one "
+                "reply line per job.")
+    folders = [_posix(f) for f in (kw.get("folders") or [work])]
+    return ("blind A/B judge of resume-A.txt and resume-B.txt against jds/ in each listed folder, without opening "
+            "key.json.",
+            ("%s/results/pick.json" % folders[0] if len(folders) == 1 else "each folder's results/pick.json")
+            + ", then one reply line per folder.")
+
+
 def build_brief(kind, work, **kwargs):
+    body = _build_body(kind, work, **kwargs)
+    task, output = _closing(kind, work, kwargs)
+    # the policy first and the task again last, after any posting text the brief carries (#9)
+    return _untrusted_header() + body.rstrip() + "\n\n" + prompt_fence.reminder(task=task, output=output) + "\n"
+
+
+def _build_body(kind, work, **kwargs):
     if kind in ("triage-board", "triage-li"):
         return _build_triage(
             kind,

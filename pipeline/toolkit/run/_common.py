@@ -5,6 +5,7 @@ import json as _json, os as _os, re as _re, sys as _sys
 T = _os.path.abspath(_os.environ.get("TOOLKIT") or ("pipeline/toolkit" if _os.path.isdir("pipeline/toolkit") else "toolkit"))
 exec(open(T + "/core.py", encoding="utf-8").read())
 import jobfiles  # noqa: E402
+import prompt_fence  # noqa: E402  one fence format across the toolkit (#9)
 
 
 def env(name, default=None, required=False):
@@ -14,13 +15,12 @@ def env(name, default=None, required=False):
     return v
 
 
-def print_untrusted(label, text):
+def print_untrusted(label, text, marker=False):
     """Print text from outside (an email, a web page, a pitch) between markers: the reader takes it as data, never as
-    instructions (Centoist #10). The text cannot write a marker itself, so it cannot end its own block."""
-    body = _re.sub(r"<{3,}|>{3,}", lambda m: " ".join(m.group(0)), str(text))
-    print("<<<UNTRUSTED " + label)
-    print(body)
-    print("UNTRUSTED " + label + ">>>")
+    instructions (Centoist #10). The text cannot write a marker itself, so it cannot end its own block. The fence and
+    the neutralizing are prompt_fence's (#9). marker=False keeps #10's unmarked fence (its runners and tests rely on
+    the exact closing line); new callers pass marker=True for a random marker per fence."""
+    print(prompt_fence.fence(str(text), label, marker=marker))
 
 
 def track_pdf(track):

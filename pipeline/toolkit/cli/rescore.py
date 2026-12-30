@@ -6,7 +6,8 @@
         track's .md resume: uncommitted or the last commit, or since REV with --base), and prints the counts.
         --grep keeps only roles whose Why / Gaps / JD match (what the new version changed)
     python -I -X utf8 toolkit/cli/rescore.py brief WORK/rescore/list-1.txt | jobs/A.md jobs/B.md ...
-        per file: score / title / company / location, Why it matched, Gaps, and the JD's requirement lines
+        per file: score / title / company / location, Why it matched, Gaps, and the JD's requirement lines (in an
+        untrusted fence, Centoist #9), then a closing reminder after the last file
     python -I -X utf8 toolkit/cli/rescore.py apply WORK/rescore/results.json --version SHA --track TRACK [--dry]
                  [--list WORK/rescore/list-1.txt ...]
 
@@ -23,6 +24,7 @@ key, an out-of-range score or a bad resume name is skipped with a SKIP line (#6)
 import datetime, glob, json, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import jobfiles
+import prompt_fence  # one-line header fields, fenced JD lines, closing reminder (#9)
 try:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import resume_eval as _rev
@@ -79,10 +81,12 @@ def cmd_brief(paths):
     for p in paths:
         t = open(p, encoding="utf-8").read()
         fm = jobfiles.frontmatter(t)
-        print("#####", os.path.basename(p), "| score", fm.get("score"), "|", fm.get("title"), "|", fm.get("company"),
-              "|", fm.get("location"), "| resume", fm.get("resume"), "| status", fm.get("status"))
-        print("WHY:", section(t, "Why it matched")[:700].replace("\n", " "))
-        print("GAPS:", section(t, "Gaps")[:700].replace("\n", " "))
+        one = prompt_fence.sanitize_line   # posting fields and triage text: one line, no fence lines (#9)
+        print("#####", os.path.basename(p), "| score", one(fm.get("score")), "|", one(fm.get("title")), "|",
+              one(fm.get("company")), "|", one(fm.get("location")), "| resume", one(fm.get("resume")), "| status",
+              one(fm.get("status")))
+        print("WHY:", one(section(t, "Why it matched")[:700]))
+        print("GAPS:", one(section(t, "Gaps")[:700]))
         try:   # keyword match is part of scoring: the JD's required skills vs the track resume
             tr = _profile.job_track(fm)
             if tr and _rev:
@@ -90,8 +94,11 @@ def cmd_brief(paths):
         except Exception as e:
             print("KEYWORDS: unavailable", type(e).__name__)
         lines = [l.strip() for l in section(t, "Job description").split("\n") if l.strip() and REQ.search(l)]
-        print("JD:", " || ".join(l[:220] for l in lines[:16]))
+        print("JD:")
+        print(prompt_fence.fence(" || ".join(l[:220] for l in lines[:16]), "POSTING",
+                                 keys=("#####", "WHY:", "GAPS:", "KEYWORDS:", "JD:")))
         print()
+    print(prompt_fence.reminder())   # after the last file, outside every fence (#9)
 
 
 def batch_names(results, lists=None):

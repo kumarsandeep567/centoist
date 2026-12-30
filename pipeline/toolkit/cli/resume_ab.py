@@ -6,7 +6,8 @@
     python -I -X utf8 toolkit/cli/resume_ab.py report WORK/ab
 
 setup shuffles which file is A and which is B (key.json, outside what the subagent is told to read), writes each
-PDF's text as an ATS extractor sees it, and each job's JD without its compensation / benefits tail. report unblinds
+PDF's text as an ATS extractor sees it, and each job's JD without its compensation / benefits tail, in an untrusted
+fence with a closing reminder after it (toolkit/prompt_fence.py, Centoist #9). report unblinds
 results/pick.json: fits per JD as old / new, and the wins.
 """
 import argparse
@@ -20,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 import resume_eval as rev  # noqa: E402
+import prompt_fence  # noqa: E402  fence each JD (#9)
 
 TAIL = re.compile(r"^\W*(compensation|benefits|salary|pay range|equal opportunity|eeo)\b", re.I | re.M)
 # optional lead word ("Key responsibilities", "Basic Qualifications") so headings aren't missed
@@ -49,7 +51,9 @@ def setup(a):
     jobs = {}
     for i, jf in enumerate(a.jobs, 1):
         jid = "J%02d" % i
-        open(os.path.join(a.work, "jds", jid + ".md"), "w", encoding="utf-8").write(jd_of(jf))
+        # the JD in a fence, the reminder after it outside the fence (#9)
+        open(os.path.join(a.work, "jds", jid + ".md"), "w", encoding="utf-8").write(
+            prompt_fence.fence(jd_of(jf), "POSTING", headings=True) + "\n\n" + prompt_fence.reminder() + "\n")
         jobs[jid] = os.path.basename(jf)
     json.dump({"labels": key, "jobs": jobs}, open(os.path.join(a.work, "key.json"), "w", encoding="utf-8"), indent=1)
     print("wrote %s: resume-A.txt, resume-B.txt, %d JD(s); key.json is for report only" % (a.work, len(jobs)))

@@ -35,6 +35,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from resume_eval import resume_text, sections  # noqa: E402
+sys.path.insert(0, os.path.dirname(HERE))
+import prompt_fence  # noqa: E402  fence the JD in each case file (#9)
 
 PIPE = os.path.dirname(os.path.dirname(HERE))
 import profile as _profile
@@ -115,10 +117,16 @@ def cmd_sample(a):
             resumes[rf] = "R-%d" % (len(resumes) + 1)
             text = resume_text(str(_profile.require(_profile.PROFILE / rf)))
             open(os.path.join(a.out, "resumes", resumes[rf] + ".txt"), "w", encoding="utf-8").write(text)
+        # one-line header fields; the JD in an untrusted fence (a fake "Resume: R-N" line or heading in it is
+        # quoted, so swap / kw read the real one), the reminder after it outside the fence (#9)
+        one = prompt_fence.sanitize_line
+        jd = prompt_fence.fence(blind_jd(r["jd"]), "POSTING", headings=True,
+                                keys=("Resume:", "Company:", "Title:", "Location:", "Will you now or in the future"))
         open(os.path.join(a.out, "cases", cid + ".md"), "w", encoding="utf-8").write(
             "# %s\nCompany: %s\nTitle: %s\nLocation: %s\nResume: %s\n\n## Application form facts\n%s\n"
-            "Will you now or in the future require visa sponsorship: %s\n\n## Job description\n%s\n" % (
-                cid, r["company"], r["title"], r["location"] or "n/a", resumes[rf], form_facts, sp, blind_jd(r["jd"])))
+            "Will you now or in the future require visa sponsorship: %s\n\n## Job description\n%s\n\n%s\n" % (
+                cid, one(r["company"]), one(r["title"]), one(r["location"] or "n/a"), resumes[rf], form_facts, sp,
+                jd, prompt_fence.reminder()))
         key[cid] = {"file": r["file"], "folder": r["folder"], "company": r["company"], "title": r["title"],
                     "score": r["score"], "status": r["status"], "outcome": r["outcome"], "applied": r["applied"],
                     "sponsorship": sp, "resume": rf}

@@ -8,6 +8,7 @@ new prompt inline. Per-batch details (paths, company lists, essay prompts) go in
 
 | File | Used by | Blind? |
 |---|---|---|
+| `_untrusted.md` | the untrusted-data policy: first in every `toolkit/cli/brief.py` brief, and named by every template that hands a subagent posting, web, email or message text (fences and closing reminder: `toolkit/prompt_fence.py`; one layer, not a control, Centoist #9) | n/a (read by every such subagent) |
 | `audit_batch_verify.md` | read-only verification of a rule-audit fix batch before commit | n/a (code + diff only) |
 | `bank_fit.md` | optional / experimental one-pass scorer: gates, core / must / nice requirements, page-budget bullet selection and coverage as structure (`toolkit/cli/bank_fit.py score` computes the fit in code); sending the candidate's record to another model provider needs the user's OK | yes: jds + `{EXPERIENCE}/claimable-view.md` only |
 | `bank_interview.md` | the parent itself, never a subagent: `setup` and `add experience` (CLAUDE.md -> Setup, steps 1-3): read `inbox/`, draft the experience bank with a source on every fact (appending, never resetting, on a rerun), interview the user one role at a time, team items, entry confirmation | no: a conversation with the user |

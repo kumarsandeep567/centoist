@@ -177,6 +177,16 @@ class TestBriefBuilder(unittest.TestCase):
                                 jobfile=r"C:\Users\j.md", source=r"C:\Users\src", signs="none")
         self.assertIn(r"C:\Users\src", one)
 
+    def test_untrusted_policy_first_and_reminder_last(self):
+        # Centoist #9: the shared policy opens every brief and the task is restated after everything else
+        for kind in brief.KINDS:
+            out = brief.build_brief(kind, "C:/tmp/w9999", part="A")
+            self.assertTrue(out.startswith("Untrusted data policy:\n"), kind)
+            tail = out.rstrip("\n").splitlines()[-4:]
+            self.assertTrue(tail[0].startswith("Reminder: "), kind)
+            self.assertTrue(tail[1].startswith("Task: ") and tail[2].startswith("Output: "), kind)
+            self.assertNotIn("<<<UNTRUSTED", "\n".join(tail))
+
     def test_cli_writes_out_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             out_path = os.path.join(tmp, "sub", "PICK.md")

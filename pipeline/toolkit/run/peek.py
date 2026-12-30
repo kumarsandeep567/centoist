@@ -7,6 +7,7 @@
 #               "Apply" link stays in this tab), then the dump
 #   Options: N=<body chars, default 2000>  MAXF=<max fields, default 80>  FROM=<text to start the body dump at>
 # Read-only except STEP=click; it never fills anything.
+# The page text, dialogs, field labels / values and button labels print in one untrusted PAGE fence (Centoist #9).
 import os
 exec(open((os.environ.get("TOOLKIT") or ("pipeline/toolkit" if os.path.isdir("pipeline/toolkit") else "toolkit")) + "/run/_common.py", encoding="utf-8").read())
 step = env("STEP", "dump")
@@ -33,18 +34,20 @@ if step == "click":
         print("NO BUTTON", env("CLICK"))
 
 print(page_info()["url"])
+_parts = []   # what the page says: printed in one fence below (#9)
 d = js("(()=>{const d=[...document.querySelectorAll('[role=dialog],dialog,.modal')].filter(e=>e.getBoundingClientRect().width>0);return d.map(x=>x.innerText.slice(0,1500))})()")
 if d:
-    print("DIALOG:", d)
+    _parts.append("DIALOG: %s" % (d,))
 t = js("document.body.innerText") or ""
 i = t.find(env("FROM")) if env("FROM") else 0
-print(_re.sub(r"\n\s*\n+", "\n", t[max(i, 0):max(i, 0) + int(env("N", "2000"))]))
+_parts.append(_re.sub(r"\n\s*\n+", "\n", t[max(i, 0):max(i, 0) + int(env("N", "2000"))]))
 rows = js(safe_fields(r"""[...document.querySelectorAll('input,select,textarea,[role=combobox],[role=checkbox],[role=radio]')].filter(e=>e.getBoundingClientRect().width>0&&e.type!=='hidden'&&e.type!=='password').map(e=>{
  let lab='';const l=(e.id&&document.querySelector('label[for="'+CSS.escape(e.id)+'"]'))||e.closest('label');
  lab=l?l.innerText.trim():(e.getAttribute('aria-label')||e.placeholder||'');
  if(sensitive(e,lab))return null;
  const v=(e.type==='checkbox'||e.type==='radio')?(e.checked?'[x]':'[ ]'):(e.getAttribute('aria-checked')!=null?'aria='+e.getAttribute('aria-checked'):(e.tagName==='SELECT'?((e.selectedOptions[0]||{}).text||''):(e.value||e.innerText||'')));
  return e.tagName+':'+(e.type||e.getAttribute('role'))+' | '+(e.id||e.name)+' | '+lab.replace(/\s+/g,' ').slice(0,70)+' | '+String(v).slice(0,50)}).filter(Boolean)"""))
-for r in rows[:int(env("MAXF", "80"))]:
-    print("FIELD", r)
-print("BUTTONS:", js("[...document.querySelectorAll('button,a.btn,a[role=button],input[type=submit]')].filter(e=>e.getBoundingClientRect().width>0).map(e=>(e.innerText||e.value||'').trim()).filter(Boolean).slice(0,30)"))
+for r in (rows or [])[:int(env("MAXF", "80"))]:
+    _parts.append("FIELD %s" % (r,))
+_parts.append("BUTTONS: %s" % (js("[...document.querySelectorAll('button,a.btn,a[role=button],input[type=submit]')].filter(e=>e.getBoundingClientRect().width>0).map(e=>(e.innerText||e.value||'').trim()).filter(Boolean).slice(0,30)"),))
+print_untrusted("PAGE", "\n".join(_parts), marker=True)

@@ -49,6 +49,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 import resume_archive as ra
 import profile as _profile
 import jobfiles
+import prompt_fence  # fence the JD in blind pick / sample files (#9)
 JOBS = os.path.join(HERE, "..", "..", "jobs")
 APPLIED = {"submitted", "interviewing", "rejected"}
 
@@ -791,8 +792,13 @@ def write_blind_jd(out, jid, j):
     if len(body) < 0.4 * len(jd):  # a header misread as boilerplate; keep the whole JD
         body = jd
     body = body[:7000]
+    # one-line header fields, the JD in an untrusted fence, the reminder after it outside the fence (#9)
+    one = prompt_fence.sanitize_line
     open(os.path.join(out, "jds", jid + ".md"), "w", encoding="utf-8").write(
-        f"# {jid}\nCompany: {j.get('company')}\nTitle: {j.get('title')}\nLocation: {j.get('location') or 'n/a'}\n\n{body}\n")
+        f"# {jid}\nCompany: {one(j.get('company'))}\nTitle: {one(j.get('title'))}\n"
+        f"Location: {one(j.get('location') or 'n/a')}\n\n"
+        f"{prompt_fence.fence(body, 'POSTING', keys=('Company:', 'Title:', 'Location:'), headings=True)}\n\n"
+        f"{prompt_fence.reminder()}\n")
 
 
 OVERRIDE_GAP = 2

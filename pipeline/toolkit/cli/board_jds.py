@@ -18,6 +18,9 @@ import sys
 import urllib.error
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import net_guard  # noqa: E402
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wd_http import wd_json  # noqa: E402
 
@@ -28,7 +31,7 @@ SR = re.compile(r"https://jobs\.smartrecruiters\.com/([^/]+)/(\d+)")
 def get(u):
     if "myworkdayjobs.com" not in u:
         r = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
-        return json.load(urllib.request.urlopen(r, timeout=30))
+        return json.load(net_guard.urlopen(r, timeout=30))
     return wd_json(u, timeout=30)
 
 

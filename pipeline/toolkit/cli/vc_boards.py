@@ -45,6 +45,9 @@ import sys
 import urllib.parse
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import net_guard  # noqa: E402
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from boards_common import *  # noqa: F401,F403  filters, dedup, JD fetchers (shared with watch_boards.py)
 import profile as _profile
@@ -52,7 +55,7 @@ from boards_common import _fh, _ashby_board, _compile_patterns, _settings  # und
 
 
 def sequoia(days):
-    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    op = net_guard.opener(handlers=(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),))
     html = op.open(urllib.request.Request("https://jobs.sequoiacap.com/jobs", headers=UA), timeout=30).read().decode("utf-8")
     tok = re.search(r'"csrfToken":"([^"]+)"', html).group(1)
     out, seq = [], None

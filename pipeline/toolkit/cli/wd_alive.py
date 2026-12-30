@@ -24,6 +24,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import net_guard  # noqa: E402
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wd_http import wd_request  # noqa: E402
 
@@ -90,7 +93,7 @@ def get(api):
     try:
         if "myworkdayjobs.com" in api:
             return wd_request(api)
-        with urllib.request.urlopen(urllib.request.Request(api, headers=UA), timeout=20) as r:
+        with net_guard.urlopen(urllib.request.Request(api, headers=UA), timeout=20) as r:
             return r.status, r.read()
     except urllib.error.HTTPError as e:
         return e.code, b""

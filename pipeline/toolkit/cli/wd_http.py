@@ -10,6 +10,9 @@ import time
 import urllib.error
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import net_guard  # noqa: E402
+
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0")
 _COUNT = {"calls": 0, "refused": 0, "retried": 0}
@@ -50,7 +53,7 @@ def _pace():
 def _direct(url, data, timeout):
     req = urllib.request.Request(url, data=data, headers=wd_headers(url, json_body=data is not None))
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with net_guard.urlopen(req, timeout=timeout) as r:
             return r.status, r.read()
     except urllib.error.HTTPError as e:
         return e.code, b""

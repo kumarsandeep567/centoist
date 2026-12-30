@@ -21,6 +21,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import net_guard  # noqa: E402
 import profile as _profile  # noqa: E402
 import jobfiles  # noqa: E402
 from wd_http import wd_headers, tally, wd_json, stopped  # noqa: E402
@@ -50,7 +51,7 @@ def req(u, data=None):
     h = wd_headers(u, json_body=True) if wd else {"User-Agent": "Mozilla/5.0", "Accept": "application/json",
                                                  "Content-Type": "application/json"}
     try:
-        resp = urllib.request.urlopen(urllib.request.Request(u, data=data, headers=h), timeout=30)
+        resp = net_guard.urlopen(urllib.request.Request(u, data=data, headers=h), timeout=30)
     except urllib.error.HTTPError as e:
         if wd:
             tally(e.code)

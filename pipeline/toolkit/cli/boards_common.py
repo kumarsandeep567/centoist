@@ -287,7 +287,8 @@ def board_request(request, timeout=30):
         if _refusals.get(host, 0) >= 2:
             raise urllib.error.HTTPError(request.full_url, 429, "Stopped for this run", {}, None)
     try:
-        return urllib.request.urlopen(request, timeout=timeout)
+        import net_guard
+        return net_guard.urlopen(request, timeout=timeout)
     except urllib.error.HTTPError as exc:
         if exc.code == 429:
             with _refusal_lock:
@@ -307,7 +308,8 @@ def _fh(path, params=None):
         raise urllib.error.HTTPError(url, 429, "Freehire stopped for this run", {}, None)
     for i in range(4):
         try:
-            return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30))
+            import net_guard
+            return json.load(net_guard.urlopen(urllib.request.Request(url, headers=UA), timeout=30))
         except urllib.error.HTTPError as e:
             if e.code != 429:
                 raise
@@ -315,11 +317,6 @@ def _fh(path, params=None):
                 _fh_stopped = True
                 raise
             time.sleep(min(60, int(e.headers.get("Retry-After") or 0) or 15 * (i + 1)))
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *a, **k):
-        return None
 
 
 FH_GO = re.compile(r"^https?://(www\.)?freehire\.me/api/v1/go/")
@@ -331,7 +328,8 @@ def fh_resolve(url):
     unchanged (it still opens the posting in a browser)."""
     if _fh_stopped or not url or not FH_GO.match(url):
         return url
-    op = urllib.request.build_opener(_NoRedirect)
+    import net_guard
+    op = net_guard.opener(redirects=False)
     try:
         op.open(urllib.request.Request(url, headers=UA, method="HEAD"), timeout=20)
     except urllib.error.HTTPError as e:

@@ -17,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PIPE = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
+import net_guard  # noqa: E402
 import jobfiles
 import profile as _profile
 from urllib.parse import urlsplit
@@ -44,7 +45,8 @@ class _ConsentHandler(urllib.request.BaseHandler):
 
 def get(url, headers=UA):
     try:
-        with urllib.request.build_opener(_ConsentHandler()).open(urllib.request.Request(url, headers=headers), timeout=20) as r:
+        op = net_guard.opener(handlers=(_ConsentHandler(),))
+        with op.open(urllib.request.Request(url, headers=headers), timeout=20) as r:
             return r.status, r.read()
     except urllib.error.HTTPError as e:
         return e.code, b""

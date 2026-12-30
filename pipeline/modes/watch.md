@@ -38,7 +38,7 @@ even with auto mode, a prior approval or a Telegram request. Leave blockers for 
 
 Prefer hourly cycles during the user's waking hours. Keep cycles from overlapping.
 
-- In Claude Code use `/loop` as described in `pipeline/CLAUDE.md`.
+- In Claude Code use `/loop` as described in [CLAUDE.md](../CLAUDE.md).
 - For other CLIs, schedule the CLI in headless mode for discovery and triage only. Without scheduling
   support, run one cycle on request. Use the installed CLI's executable, arguments and actual paths.
   Give the task the repo venv, required environment and access to the intended profile. Scheduled
@@ -64,7 +64,7 @@ An equivalent cron entry for 08:00 through 21:00 local time uses the same prompt
 `toolkit/cli/tg.py` is opt-in, pipeline-only chat via the Telegram Bot API. Read `TELEGRAM_BOT_TOKEN`
 and `TELEGRAM_ALLOW_FROM` (comma-separated Telegram user IDs) only from the environment or `pipeline/.env`.
 Never use another tool's config. Read only allowlisted senders. Never overlap `inbox` with `wait` or
-run two waits (HTTP 409). For the background listener and optional terminal nudge see `pipeline/CLAUDE.md`.
+run two waits (HTTP 409). For the background listener and optional terminal nudge see [CLAUDE.md](../CLAUDE.md).
 
 - Answer Telegram messages there with `tg.py send`. Keep messages short and plain. Tell the user
   when they need to sign in, supply a code, resolve a hold or answer a question.

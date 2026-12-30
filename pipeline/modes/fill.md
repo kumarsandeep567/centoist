@@ -206,6 +206,8 @@ for essays or anything on the hold list also needs `release_hold.py` (see [Relea
 
 For off-LinkedIn forms without accounts (Greenhouse, Lever, Ashby, JazzHR, Gem), the parent can work alongside
 **one** fresh child agent with its own `BU_NAME` and a disjoint list of job files. Otherwise work solo and say so.
+The child fills only through toolkit runners that read the profile internally. It never opens private files
+directly. If a runner cannot fill a field, report the blocker to the parent and wait.
 The child fills to the last page, hit-tests Submit with `submit_button(do=False)` without clicking and reports each
 form as clean or blocked. Only the parent takes over, rereads the form, runs the gate and submits (in hold mode,
 after the user's approval). Keep at most two form tabs open per agent.

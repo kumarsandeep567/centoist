@@ -12,5 +12,10 @@ class ManualSizeTests(unittest.TestCase):
         self.assertLessEqual((PIPELINE / "AGENTS.md").stat().st_size, 18_000)
 
     def test_combined_instructions(self):
-        total = sum((folder / "AGENTS.md").stat().st_size for folder in (PIPELINE.parent, PIPELINE))
+        total = 0
+        for folder in (PIPELINE.parent, PIPELINE):
+            path = folder / "AGENTS.md"
+            contents = path.read_bytes()
+            self.assertTrue(contents.strip(), f"{path} is empty")
+            total += len(contents)
         self.assertLessEqual(total, 30_000)

@@ -298,7 +298,7 @@ for j in J:
                  % (', '.join(p[2] for p in same), url)) if same else ''
     if same:
         print('NEW POSTING, same title as', ', '.join(p[2] for p in same), '|', j['company'], '|', j['title'])
-        fn = fn[:-3] + '-' + (re.sub(r'\D', '', nk)[-8:] or j['id']) + '.md'
+        fn = fn[:-3] + '-' + (re.sub(r'\D', '', nk)[-8:] or re.sub(r'[^A-Za-z0-9_-]', '', str(j['id']))) + '.md'
     nd = jobfiles.near_dups(j['company'], j['title'], [p[:3] for p in existing], ckey)
     neardup = ('\nPossible duplicate (title differs by one word): %s. Check it before filling; skip if it is the same role.' % ', '.join(nd)) if nd else ''
     if nd:
@@ -307,6 +307,8 @@ for j in J:
     if (jobfiles.find(os.path.basename(fn), root=a.out) != os.path.basename(fn)
             or any(p[2] == os.path.basename(fn) for p in existing)):   # any folder under --out
         fn = fn[:-3] + '-' + slug(j.get('location') or j['id'])[:30].strip('-') + '.md'
+    if not jobfiles.under_dir(fn, a.out):   # a posting id or slug never steers the file out of --out (#6)
+        print('SKIP', j['id'], '|', j['company'], '| file name leaves --out:', os.path.basename(fn)); continue
     if os.path.exists(fn):
         print('EXISTS', fn); continue
     repost = ""

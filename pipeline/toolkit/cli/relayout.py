@@ -72,7 +72,7 @@ def move(moves, out=print):
         tr = [s for s in srcs if os.path.normcase(os.path.abspath(s)) in git]
         for i in range(0, len(tr), CHUNK):
             part = tr[i:i + CHUNK]
-            r = subprocess.run(["git", "mv", "-k"] + [os.path.relpath(s, jobs) for s in part] + [os.path.relpath(dst, jobs)],
+            r = subprocess.run(["git", "mv", "-k", "--"] + [os.path.relpath(s, jobs) for s in part] + [os.path.relpath(dst, jobs)],
                                cwd=jobs, capture_output=True, text=True)
             if r.returncode:
                 out("git mv failed (%s); moving that chunk without git" % r.stderr.strip()[:200])

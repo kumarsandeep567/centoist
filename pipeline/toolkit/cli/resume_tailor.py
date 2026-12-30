@@ -24,11 +24,12 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import profile as _profile
+import jobfiles
 
 
 def read(arg):
     if arg.startswith("git:"):
-        _, rev, rel = arg.split(":", 2)
+        rev, rel = jobfiles.git_spec(arg)
         return subprocess.run(["git", "-C", _profile.PROFILE, "show", "%s:./%s" % (rev, rel)], capture_output=True, check=True).stdout.decode("utf-8")
     return _profile.require(arg).read_text(encoding="utf-8")
 

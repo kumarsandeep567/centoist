@@ -8,6 +8,7 @@
     python -I -X utf8 toolkit/cli/rescore.py brief WORK/rescore/list-1.txt | jobs/A.md jobs/B.md ...
         per file: score / title / company / location, Why it matched, Gaps, and the JD's requirement lines
     python -I -X utf8 toolkit/cli/rescore.py apply WORK/rescore/results.json --version SHA --track TRACK [--dry]
+                 [--list WORK/rescore/list-1.txt ...]
 
 Give each list to one fresh subagent with prompts/resume_rescore.md; it returns results JSON (format in that file).
 `apply` is idempotent (a file already rescored for this version is skipped, so a failed run can be re-run):
@@ -15,6 +16,9 @@ for each changed row it adds a "Rescored <date> against <TRACK> resume <SHA>: ol
 bullet mappings under ## Why it matched, an optional line under ## Gaps, sets score:, and moves 6+ to ready_to_fill
 through set_status.py. A row may also carry "resume": "<track>" to re-choose the track (run apply with --track/--version
 of that resume). "duplicates" rows are set to skipped with a note naming the file kept.
+results.json is a subagent's output (it read the JDs), so `apply` touches only files named in this batch's lists
+(the list-*.txt beside results.json, or --list), found by bare basename under jobs/ (jobfiles.find_existing); any other
+key, an out-of-range score or a bad resume name is skipped with a SKIP line (#6).
 """
 import datetime, glob, json, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -38,6 +42,8 @@ def section(t, name):
 
 
 def cmd_list(track, out, scores=("4", "5"), status="found", split=2, grep=None, base=None):
+    if base and not jobfiles.valid_git_rev(base):   # a leading '-' would read as a git option (#6)
+        sys.exit("--base: not a git revision: %r" % base)
     files = []
     rx = re.compile(grep, re.I) if grep else None
     for p in jobfiles.paths(closed=False):   # jobs/ + jobs/parked/ (4-5 found roles live in parked/)
@@ -86,18 +92,59 @@ def cmd_brief(paths):
         print()
 
 
-def cmd_apply(results, version, track, dry=False):
+def batch_names(results, lists=None):
+    """Basenames this rescore batch covers: the list-*.txt files beside results.json, or the --list files."""
+    files = lists or sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(results)), "list-*.txt")))
+    if not files:
+        sys.exit("no batch list: put the list-*.txt files beside %s or pass --list" % results)
+    names = set()
+    for f in files:
+        with open(f, encoding="utf-8-sig") as fh:
+            names.update(os.path.basename(line.strip().replace("\\", "/")) for line in fh if line.strip())
+    return names
+
+
+def batch_file(key, names):
+    """(path, None) for a results key naming a job file of this batch, else (None, why)."""
+    if not isinstance(key, str):
+        return None, "not a file name"
+    name = key if key.endswith(".md") else key + ".md"
+    if name not in names:
+        return None, "not in this batch's lists"
+    path = jobfiles.find_existing(name)
+    return (path, None) if path else (None, "not an existing job file under jobs/")
+
+
+def cmd_apply(results, version, track, dry=False, lists=None):
+    names = batch_names(results, lists)
     R = json.load(open(results, encoding="utf-8-sig"))
     rows, dups = R.get("rows", R), R.get("duplicates", {})
+    if not isinstance(rows, dict) or not isinstance(dups, dict):
+        sys.exit("%s: rows and duplicates must be objects" % results)
     tag = f"Rescored {datetime.date.today().isoformat()} against {track} resume {version}"
-    up, mid, same, done = [], [], 0, 0
+    up, mid, same, done, refused = [], [], 0, 0, 0
     for base, r in rows.items():
         if base in ("rows", "duplicates"):
             continue
-        path = jobfiles.find(base if base.endswith(".md") else base + ".md")
+        path, why = batch_file(base, names)
+        if not why and not isinstance(r, dict):
+            why = "row is not an object"
+        if not why and jobfiles.valid_score(r.get("score")) is None:
+            why = "bad score %r" % (r.get("score"),)
+        if not why and r.get("resume") and not jobfiles.valid_resume(r["resume"]):
+            why = "bad resume %r" % (r.get("resume"),)
+        if why:
+            refused += 1
+            print("SKIP %r: %s" % (base, why))
+            continue
+        score = jobfiles.valid_score(r["score"])
+        # the subagent's text goes into one-line notes: one clean line each (#6)
+        r = dict(r, reason=jobfiles.clean_val(r.get("reason")), gap=jobfiles.clean_val(r.get("gap")),
+                 maps=[jobfiles.clean_val(m) for m in (r.get("maps") or []) if isinstance(m, str)],
+                 resume=jobfiles.clean_val(r.get("resume")))
         t = open(path, encoding="utf-8").read()
         fm = jobfiles.frontmatter(t)
-        old, new = fm.get("score"), int(r["score"])
+        old, new = fm.get("score"), int(score)
         seen = f"against {track} resume {version}".lower() in t.lower()
         if r.get("resume") and r["resume"] != fm.get("resume") and not dry:
             jobfiles.set_fields(path, {"resume": r["resume"]})
@@ -126,16 +173,20 @@ def cmd_apply(results, version, track, dry=False):
                 path = jobfiles.place(path)   # a found 6 rescored to 5 goes to parked/, a parked 5 at 6+ comes back
         (up if new >= 6 else mid).append((new, os.path.basename(path), old))
     for new, base, old in up:
-        path = jobfiles.find(base)
-        if dry or jobfiles.read(path).get("status") != "found":
+        path = jobfiles.find_existing(base)
+        if not path or dry or jobfiles.read(path).get("status") != "found":
             continue
         _status(path, "ready_to_fill", f"{datetime.date.today().isoformat()}: rescored {old} -> {new} against {track} resume {version}")
     for base, keep in dups.items():
-        path = jobfiles.find(base if base.endswith(".md") else base + ".md")
+        path, why = batch_file(base, names)
+        if why:
+            refused += 1
+            print("SKIP duplicate %r: %s" % (base, why))
+            continue
         if not dry and jobfiles.read(path).get("status") != "skipped":
-            _status(path, "skipped", f"{datetime.date.today().isoformat()}: duplicate of {keep}")
+            _status(path, "skipped", f"{datetime.date.today().isoformat()}: duplicate of {jobfiles.clean_val(keep)}")
     print(f"{'DRY ' if dry else ''}{len(up)} at 6+ (ready_to_fill), {len(mid)} changed below 6, {same} unchanged, "
-          f"{done} already done for {version}, {len(dups)} duplicates skipped")
+          f"{done} already done for {version}, {len(dups)} duplicates skipped" + (f", {refused} refused" if refused else ""))
     for new, base, old in sorted(up, reverse=True):
         print(f"  {old} -> {new}  {base}")
 
@@ -160,4 +211,5 @@ if __name__ == "__main__":
             ps = open(ps[0], encoding="utf-8-sig").read().split()
         cmd_brief(ps)
     else:
-        cmd_apply(a[1], opt("--version"), opt("--track"), "--dry" in a)
+        cmd_apply(a[1], opt("--version"), opt("--track"), "--dry" in a,
+                  lists=[a[i + 1] for i, x in enumerate(a[:-1]) if x == "--list"] or None)

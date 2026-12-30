@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PIPE = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 import profile as _profile
+import jobfiles
 
 BASES = {_profile.resume_filename(t, "md"): _profile.resume_path(t, "md") for t in _profile.tracks()}
 
@@ -41,8 +42,12 @@ def base_text(rel, day):
     if key not in _cache:
         # A local profile may have its own history. Otherwise compare to the current base.
         relpath = _profile.rel(rel, _profile.PROFILE)
-        h = subprocess.run(["git", "-C", _profile.PROFILE, "log", "-1", "--format=%H",
-                            "--before=%s 23:59" % day, "--", relpath], capture_output=True, text=True).stdout.strip()
+        h = ""
+        # day and relpath come from job files; only a plain date and a clean in-profile path reach git (#6)
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(day)) and jobfiles.valid_git_relpath(relpath):
+            h = subprocess.run(["git", "-C", _profile.PROFILE, "log", "-1", "--format=%H",
+                                "--before=%s 23:59" % day, "--", relpath], capture_output=True, text=True).stdout.strip()
+            h = h if re.fullmatch(r"[0-9a-f]{40,64}", h) else ""
         _cache[key] = subprocess.run(["git", "-C", _profile.PROFILE, "show", "%s:./%s" % (h, relpath)],
                                      capture_output=True, text=True, encoding="utf-8").stdout if h else (
                                          rel.read_text(encoding="utf-8") if rel.is_file() else "")

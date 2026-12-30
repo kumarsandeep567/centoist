@@ -100,6 +100,63 @@ def find(name, root=None):
     return hits[0] if hits else name
 
 
+# Paths and git arguments that come from child output or job files (#6). find() keeps its fallback (the name
+# unchanged) for the parent's own command lines; a name a subagent wrote goes through find_existing().
+_JOB_NAME = re.compile(r"\d{4}-\d{2}-\d{2}-[A-Za-z0-9._-]+\.md")
+_GIT_REV = re.compile(r"[A-Za-z0-9._~^/@{}-]+")
+
+
+def under_dir(path, root):
+    """True when path resolves (symlinks and '..' followed) to something strictly inside root."""
+    if not path or not root:
+        return False
+    r = os.path.normcase(os.path.realpath(root))
+    p = os.path.normcase(os.path.realpath(path))
+    try:
+        return p != r and os.path.commonpath([r, p]) == r
+    except ValueError:   # another drive
+        return False
+
+
+def find_existing(name, root=None):
+    """The existing job file a bare basename names (YYYY-MM-DD-<slug>.md, '.md' added when missing), in any folder
+    under jobs/ (or root), else None. A path, '..', a drive or any other shape is None: unlike find(), never the name
+    back, so a subagent's key cannot point anywhere else."""
+    if not isinstance(name, str) or "/" in name or "\\" in name or ":" in name or ".." in name:
+        return None
+    name = name if name.endswith(".md") else name + ".md"
+    if not _JOB_NAME.fullmatch(name):
+        return None
+    jobs = root or JOBS
+    p = find(name, root=root)
+    return p if p != name and os.path.isfile(p) and under_dir(p, jobs) else None
+
+
+def valid_git_rev(rev):
+    """rev when it is a plain git revision (HEAD~1, a sha, a branch, main@{1}) that cannot read as an option, else None."""
+    if not isinstance(rev, str) or not rev or rev.startswith("-") or ".." in rev or not _GIT_REV.fullmatch(rev):
+        return None
+    return rev
+
+
+def valid_git_relpath(rel):
+    """rel when it is a clean repo-relative path (forward slashes, no '..', '.', empty part, leading '-' or '/',
+    drive, ':' or control character), else None."""
+    if not isinstance(rel, str) or not rel or rel.startswith(("-", "/")) or "\\" in rel or ":" in rel or _CTRL.search(rel):
+        return None
+    if any(part in ("", ".", "..") or part.startswith("-") for part in rel.split("/")):
+        return None
+    return rel
+
+
+def git_spec(spec):
+    """(rev, rel) from 'git:REV:relative/path', checked with valid_git_rev and valid_git_relpath; ValueError otherwise."""
+    parts = spec.split(":", 2) if isinstance(spec, str) else []
+    if len(parts) != 3 or parts[0] != "git" or not valid_git_rev(parts[1]) or not valid_git_relpath(parts[2]):
+        raise ValueError("not git:REV:relative/path with a plain revision and a clean path: %r" % (spec,))
+    return parts[1], parts[2]
+
+
 _JSON = json.JSONDecoder()
 
 

@@ -942,7 +942,7 @@ def _pdf_arg(x):
     """A track name, a PDF path, or git:REV:profile/relative/path.pdf (an earlier committed version, e.g.
     git:HEAD~1:resumes/<track>/resume.pdf) -> a readable PDF path."""
     if x.startswith("git:"):
-        _, rev, rel = x.split(":", 2)
+        rev, rel = jobfiles.git_spec(x)
         data = subprocess.run(["git", "-C", _profile.PROFILE, "show", "%s:./%s" % (rev, rel)], capture_output=True, check=True).stdout
         fd, out = tempfile.mkstemp(suffix=".pdf"); os.close(fd)
         open(out, "wb").write(data)

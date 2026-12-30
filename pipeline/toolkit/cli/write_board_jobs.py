@@ -151,7 +151,9 @@ for b in B:
     if jobfiles.find(os.path.basename(fn), root=os.path.join(PIPE, "jobs")) != os.path.basename(fn):   # any folder: jobs/, parked/, closed/**
         locs0 = b.get("location") or r.get("locations") or ""
         locs0 = locs0[0] if isinstance(locs0, list) and locs0 else locs0
-        fn = fn[:-3] + "-" + (slug(str(locs0 or "")) or str(b["i"]))[:30].strip("-") + ".md"
+        fn = fn[:-3] + "-" + (slug(str(locs0 or "")) or str(int(b["i"])))[:30].strip("-") + ".md"
+    if not jobfiles.under_dir(fn, os.path.join(PIPE, "jobs")):   # never a file outside jobs/ (#6)
+        print("SKIP row %s: file name leaves jobs/: %s" % (b["i"], os.path.basename(fn))); continue
     if os.path.exists(fn):
         print("EXISTS", fn); continue
     # same company + title twice in one batch: the second is a DUP of the first (it used to overwrite it)

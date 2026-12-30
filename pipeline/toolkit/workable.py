@@ -5,7 +5,8 @@ import json as _wkj
 
 
 def _f(name):
-    return "document.querySelector('[name=\"%s\"]')" % name
+    # issue #8: JSON-encode + CSS.escape field name in selector
+    return "document.querySelector('[name=\"'+CSS.escape(%s)+'\"]')" % _wkj.dumps(name)
 
 
 def _type(name, v):
@@ -67,13 +68,14 @@ def wk_essays(jobfile, mapping):
 def wk_yes(names, want="yes"):
     out = {}
     for n in names:
-        r = js("""(()=>{const i=document.querySelector('input[name="%s"]');const fs=i&&i.closest('fieldset');if(!fs)return null;
+        # issue #8: JSON-encode + CSS.escape input name in selector
+        r = js("""(()=>{const i=document.querySelector('input[name="'+CSS.escape(%s)+'"]');const fs=i&&i.closest('fieldset');if(!fs)return null;
           const d=[...fs.querySelectorAll('[role=radio]')].find(d=>d.innerText.trim().toLowerCase()===%s);if(!d)return null;
-          d.scrollIntoView({block:'center'});const b=d.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]})()""" % (n, _wkj.dumps(want)))
+          d.scrollIntoView({block:'center'});const b=d.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]})()""" % (_wkj.dumps(n), _wkj.dumps(want)))
         if not r:
             out[n] = "NO OPTION"; continue
         click_at_xy(r[0], r[1]); wait(0.8)
-        out[n] = js("""[...document.querySelector('input[name="%s"]').closest('fieldset').querySelectorAll('[role=radio]')].map(d=>d.innerText.trim()+'='+d.getAttribute('aria-checked')).join(' ')""" % n)
+        out[n] = js("""[...document.querySelector('input[name="'+CSS.escape(%s)+'"]').closest('fieldset').querySelectorAll('[role=radio]')].map(d=>d.innerText.trim()+'='+d.getAttribute('aria-checked')).join(' ')""" % _wkj.dumps(n))
     return out
 
 

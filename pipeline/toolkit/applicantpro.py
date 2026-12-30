@@ -93,7 +93,9 @@ def ap_page(location=None):
 
 
 def ap_select(id_or_name, text):
-    s = "(document.getElementById(%s)||document.querySelector('[name=\"%s\"]'))" % (_apj.dumps(str(id_or_name)), id_or_name)
+    # issue #8: JSON-encode + CSS.escape name in selector
+    q = _apj.dumps(str(id_or_name))
+    s = "(document.getElementById(%s)||document.querySelector('[name=\"'+CSS.escape(%s)+'\"]'))" % (q, q)
     return select_text(s, text)
 
 
@@ -111,7 +113,8 @@ def ap_eeo(sex, ethnic, vet, disabled):
     """Fill only the voluntary disclosure options specified by the applicant."""
     out = {}
     for n, v in (("sex_type", sex), ("ethnic_type", ethnic), ("is_vet_2014", vet)):
-        q = "document.querySelector('input[name=%s][value=\"%s\"]')" % (n, v)
+        # issue #8: JSON-encode + CSS.escape name/value in selector
+        q = "document.querySelector('input[name=\"'+CSS.escape(%s)+'\"][value=\"'+CSS.escape(%s)+'\"]')" % (_apj.dumps(n), _apj.dumps(str(v)))
         if js("!!(%s)" % q):
             js("(%s).scrollIntoView({block:'center'})" % q); click_expr(q); wait(0.4)
             out[n] = js("(%s).checked" % q)

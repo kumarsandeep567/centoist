@@ -5,7 +5,8 @@ import json
 
 
 def _tid(t):
-    return "document.querySelector('[data-testid=%s]')" % json.dumps(t)
+    # issue #8: JSON-encode + CSS.escape data-testid in selector
+    return "document.querySelector('[data-testid=\"'+CSS.escape(%s)+'\"]')" % json.dumps(t)
 
 
 def rp_open(board, uuid):

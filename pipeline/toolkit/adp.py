@@ -34,8 +34,8 @@ def sdf_click(label):
 def page_text():
     return js("document.body.innerText")
 def field_after(label_text, tag='SDF-INPUT'):
-    # first `tag` after the element whose own text nodes equal label_text
-    return js("""(()=>{const all=[...document.querySelectorAll('*')];const own=e=>[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();const L=all.find(e=>own(e)===%r);if(!L)return -1;const i=all.indexOf(L);const f=all.slice(i).find(e=>e.tagName===%r);return f?[...document.querySelectorAll(%r)].indexOf(f):-1})()""" % (label_text, tag, tag.lower()))
+    # first `tag` after the element whose own text nodes equal label_text (issue #8: json.dumps)
+    return js("""(()=>{const all=[...document.querySelectorAll('*')];const own=e=>[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();const L=all.find(e=>own(e)===%s);if(!L)return -1;const i=all.indexOf(L);const f=all.slice(i).find(e=>e.tagName===%s);return f?[...document.querySelectorAll(%s)].indexOf(f):-1})()""" % (json.dumps(label_text), json.dumps(tag), json.dumps(tag.lower())))
 def sdf_type(label_text, text):
     k=field_after(label_text)
     if k<0: raise Exception('no field '+label_text)
@@ -55,8 +55,9 @@ def sdf_visible_options():
     return js("""(()=>{const roots=[];(function w(r){roots.push(r);r.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)w(e.shadowRoot)})})(document);
 return roots.flatMap(r=>[...r.querySelectorAll('[role=option],sdf-select-item,li')]).filter(e=>{const q=e.getBoundingClientRect();return q.width>0&&q.height>0}).map(e=>(e.innerText||e.textContent||'').trim()).filter(Boolean).slice(0,60)})()""")
 def sdf_pick(text):
+    # issue #8: JSON-encode text instead of %r
     r=js("""(()=>{const roots=[];(function w(r){roots.push(r);r.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)w(e.shadowRoot)})})(document);
-const o=roots.flatMap(r=>[...r.querySelectorAll('[role=option],sdf-select-item,li')]).filter(e=>{const q=e.getBoundingClientRect();return q.width>0&&q.height>0}).find(e=>(e.innerText||e.textContent||'').trim()===%r);if(!o)return null;o.scrollIntoView({block:'nearest',behavior:'instant'});const q=o.getBoundingClientRect();return {x:q.x+q.width/2,y:q.y+q.height/2}})()""" % text)
+const o=roots.flatMap(r=>[...r.querySelectorAll('[role=option],sdf-select-item,li')]).filter(e=>{const q=e.getBoundingClientRect();return q.width>0&&q.height>0}).find(e=>(e.innerText||e.textContent||'').trim()===%s);if(!o)return null;o.scrollIntoView({block:'nearest',behavior:'instant'});const q=o.getBoundingClientRect();return {x:q.x+q.width/2,y:q.y+q.height/2}})()""" % json.dumps(text))
     if not r: raise Exception('no option '+text)
     click_at_xy(r['x'],r['y']); wait(0.8)
 

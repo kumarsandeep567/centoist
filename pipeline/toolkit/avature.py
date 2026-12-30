@@ -21,7 +21,8 @@ def av_month(id_, v):
 def av_select2(id_, query, want):
     """select2 single autocomplete bound to <select id>. Searches are fuzzy ('USD' matched crypto tokens),
     so match `want` exactly."""
-    click_expr("document.querySelector('.select2Container%s')" % id_); wait(1)
+    # issue #8: JSON-encode + CSS.escape class suffix in selector
+    click_expr("document.querySelector('.'+CSS.escape(%s))" % json.dumps("select2Container" + str(id_))); wait(1)
     js("document.querySelector('.select2-search__field')?.focus()")
     press_key('a', modifiers=2); press_key('Backspace'); type_text(query); wait(3)
     o = "[...document.querySelectorAll('.select2-results__option')].find(o=>o.innerText.trim()===%s)" % json.dumps(want)
@@ -37,7 +38,8 @@ def av_choice(name, label):
     name first, so querySelector(name) reads and clicks the wrong element; this skips type=hidden and clicks
     the label[for]. Ask the user before certifications / acknowledgments (auto mode blocks Claude ticking them;
     the user ticks, then av_checked() verifies)."""
-    i = "[...document.querySelectorAll('input[name=\"%s\"]')].filter(e=>e.type!=='hidden').find(e=>{const l=document.querySelector('label[for=\"'+CSS.escape(e.id)+'\"]');return l&&l.innerText.trim()===%s})" % (name, json.dumps(label))
+    # issue #8: JSON-encode + CSS.escape input name in selector
+    i = "[...document.querySelectorAll('input[name=\"'+CSS.escape(%s)+'\"]')].filter(e=>e.type!=='hidden').find(e=>{const l=document.querySelector('label[for=\"'+CSS.escape(e.id)+'\"]');return l&&l.innerText.trim()===%s})" % (json.dumps(name), json.dumps(label))
     if not js("!!(%s)" % i):
         return 'NO OPTION ' + label
     if not js("(%s).checked" % i):
@@ -47,7 +49,7 @@ def av_choice(name, label):
 
 def av_checked(name):
     """Labels of the checked, non-hidden inputs in group `name`."""
-    return js(safe_fields("[...document.querySelectorAll('input[name=\"%s\"]')].filter(e=>e.type!=='hidden'&&!sensitive(e)&&e.checked).map(e=>(document.querySelector('label[for=\"'+CSS.escape(e.id)+'\"]')||{innerText:e.value}).innerText.trim())") % name)
+    return js(safe_fields("[...document.querySelectorAll('input[name=\"'+CSS.escape(%s)+'\"]')].filter(e=>e.type!=='hidden'&&!sensitive(e)&&e.checked).map(e=>(document.querySelector('label[for=\"'+CSS.escape(e.id)+'\"]')||{innerText:e.value}).innerText.trim())" % json.dumps(name)))
 
 
 def av_add_row(block_index):

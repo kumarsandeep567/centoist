@@ -115,16 +115,17 @@ def py_heard(value):
     if not js("!!(%s)" % r):
         return "NO OPTION %s in %s" % (value, js(safe_fields("[...document.querySelectorAll('input[name=\"info.howDidYouHearAboutUs\"]')].filter(i=>!sensitive(i)).map(i=>i.value)")))
     if not js("(%s).checked" % r):
-        click_expr("document.querySelector('label[for=\"'+(%s).id+'\"]')||(%s)" % (r, r)); wait(0.5)
+        # issue #8: CSS.escape DOM id in selector
+        click_expr("document.querySelector('label[for=\"'+CSS.escape((%s).id)+'\"]')||(%s)" % (r, r)); wait(0.5)
     return js("(%s).checked" % r)
 
 
 def py_radio(question_start, want):
     """Step-2 Yes/No (or longer) radios by the start of the question text and the option label."""
-    r = r"""(()=>{for(const i of document.querySelectorAll('input[type=radio]')){let p=i;for(let k=0;k<6&&p;k++){p=p.parentElement;if(p&&p.innerText&&p.innerText.trim().startsWith(%s)){const lab=document.querySelector('label[for="'+i.id+'"]')||i.parentElement;if((lab.innerText||'').trim()===%s)return i;break}}}return null})()""" % (json.dumps(question_start), json.dumps(want))
+    r = r"""(()=>{for(const i of document.querySelectorAll('input[type=radio]')){let p=i;for(let k=0;k<6&&p;k++){p=p.parentElement;if(p&&p.innerText&&p.innerText.trim().startsWith(%s)){const lab=document.querySelector('label[for="'+CSS.escape(i.id)+'"]')||i.parentElement;if((lab.innerText||'').trim()===%s)return i;break}}}return null})()""" % (json.dumps(question_start), json.dumps(want))
     if not js("!!(%s)" % r):
         return "NOT FOUND"
-    lab = "(document.querySelector('label[for=\"'+(%s).id+'\"]')||(%s))" % (r, r)
+    lab = "(document.querySelector('label[for=\"'+CSS.escape((%s).id)+'\"]')||(%s))" % (r, r)
     js("(%s).scrollIntoView({block:'center'})" % lab); click_expr(lab); wait(0.6)
     return js("(%s).checked" % r)
 

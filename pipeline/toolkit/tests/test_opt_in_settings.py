@@ -218,8 +218,11 @@ class GreenhouseEducation(unittest.TestCase):
             "location_option": "Springfield, IL"})
 
         def js(e):
-            for fid in page:
-                if "'%s'" % fid in e:
+            # issue #8: school--0 is a static JS literal; dynamic date ids must be JSON double-quoted
+            if "'school--0'" in e:
+                return True
+            for fid in page - {"school--0"}:
+                if '"%s"' % fid in e:
                     return True
             return False
         ns.update(js=js, open_tab=lambda *a, **k: None, stub_dialogs=lambda: None, wait=lambda *a: None,

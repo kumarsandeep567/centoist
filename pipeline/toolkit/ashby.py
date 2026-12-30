@@ -142,12 +142,13 @@ def choose(lab, opt, kind='radio', contains=False):
     """Radio / checkbox by option label. contains=True for labels with zero-width characters."""
     assert mark(lab), lab
     test = "l.innerText.includes(%s)" if contains else "l.innerText.trim()===%s"
-    inp = ("[...document.querySelectorAll('[data-q=q] input[type=%s]')].find(i=>{const l=document.querySelector('label[for=\"'+CSS.escape(i.id)+'\"]');return l&&" + test + "})") % (kind, json.dumps(opt))
+    # issue #8: JSON-encode + CSS.escape input type in selector
+    inp = ("[...document.querySelectorAll('[data-q=q] input[type=\"'+CSS.escape(%s)+'\"]')].find(i=>{const l=document.querySelector('label[for=\"'+CSS.escape(i.id)+'\"]');return l&&" + test + "})") % (json.dumps(kind), json.dumps(opt))
     if not js("!!(%s)" % inp):
         # no label[for] (SMS consent radio, name=communicationConsent): the option text sits in the
         # input's parent element, and clicking that parent is what registers
         test = test.replace("l.innerText", "i.parentElement.innerText")
-        inp = ("[...document.querySelectorAll('[data-q=q] input[type=%s]')].find(i=>" + test + ")") % (kind, json.dumps(opt))
+        inp = ("[...document.querySelectorAll('[data-q=q] input[type=\"'+CSS.escape(%s)+'\"]')].find(i=>" + test + ")") % (json.dumps(kind), json.dumps(opt))
         if not js("!!(%s)" % inp):
             return 'NO OPTION ' + opt
         if not js("(%s).checked" % inp):
@@ -384,7 +385,8 @@ def education():
         return {"block": "school missing or ambiguous"}
     click_expr("(%s)[0]" % opts); wait(1)
     for ph, v in (("e.g. Bachelor of Science", degree), ("e.g. Computer Science", field)):
-        e = "(%s).querySelector('input[placeholder=\"%s\"]')" % (F, ph)
+        # issue #8: JSON-encode + CSS.escape placeholder in selector
+        e = "(%s).querySelector('input[placeholder=\"'+CSS.escape(%s)+'\"]')" % (F, json.dumps(ph))
         if v and js("!!(%s)" % e) and (js("(%s).value" % e) or "") != v:
             type_into(e, v); wait(0.3)
     months = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",

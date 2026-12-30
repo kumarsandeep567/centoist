@@ -46,14 +46,16 @@ def tnext():
 
 
 def tsel(suffix, text):
-    sel = "document.querySelector('select[id$=\"%s\"]')" % suffix
-    js("(()=>{const s=%s;const o=[...s.options].find(o=>o.text.trim()===%r);s.value=o.value;s.dispatchEvent(new Event('change',{bubbles:true}))})()" % (sel, text)); wait(1.2)
+    # issue #8: JSON-encode + CSS.escape suffix and JSON-encode text instead of %r
+    sel = "document.querySelector('select[id$=\"'+CSS.escape(%s)+'\"]')" % _tj.dumps(suffix)
+    js("(()=>{const s=%s;const o=[...s.options].find(o=>o.text.trim()===%s);s.value=o.value;s.dispatchEvent(new Event('change',{bubbles:true}))})()" % (sel, _tj.dumps(text))); wait(1.2)
     return js("(()=>{const s=%s;return s.options[s.selectedIndex].text})()" % sel)
 
 
 def ttext(suffix, val):
-    type_into("document.querySelector('[id$=\"%s\"]')" % suffix, val)
-    return js("document.querySelector('[id$=\"%s\"]').value" % suffix)
+    e = "document.querySelector('[id$=\"'+CSS.escape(%s)+'\"]')" % _tj.dumps(suffix)
+    type_into(e, val)
+    return js("(%s).value" % e)
 
 
 t_text = ttext
@@ -61,7 +63,7 @@ t_text = ttext
 
 def tlabel(suffix):
     """Full label text of the field whose id ends with `suffix` (TDUMP cuts labels at 90 characters)."""
-    return js("(()=>{const e=document.querySelector('[id$=\"%s\"]');const l=e&&document.querySelector('label[for=\"'+CSS.escape(e.id)+'\"]');return l?l.innerText.replace(/\\s+/g,' ').trim():''})()" % suffix)
+    return js("(()=>{const e=document.querySelector('[id$=\"'+CSS.escape(%s)+'\"]');const l=e&&document.querySelector('label[for=\"'+CSS.escape(e.id)+'\"]');return l?l.innerText.replace(/\\s+/g,' ').trim():''})()" % _tj.dumps(suffix))
 
 
 def t_open(careers_url, section):
@@ -171,8 +173,9 @@ def t_edit(n):
 
 def t_clear(suffix):
     """Empty an autofilled text field (certification [id$=dv_cs_certification_numberId], attachment comment)."""
-    js("(()=>{const e=document.querySelector('[id$=\"%s\"]');e.setAttribute('autocomplete','off');e.value='';e.dispatchEvent(new Event('change',{bubbles:true}))})()" % suffix)
-    return js("document.querySelector('[id$=\"%s\"]').value" % suffix)
+    e = "document.querySelector('[id$=\"'+CSS.escape(%s)+'\"]')" % _tj.dumps(suffix)
+    js("(()=>{const e=%s;e.setAttribute('autocomplete','off');e.value='';e.dispatchEvent(new Event('change',{bubbles:true}))})()" % e)
+    return js("(%s).value" % e)
 
 
 def t_submit():

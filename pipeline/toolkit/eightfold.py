@@ -70,7 +70,8 @@ def ef_check(id_):
     """Radios/checkboxes (job-specific Yes, acknowledgments). Ask the user before legal acknowledgments."""
     e = by_id(id_)
     if not js("(%s).checked" % e):
-        lbl = "document.querySelector('label[for=\"%s\"]')" % id_
+        # issue #8: JSON-encode + CSS.escape id in selector
+        lbl = "document.querySelector('label[for=\"'+CSS.escape(%s)+'\"]')" % json.dumps(id_)
         raw_click(lbl if js("!!(%s)" % lbl) else e); wait(1)
     return js("(%s).checked" % e)
 

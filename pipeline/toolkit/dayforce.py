@@ -16,7 +16,8 @@ def df_sel(field, typed, want, prefix=DF_PREFIX):
     click_expr(e); wait(1.5)
     if typed:
         type_text(typed); wait(2.5)
-    L = "document.querySelectorAll('#%s_list [role=option]')" % (prefix + field)
+    # issue #8: JSON-encode + CSS.escape id in selector
+    L = "document.querySelectorAll('#'+CSS.escape(%s)+' [role=option]')" % json.dumps(prefix + field + "_list")
     opts = js("[...%s].map(o=>o.getAttribute('title')||o.innerText.trim())" % L)
     if want not in opts:
         press_key('Escape'); return 'NO %r in %s' % (want, opts[:20])

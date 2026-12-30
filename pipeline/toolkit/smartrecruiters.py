@@ -25,15 +25,23 @@ def sr_deep(sel):
     return "%s(%s)" % (_DEEP, json.dumps(sel))
 
 
+def sr_deep_id(id_):
+    """JS expression for the first element with exact `id_` anywhere in the shadow trees (issue #8)."""
+    return "%s('[id=\"'+CSS.escape(%s)+'\"]')" % (_DEEP, json.dumps(id_))
+
+
 def sr_all(sel):
     return "%s(%s)" % (_ALL, json.dumps(sel))
 
 
-def sr_type(sel, v):
-    e = sr_deep(sel)
+def _sr_type_expr(e, v):
     js("(%s).scrollIntoView({block:'center'})" % e); wait(0.3); click_expr(e); wait(0.3)
     press_key('a', modifiers=2); press_key('Backspace'); type_text(v); wait(0.5)
     return js("JSON.stringify((%s).value)" % e)
+
+
+def sr_type(sel, v):
+    return _sr_type_expr(sr_deep(sel), v)
 
 
 def sr_profile(resume_path, first=None, last=None, email=None,
@@ -55,7 +63,7 @@ def sr_profile(resume_path, first=None, last=None, email=None,
     files = js("%s.map(e=>e.id)" % sr_all("input[type=file]"))
     resume_id = files[-1] if files else None          # the last dropzone is "Your Profiles -> Resume"
     if resume_id:
-        upload(sr_deep("[id='%s']" % resume_id), resume_path); wait(8)
+        upload(sr_deep_id(resume_id), resume_path); wait(8)
     return {"files": files, "resume_input": resume_id}
 
 
@@ -67,14 +75,14 @@ def sr_city():
     postal = _profile.address().get("zip")
     fallback = [(postal, "^" + re.escape(postal) + r"\b")] if postal else []
     cid = js("(%s.find(e=>e.getAttribute('role')==='combobox'&&e.type==='text')||{}).id" % sr_all("input"))
-    menu = sr_deep("[id='menu-%s']" % cid)
+    menu = sr_deep_id("menu-%s" % cid)
     seen = []
     for t, r in ((typed, rx),) + tuple(fallback or ()):
-        sr_type("[id='%s']" % cid, t); wait(2.5)
+        _sr_type_expr(sr_deep_id(cid), t); wait(2.5)
         opt = "[...(%s).querySelectorAll('*')].find(c=>c.tagName==='SPL-SELECT-OPTION'&&new RegExp(%s).test((c.innerText||c.textContent).trim()))" % (menu, json.dumps(r))
         if js("!!(%s)" % opt):
             click_expr(opt); wait(1.5)
-            return js("JSON.stringify((%s).value)" % sr_deep("[id='%s']" % cid))[:120]
+            return js("JSON.stringify((%s).value)" % sr_deep_id(cid))[:120]
         seen.append((t, js("[...(%s).children].map(c=>(c.innerText||c.textContent).trim()).slice(0,8)" % menu)))
     return "NO OPTION %s in %s" % (rx, seen)
 
@@ -98,7 +106,7 @@ def sr_select(uuid_prefix, want):
     qid = js("(%s.find(e=>e.id.startsWith(%s))||{}).id" % (sr_all("[id^=question_]"), json.dumps("question_" + uuid_prefix)))
     if not qid:
         return "NO QUESTION " + uuid_prefix
-    h = sr_deep("[id='%s']" % qid)
+    h = sr_deep_id(qid)
     js("(%s).scrollIntoView({block:'center'})" % h); wait(0.5); click_expr(h); wait(2)
     opts = sr_all("spl-select-option,[role=option]")
     vis = "%s.filter(o=>o.getBoundingClientRect().width>0)" % opts
@@ -140,7 +148,7 @@ def sr_text(uuid_prefix, v):
     if js("!!(%s)" % deep):
         inner = deep
     else:
-        host = sr_deep("[id='%s']" % qid)
+        host = sr_deep_id(qid)
         inner = "((h)=>h.tagName==='INPUT'||h.tagName==='TEXTAREA'?h:(h.shadowRoot&&h.shadowRoot.querySelector('input,textarea'))||h.querySelector('input,textarea'))(%s)" % host
     js("(%s).scrollIntoView({block:'center'})" % inner); click_expr(inner); wait(0.3)
     press_key('a', modifiers=2); press_key('Backspace'); type_text(v); wait(0.5)

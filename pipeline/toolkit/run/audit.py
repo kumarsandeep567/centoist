@@ -15,7 +15,7 @@ import jobfiles
 LEAK = r"facts used|waiting for review|STYLE\.md|\bpasted\b|canary|CLAUDE\.md|^Draft\b"
 FIELDS = safe_fields(r"""(()=>{
  const vis=e=>{const r=e.getBoundingClientRect();return e.type==='file'||(r.width>0&&r.height>0)};
- const lab=e=>{let l=(e.labels&&e.labels[0])||document.querySelector('label[for="'+e.id+'"]');if(l)return (l.innerText||l.textContent||'').trim();
+ const lab=e=>{let l=(e.labels&&e.labels[0])||document.querySelector('label[for="'+CSS.escape(e.id)+'"]');if(l)return (l.innerText||l.textContent||'').trim();
    const a=e.getAttribute('aria-label');if(a)return a;let p=e.parentElement;for(let k=0;k<6&&p;k++){const t=(p.innerText||'').trim();if(t.length>2)return t.split('\n')[0];p=p.parentElement}return e.name||e.id};
  const out={blank:[],radios:[],files:[],emails:[],areas:[]};const seen=new Set();
  for(const e of document.querySelectorAll('input,textarea,select')){

@@ -59,7 +59,7 @@ def sf_radio(group_id, want):
 
 def sf_radio_questions():
     """[(group id, question label, options, checked)] for every radio group on the page."""
-    return js(r"""[...document.querySelectorAll('[role=radiogroup]')].map(g=>{const l=document.querySelector('label[for="'+g.id+'"]');const rs=[...g.querySelectorAll('[role=radio]')].map(r=>[((document.getElementById(r.getAttribute('aria-labelledby'))||{}).innerText||'').trim(),r.getAttribute('aria-checked')==='true']);return [g.id,(l?l.innerText:'').replace(/\s+/g,' ').replace(/^\*\s*/,'').trim(),rs.map(x=>x[0]),(rs.find(x=>x[1])||[''])[0]]})""")
+    return js(r"""[...document.querySelectorAll('[role=radiogroup]')].map(g=>{const l=document.querySelector('label[for="'+CSS.escape(g.id)+'"]');const rs=[...g.querySelectorAll('[role=radio]')].map(r=>[((document.getElementById(r.getAttribute('aria-labelledby'))||{}).innerText||'').trim(),r.getAttribute('aria-checked')==='true']);return [g.id,(l?l.innerText:'').replace(/\s+/g,' ').replace(/^\*\s*/,'').trim(),rs.map(x=>x[0]),(rs.find(x=>x[1])||[''])[0]]})""")
 
 
 def sf_register_basics(email, first, last, phone, country=None):
@@ -160,18 +160,19 @@ def sf_job_questions(years=None):
             if answer not in ("Yes", "No"):
                 out.append(("ask", q[:80], None)); continue
             qid = qid[:-2] + answer
-            lb = "document.querySelector('label[for=\"%s\"]')" % qid
-            tgt = lb if js("!!(%s)" % lb) else "document.getElementById('%s')" % qid
+            # issue #8: JSON-encode + CSS.escape qid in selectors and getElementById
+            lb = "document.querySelector('label[for=\"'+CSS.escape(%s)+'\"]')" % json.dumps(qid)
+            tgt = lb if js("!!(%s)" % lb) else "document.getElementById(%s)" % json.dumps(qid)
             js("(%s).scrollIntoView({block:'center'})" % tgt); wait(0.5)
             b = js("(()=>{const q=(%s).getBoundingClientRect();return {x:q.x+Math.min(8,q.width/2),y:q.y+q.height/2}})()" % tgt)
             click_at_xy(b["x"], b["y"]); wait(0.8)
-            out.append((q[:80], answer, js("document.getElementById('%s').checked" % qid)))
+            out.append((q[:80], answer, js("document.getElementById(%s).checked" % json.dumps(qid))))
         elif typ == "text":
             m = re.search(r"years of experience .{0,20}?on (.+?)\?", lab, re.I)
             if not m:
                 out.append(("ask", lab[:80], None)); continue
             v = str(years.get(m.group(1).strip().lower(), "0"))
-            e = "document.getElementById('%s')" % qid
+            e = "document.getElementById(%s)" % json.dumps(qid)
             if js("(%s).value" % e) != v:
                 type_into(e, v); press_key("Tab"); wait(0.4)
             out.append(("years", m.group(1), js("(%s).value" % e)))
@@ -179,4 +180,4 @@ def sf_job_questions(years=None):
 
 
 def sf_unset():
-    return js(safe_fields("""[...document.querySelectorAll('input,select,textarea')].filter(e=>e.type!=='hidden'&&!sensitive(e)&&(e.required||e.getAttribute('aria-required')==='true')).filter(e=>{if(e.type==='radio'){return !document.querySelector('input[name="'+e.name+'"]:checked')}if(e.type==='checkbox')return !e.checked;return !e.value}).map(e=>(e.getAttribute('aria-label')||e.id||e.name).slice(0,90))"""))
+    return js(safe_fields("""[...document.querySelectorAll('input,select,textarea')].filter(e=>e.type!=='hidden'&&!sensitive(e)&&(e.required||e.getAttribute('aria-required')==='true')).filter(e=>{if(e.type==='radio'){return !document.querySelector('input[name="'+CSS.escape(e.name)+'"]:checked')}if(e.type==='checkbox')return !e.checked;return !e.value}).map(e=>(e.getAttribute('aria-label')||e.id||e.name).slice(0,90))"""))

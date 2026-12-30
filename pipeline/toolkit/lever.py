@@ -17,6 +17,7 @@ consent radios are the user's: leave them.
 from sensitive_fields import safe_fields
 import profile as _profile
 import json as _json
+import os as _os
 
 def lv_questions():
     return js(safe_fields(r"""[...document.querySelectorAll('.application-question, .custom-question')].map(q=>{
@@ -29,7 +30,8 @@ def lv_questions():
 
 
 def _set(name, val):
-    sel = "document.querySelector('[name=%s]')" % _json.dumps(name)
+    # issue #8: JSON-encode + CSS.escape field name in selector
+    sel = "document.querySelector('[name=\"'+CSS.escape(%s)+'\"]')" % _json.dumps(name)
     if not js("!!(%s)" % sel) or js("(%s).value" % sel) == val:
         return
     click_expr(sel); wait(0.2)
@@ -108,6 +110,13 @@ def lv_file(label_start, path):
                  if q["field"].startswith("INPUT:file:cards") and q["label"].startswith(label_start)), None)
     if not name:
         return "NO FILE QUESTION " + label_start
-    sel = 'input[type=file][name="%s"]' % name
-    upload_file(sel, path); wait(4)
-    return js("(()=>{const i=document.querySelector(%s);return i.files[0]?i.files[0].name:''})()" % _json.dumps(sel))
+    if not isinstance(path, (str, _os.PathLike)) or not str(path):
+        raise TypeError("path must be a file path, got %r" % (path,))
+    if not _os.path.isfile(path):
+        raise FileNotFoundError("file not found: %s" % path)
+    # issue #8: JSON-encode + CSS.escape name in selector
+    el = "document.querySelector('input[type=file][name=\"'+CSS.escape(%s)+'\"]')" % _json.dumps(name)
+    if not js("!!(%s)" % el):
+        raise RuntimeError("no file input for %s" % name)
+    upload(el, str(path)); wait(4)
+    return js("(()=>{const i=%s;return i&&i.files[0]?i.files[0].name:''})()" % el)

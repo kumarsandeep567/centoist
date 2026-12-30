@@ -21,14 +21,14 @@ def tm_step():
 
 def tm_fields():
     """Visible fields: [tag:type, label, value, id-tail]."""
-    return js(safe_fields(r"""[...document.querySelectorAll('input,select,textarea')].filter(e=>e.offsetParent&&e.type!='hidden').map(e=>{const l=document.querySelector('label[for="'+e.id+'"]');
+    return js(safe_fields(r"""[...document.querySelectorAll('input,select,textarea')].filter(e=>e.offsetParent&&e.type!='hidden').map(e=>{const l=document.querySelector('label[for="'+CSS.escape(e.id)+'"]');
       if(sensitive(e,l?.textContent))return null;
       return [e.tagName+':'+e.type, l?l.textContent.trim().slice(0,70):'?', e.tagName=='SELECT'?((e.selectedOptions[0]||{}).text||''):(e.type=='radio'||e.type=='checkbox'?String(e.checked):e.value), e.id.slice(-24)]}).filter(Boolean)"""))
 
 
 def _by_label(rx, tags):
     return ("[...document.querySelectorAll(%s)].filter(e=>e.offsetParent&&e.type!='radio'&&e.type!='checkbox')"
-            ".find(e=>{const l=document.querySelector('label[for=\"'+e.id+'\"]');return l&&new RegExp(%s,'i').test(l.textContent)})"
+            ".find(e=>{const l=document.querySelector('label[for=\"'+CSS.escape(e.id)+'\"]');return l&&new RegExp(%s,'i').test(l.textContent)})"
             % (_json.dumps(tags), _json.dumps(rx)))
 
 

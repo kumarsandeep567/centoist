@@ -89,10 +89,11 @@ elif step == "paste":
         b = match(boxes, prompt) or (boxes[0] if len(boxes) == 1 and len(drafts) == 1 else None)
         if not b:
             print("NO BOX for", prompt[:70], "| labels:", [x["label"][:50] for x in boxes]); continue
-        js("""(() => { const e = document.querySelector('textarea[name="%s"]'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
-          set.call(e, %s); e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); e.blur(); })()""" % (b["name"], json.dumps(body)))
+        # issue #8: JSON-encode and CSS.escape textarea name in selector
+        js("""(() => { const e = document.querySelector('textarea[name="'+CSS.escape(%s)+'"]'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+          set.call(e, %s); e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); e.blur(); })()""" % (json.dumps(b["name"]), json.dumps(body)))
         wait(1)
-        back = js("document.querySelector('textarea[name=\"%s\"]').value" % b["name"])
+        back = js("""document.querySelector('textarea[name="'+CSS.escape(%s)+'"]').value""" % json.dumps(b["name"]))
         leak = [w for w in ("Resume facts", "status:", "waiting for review", "###") if w in back]
         print("%s | READBACK EXACT: %s | paragraphs: %d | words: %d | leak: %s" % (prompt[:50], back == body, back.count("\n\n") + 1, len(back.split()), leak))
 

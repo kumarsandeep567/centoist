@@ -5,7 +5,8 @@ import json
 
 PP = "application_form[application]"
 def _byname(n):
-    return "document.querySelector('[name=%s]')" % json.dumps(n)
+    # issue #8: JSON-encode + CSS.escape field name in selector
+    return "document.querySelector('[name=\"'+CSS.escape(%s)+'\"]')" % json.dumps(n)
 
 
 def pp_fields():
@@ -39,8 +40,9 @@ def pp_profile(resume_path, profile=None):
 
 def pp_yn(k, val):
     """val is the radio's value: "true" (Yes) / "false" (No)."""
-    r = "document.querySelector('input[type=radio][name^=\"%s[answers_attributes][%d]\"][value=%s]')" % (PP, k, json.dumps(val))
-    lab = "(document.querySelector('label[for=\"'+(%s).id+'\"]')||(%s))" % (r, r)
+    # issue #8: JSON-encode + CSS.escape val and id in selectors
+    r = "document.querySelector('input[type=radio][name^=\"%s[answers_attributes][%d]\"][value=\"'+CSS.escape(%s)+'\"]')" % (PP, k, json.dumps(val))
+    lab = "(document.querySelector('label[for=\"'+CSS.escape((%s).id)+'\"]')||(%s))" % (r, r)
     js("(%s).scrollIntoView({block:'center'})" % lab); click_expr(lab); wait(0.4)
     return js("(%s).checked" % r)
 

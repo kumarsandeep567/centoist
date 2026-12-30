@@ -57,7 +57,8 @@ def wd_open(url, sub=None):
     if "doesn't exist" in (js("document.body.innerText") or ""):
         return (0, 0, "gone")
     for rx in (r"^apply$", r"^autofill with resume$"):
-        b = "[...document.querySelectorAll('a,button')].find(e=>e.getBoundingClientRect().width>0&&/%s/i.test(e.innerText.trim()))" % rx
+        # issue #8: JSON-encode regex pattern into new RegExp()
+        b = "[...document.querySelectorAll('a,button')].find(e=>e.getBoundingClientRect().width>0&&new RegExp(%s,'i').test(e.innerText.trim()))" % json.dumps(rx)
         if js("!!(%s)" % b):
             click_expr(b); wait(4)
     st = wd_step()
@@ -328,7 +329,7 @@ def wd_dedupe():
     dropped = []
     for suffix in ('--jobTitle', '--schoolName'):
         seen, drop = set(), []
-        for i, v in js(safe_fields("[...document.querySelectorAll('input[id$=\"%s\"]')].filter(e=>!sensitive(e)).map(e=>[e.id,e.value])") % suffix):
+        for i, v in js(safe_fields("[...document.querySelectorAll('input[id$=\"'+CSS.escape(%s)+'\"]')].filter(e=>!sensitive(e)).map(e=>[e.id,e.value])" % json.dumps(suffix))):
             if v in seen:
                 drop.append(i)
             seen.add(v)
@@ -1041,7 +1042,8 @@ def _wd_fill(row, ans):
         click_expr(o); wait(1)
         return js("((%s)||{innerText:'(re-rendered)'}).innerText.trim()" % b)
     if row["kind"] == "radio":
-        i = "[...document.querySelectorAll('input[type=radio][name=%s]')].find(r=>{const l=document.querySelector('label[for=\"'+CSS.escape(r.id)+'\"]');return l&&l.innerText.trim()===%s})" % (json.dumps(row["name"]), json.dumps(ans))
+        # issue #8: JSON-encode + CSS.escape radio group name in selector
+        i = "[...document.querySelectorAll('input[type=radio][name=\"'+CSS.escape(%s)+'\"]')].find(r=>{const l=document.querySelector('label[for=\"'+CSS.escape(r.id)+'\"]');return l&&l.innerText.trim()===%s})" % (json.dumps(row["name"]), json.dumps(ans))
         js("(%s).scrollIntoView({block:'center'})" % i); wait(0.4)
         b = js("(()=>{const r=(%s).getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()" % i)
         click_at_xy(b["x"], b["y"]); wait(1)
@@ -1431,7 +1433,8 @@ def wd_autofill_page(company, on_linkedin=True, do=True, passes=3, keep=None):
                 # the list is a virtualised grid: scroll, let it settle, click the LABEL (a click on the box itself
                 # after a short wait did not register); fall back to the box
                 e = "document.getElementById(%s)" % json.dumps(cid)
-                lab = "document.querySelector('label[for=\"%s\"]')" % cid
+                # issue #8: JSON-encode + CSS.escape checkbox id in selector
+                lab = "document.querySelector('label[for=\"'+CSS.escape(%s)+'\"]')" % json.dumps(cid)
                 for target in (lab, e):
                     js("(%s).scrollIntoView({block:'center'})" % target); wait(0.8)
                     b = js("(()=>{const r=(%s).getBoundingClientRect();return {x:r.x+Math.min(10,r.width/2),y:r.y+r.height/2}})()" % target)

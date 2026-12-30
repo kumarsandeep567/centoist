@@ -327,7 +327,8 @@ def ea_resume(path):
     r = ea_page()
     radios = [f for f in r['fields'] if f['type'] == 'radio']
     if radios and radios[0]['label'] == name and '[x]' not in str(radios[0]['value']):
-        lab = "document.querySelector('label[for=\"%s\"]')" % radios[0]['id']
+        # issue #8: JSON-encode + CSS.escape id in selector
+        lab = "document.querySelector('label[for=\"'+CSS.escape(%s)+'\"]')" % json.dumps(radios[0]['id'])
         click_expr(lab if js("!!(%s)" % lab) else by_id(radios[0]['id'])); wait(1)
         r = ea_page()
     got = [f['label'] for f in r['fields'] if f['type'] == 'radio' and '[x]' in str(f['value'])]
@@ -380,9 +381,10 @@ def ea_submit(expect=None):
         raise Exception('not on the review page')
     cbs = js("[...window.__dlg.querySelectorAll('input[type=checkbox]')].map(i=>i.id)")
     if cbs and 'Follow ' in js("window.__dlg.innerText"):
-        e = "window.__dlg.querySelector('#%s')" % cbs[-1]
+        # issue #8: JSON-encode + CSS.escape checkbox id in selector
+        e = "window.__dlg.querySelector('#'+CSS.escape(%s))" % json.dumps(cbs[-1])
         if js("(%s).checked" % e):
-            lab = "window.__dlg.querySelector('label[for=\"%s\"]')" % cbs[-1]
+            lab = "window.__dlg.querySelector('label[for=\"'+CSS.escape(%s)+'\"]')" % json.dumps(cbs[-1])
             click_expr(lab if js("!!(%s)" % lab) else e); wait(1)
     ea_click('Submit application'); wait(5)
     t = js("document.body.innerText"); i = t.find('Application submitted')

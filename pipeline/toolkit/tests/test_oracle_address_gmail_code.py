@@ -38,7 +38,8 @@ class FakeForm:
         self.typed, self.combos, self.exprs, self.combo_kw = [], [], [], []
 
     def _pre(self, e):
-        m = re.search(r'id\^=\\?"([A-Za-z0-9]+-)', e)
+        # issue #8: require CSS.escape("...") quoting added to oracle.py selectors
+        m = re.search(r'id\^=\\?"\'\+CSS\.escape\("([A-Za-z0-9]+-)', e)
         return m.group(1) if m else None
 
     def js(self, e):

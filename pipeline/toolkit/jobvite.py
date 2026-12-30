@@ -294,7 +294,8 @@ def jv_fields():
 
 
 def _jv_el(key):
-    return "document.querySelector('[data-jvk=%s]')" % key
+    # issue #8: JSON-encode + CSS.escape data-jvk key in selector
+    return "document.querySelector('[data-jvk=\"'+CSS.escape(%s)+'\"]')" % _jvjson.dumps(str(key))
 
 
 def jv_status():

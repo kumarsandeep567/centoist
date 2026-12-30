@@ -19,12 +19,13 @@ timeline, ostate, pin_code.
 """
 from sensitive_fields import safe_fields
 def yn(q, ans):
-    grp = "[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()===%r&&b.getBoundingClientRect().width>0).find(b=>{let p=b;for(let k=0;k<6;k++){p=p.parentElement;if(p.innerText.includes(%r))return p.querySelectorAll('button').length<=3}return false})" % (ans, q)
+    # issue #8: JSON-encode ans and q instead of %r
+    grp = "[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()===%s&&b.getBoundingClientRect().width>0).find(b=>{let p=b;for(let k=0;k<6;k++){p=p.parentElement;if(p.innerText.includes(%s))return p.querySelectorAll('button').length<=3}return false})" % (_json.dumps(ans), _json.dumps(q))
     click_expr(grp); wait(0.6)
     return js("(()=>{const b=%s;return b.getAttribute('aria-pressed')+' '+b.className.slice(-40)})()" % grp)
 def ocombo(idprefix, typed, want, prefix=False):
     """Match the option exactly, or by prefix for partial postal-code rows."""
-    inp = "document.querySelector('input[id^=\"%s\"]')" % idprefix
+    inp = "document.querySelector('input[id^=\"'+CSS.escape(%s)+'\"]')" % _json.dumps(idprefix)
     click_expr(inp); wait(0.3)
     press_key('a', modifiers=2); press_key('Backspace'); wait(0.6)
     for ch in typed:
@@ -40,7 +41,8 @@ def ocombo(idprefix, typed, want, prefix=False):
     click_expr(o); wait(1.5)
     return js("(%s).value" % inp)
 def pill(container_text, label):
-    e = "[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()===%r&&b.getBoundingClientRect().width>0).find(b=>{let p=b;for(let k=0;k<6;k++){p=p.parentElement;if(p.innerText.startsWith(%r))return true}return false})" % (label, container_text)
+    # issue #8: JSON-encode label and container_text instead of %r
+    e = "[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()===%s&&b.getBoundingClientRect().width>0).find(b=>{let p=b;for(let k=0;k<6;k++){p=p.parentElement;if(p.innerText.startsWith(%s))return true}return false})" % (_json.dumps(label), _json.dumps(container_text))
     click_expr(e); wait(0.6)
     return js("(%s).className.includes('selected')" % e)
 MON = {1:('Jan','January'),2:('Feb','February'),3:('Mar','March'),6:('Jun','June'),7:('Jul','July'),9:('Sep','September'),10:('Oct','October'),12:('Dec','December')}
@@ -57,17 +59,18 @@ def add_exp(employer, title, sm, sy, em=None, ey=None, first=False):
         print('current', js("document.querySelector('[id^=\"af-checkbox-currentJobFlag\"]').checked"))
     click_expr("[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()==='ADD EXPERIENCE'&&b.getBoundingClientRect().width>0)[0]"); wait(3)
 def oopts(idprefix, typed):
-    inp = "document.querySelector('input[id^=\"%s\"]')" % idprefix
+    # issue #8: JSON-encode + CSS.escape idprefix and JSON-encode lid
+    inp = "document.querySelector('input[id^=\"'+CSS.escape(%s)+'\"]')" % _json.dumps(idprefix)
     click_expr(inp); wait(0.3)
     press_key('a', modifiers=2); press_key('Backspace'); wait(0.6)
     for ch in typed: press_key(ch); wait(0.25)
     wait(2.5)
     lid = js("(%s).getAttribute('aria-controls')" % inp)
-    return js("(()=>{const l=document.getElementById(%r);return l?[...l.querySelectorAll('[role=gridcell],[role=option]')].map(e=>e.innerText.trim()).slice(0,15):'no list'})()" % lid)
+    return js("(()=>{const l=document.getElementById(%s);return l?[...l.querySelectorAll('[role=gridcell],[role=option]')].map(e=>e.innerText.trim()).slice(0,15):'no list'})()" % _json.dumps(lid or ""))
 def opick(idprefix, want):
-    inp = "document.querySelector('input[id^=\"%s\"]')" % idprefix
+    inp = "document.querySelector('input[id^=\"'+CSS.escape(%s)+'\"]')" % _json.dumps(idprefix)
     lid = js("(%s).getAttribute('aria-controls')" % inp)
-    click_expr("[...document.getElementById(%r).querySelectorAll('[role=gridcell],[role=option]')].find(e=>e.innerText.trim()===%r)" % (lid, want)); wait(1.5)
+    click_expr("[...document.getElementById(%s).querySelectorAll('[role=gridcell],[role=option]')].find(e=>e.innerText.trim()===%s)" % (_json.dumps(lid or ""), _json.dumps(want))); wait(1.5)
     return js("(%s).value" % inp)
 def add_edu(deg_typed, deg, major, school_typed, school, sm, sy, em, ey, first=False):
     if not first:
@@ -80,7 +83,8 @@ def add_edu(deg_typed, deg, major, school_typed, school, sm, sy, em, ey, first=F
     print('grad-ctl', js("(()=>{const e=%s;return e?e.tagName+' '+(e.getAttribute('for')||'')+' '+e.className.slice(0,40):null})()" % g))
 
 def _vis_btn(text):
-    return "[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===%r&&b.getBoundingClientRect().width>0)" % text
+    # issue #8: JSON-encode text instead of %r
+    return "[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===%s&&b.getBoundingClientRect().width>0)" % _json.dumps(text)
 def import_resume(path):
     """'Import your profile' (first file input): fills name, links, jobs, degrees, attaches the resume.
     It blanks the Address block (refill Country first; address ids change) and drops the link scheme."""
@@ -88,7 +92,7 @@ def import_resume(path):
 def edit_item(title_start):
     """Open a Work/Education timeline item for editing. Edit/Remove icons exist only once the item is selected."""
     # trim: item text starts with whitespace on some tenants
-    it = "[...document.querySelectorAll('.beautiful-timeline-item, article.apply-flow-profile-item-tile')].find(d=>d.innerText.trim().startsWith(%r))" % title_start
+    it = "[...document.querySelectorAll('.beautiful-timeline-item, article.apply-flow-profile-item-tile')].find(d=>d.innerText.trim().startsWith(%s))" % _json.dumps(title_start)
     click_expr(it); wait(1.5)
     js("((%s).querySelector('.beautiful-timeline-item__edit-icon')||[...(%s).querySelectorAll('button')].find(b=>/^edit$/i.test((b.getAttribute('aria-label')||b.innerText).trim()))).click()" % (it, it)); wait(3)
 def save_item():
@@ -96,8 +100,8 @@ def save_item():
 def cancel_item():
     click_expr(_vis_btn('CANCEL')); wait(2)
 def clear_combo(idprefix):
-    """Empty a cx-select (Ctrl+A/Backspace leaves the value): click its 'Remove value for the … field' button."""
-    return js("(()=>{const i=document.querySelector('input[id^=\"%s\"]');let p=i;for(let k=0;k<4;k++){p=p.parentElement;const b=p.querySelector('button.icon-clear,button[aria-label^=Remove]');if(b){b.click();return true}}return false})()" % idprefix)
+    """Empty a cx-select (Ctrl+A/Backspace leaves the value): click its 'Remove value for the ... field' button."""
+    return js("(()=>{const i=document.querySelector('input[id^=\"'+CSS.escape(%s)+'\"]');let p=i;for(let k=0;k<4;k++){p=p.parentElement;const b=p.querySelector('button.icon-clear,button[aria-label^=Remove]');if(b){b.click();return true}}return false})()" % _json.dumps(idprefix))
 def graduated(on=True):
     g = "[...document.querySelectorAll('label')].find(e=>e.innerText.trim()==='Graduated'&&e.getBoundingClientRect().width>0)"
     cb = "document.getElementById((%s).getAttribute('for'))" % g
@@ -109,7 +113,7 @@ def timeline():
     return js("[...document.querySelectorAll('.beautiful-timeline-item, article.apply-flow-profile-item-tile')].filter(d=>d.getBoundingClientRect().width>0).map(d=>d.innerText.split(String.fromCharCode(10)).filter(s=>s.trim()).join(' / ')+(d.dataset.profileItemInvalid==='true'||d.classList.contains('apply-flow-profile-item-tile--invalid')?' [INVALID]':''))")
 def ostate():
     """Read-back before submit: each question row with its selected pill / radio, plus every invalid row."""
-    return js(safe_fields("[...document.querySelectorAll('.input-row')].map(r=>{const l=(r.querySelector('label')||{}).innerText||'';const p=[...r.querySelectorAll('button.cx-select-pill-section')].filter(b=>b.className.includes('selected')).map(b=>b.innerText.trim());const rd=[...r.querySelectorAll('input[type=radio]')].filter(x=>x.checked).map(x=>(document.querySelector('label[for=\"'+x.id+'\"]')||{}).innerText||x.id);const e=r.querySelector('input:not([type=radio]):not([type=checkbox]),textarea');if(sensitive(e,l))return '';const v=e?.value;return l.trim().slice(0,70)+' => '+(p.concat(rd).join(',')||v||'')+(r.className.includes('invalid')?' [INVALID]':'')}).filter(s=>!s.startsWith(' =>'))"))
+    return js(safe_fields("[...document.querySelectorAll('.input-row')].map(r=>{const l=(r.querySelector('label')||{}).innerText||'';const p=[...r.querySelectorAll('button.cx-select-pill-section')].filter(b=>b.className.includes('selected')).map(b=>b.innerText.trim());const rd=[...r.querySelectorAll('input[type=radio]')].filter(x=>x.checked).map(x=>(document.querySelector('label[for=\"'+CSS.escape(x.id)+'\"]')||{}).innerText||x.id);const e=r.querySelector('input:not([type=radio]):not([type=checkbox]),textarea');if(sensitive(e,l))return '';const v=e?.value;return l.trim().slice(0,70)+' => '+(p.concat(rd).join(',')||v||'')+(r.className.includes('invalid')?' [INVALID]':'')}).filter(s=>!s.startsWith(' =>'))"))
 from urllib.parse import urlsplit as _urlsplit
 
 
@@ -258,7 +262,7 @@ def o_address(location=None):
         if not country:
             return {"blocked": "Missing profile country"}
         out["country"] = o_cx(c[0], country); wait(2)
-    sel = lambda pre: "document.querySelector('input[id^=\"%s\"]')" % pre
+    sel = lambda pre: "document.querySelector('input[id^=\"'+CSS.escape(%s)+'\"]')" % _json.dumps(pre)
     shown = [p for p in ("postalCode-", "addressLine1-", "addressLine2-")
              if js("!!(%s)&&(%s).getBoundingClientRect().width>0" % (sel(p), sel(p)))]
     if not shown:
@@ -516,7 +520,7 @@ def o_clear_degree_dates(match):
         cancel_item()
         raise ValueError("The selected item is not an education item")
     for pre in ("month-startDate-", "year-startDate-", "month-endDate-", "year-endDate-"):
-        for i in js(safe_fields("[...document.querySelectorAll('input[id^=\"%s\"]')].filter(e=>e.getBoundingClientRect().width>0&&!sensitive(e)&&e.value).map(e=>e.id)") % pre) or []:
+        for i in js(safe_fields("[...document.querySelectorAll('input[id^=\"'+CSS.escape(%s)+'\"]')].filter(e=>e.getBoundingClientRect().width>0&&!sensitive(e)&&e.value).map(e=>e.id)" % _json.dumps(pre))) or []:
             clear_combo(i); wait(0.6)
     save_item()
     return timeline()
@@ -620,7 +624,7 @@ def o_run(company, on_linkedin, max_steps=12, location=None):
 def o_review():
     """Every visible row with its value, the timeline and the checkboxes, for the read-back before SUBMIT."""
     rows = ["%s => %s%s" % (r["label"][:70], r["val"] or "-", " [INVALID]" if r["invalid"] else "") for r in o_scan()]
-    cbs = js("[...document.querySelectorAll('input[type=checkbox]')].map(c=>{const l=document.querySelector('label[for=\"'+c.id+'\"]');return l&&l.getBoundingClientRect().width>0?(l.innerText.trim().slice(0,60)+'='+c.checked):null}).filter(Boolean)")
+    cbs = js("[...document.querySelectorAll('input[type=checkbox]')].map(c=>{const l=document.querySelector('label[for=\"'+CSS.escape(c.id)+'\"]');return l&&l.getBoundingClientRect().width>0?(l.innerText.trim().slice(0,60)+'='+c.checked):null}).filter(Boolean)")
     return "\n".join(rows + ["timeline: %s" % t for t in (timeline() or [])] + ["box: %s" % c for c in cbs or []])
 
 

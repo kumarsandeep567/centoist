@@ -14,7 +14,8 @@ import profile as _profile
 
 
 def css_id(id_):
-    return 'document.querySelector(%s)' % json.dumps('[id="%s"]' % id_)
+    # issue #8: JSON-encode + CSS.escape id in selector
+    return "document.querySelector('[id=\"'+CSS.escape(%s)+'\"]')" % json.dumps(id_)
 
 
 def txt(id_, v):
@@ -25,7 +26,7 @@ def txt(id_, v):
 
 
 def click_radio(id_):
-    lbl = 'document.querySelector(%s)' % json.dumps('label[for="%s"]' % id_)
+    lbl = "document.querySelector('label[for=\"'+CSS.escape(%s)+'\"]')" % json.dumps(id_)
     click_expr(lbl if js("!!(%s)" % lbl) else css_id(id_)); wait(0.4)
     return js("document.getElementById(%s).checked" % json.dumps(id_))
 
@@ -58,7 +59,7 @@ def gcombo(id_, typed, want, exact=True):
 def gh_values():
     """'id=value' for every visible field, plus checkbox-group questions (fieldset id 'question_N[]') as 'question_N[]=<checked labels>'. The plain field list misses those groups."""
     groups = js(safe_fields("""[...document.querySelectorAll('fieldset[id]')].filter(f=>f.querySelector('input[type=checkbox]')).map(f=>f.id.slice(0,22)+'='+
-      [...f.querySelectorAll('input[type=checkbox]:checked')].filter(i=>!sensitive(i)).map(i=>{const l=document.querySelector('label[for="'+i.id+'"]')||i.closest('label')||i.parentElement;return (l&&l.innerText.trim())||i.value}).join(','))""")) or []
+      [...f.querySelectorAll('input[type=checkbox]:checked')].filter(i=>!sensitive(i)).map(i=>{const l=document.querySelector('label[for="'+CSS.escape(i.id)+'"]')||i.closest('label')||i.parentElement;return (l&&l.innerText.trim())||i.value}).join(','))""")) or []
     return _gh_fields() + groups
 
 
@@ -113,7 +114,7 @@ def gh_resume(path=None, field="resume"):
     """Attach a resume, replacing one already attached (e.g. a new version saved over the same filename on a held
     form). Once a file is attached, Greenhouse removes the #resume input and shows the filename with a 'Remove file'
     button; removing brings the input back. Returns the field's text (should show the filename) after the upload."""
-    grp = "document.querySelector('[aria-labelledby=upload-label-%s]')" % field
+    grp = "document.querySelector('[aria-labelledby=\"'+CSS.escape(%s)+'\"]')" % json.dumps("upload-label-" + field)
     if not js("!!document.getElementById(%s)" % json.dumps(field)):
         click_expr("%s.querySelector('button[aria-label=\"Remove file\"]')" % grp); wait(2)
         assert js("!!document.getElementById(%s)" % json.dumps(field)), "file input did not come back after Remove file"
@@ -194,13 +195,14 @@ def _gh_select(id_, label, n_opts):
 
 def _gh_checkbox_group(id_, labels):
     """Checkbox-group question (fieldset id 'question_N[]'): click each wanted label."""
+    # issue #8: JSON-encode + CSS.escape fieldset id in selector
     for lab in labels:
-        e = ("[...document.querySelectorAll('fieldset[id=\"%s\"] input[type=checkbox]')].find(i=>{const l=document.querySelector('label[for=\"'+CSS.escape(i.id)+'\"]')||i.closest('label');return l&&l.innerText.trim()===%s})"
-             % (id_, json.dumps(lab)))
+        e = ("[...document.querySelectorAll('fieldset[id=\"'+CSS.escape(%s)+'\"] input[type=checkbox]')].find(i=>{const l=document.querySelector('label[for=\"'+CSS.escape(i.id)+'\"]')||i.closest('label');return l&&l.innerText.trim()===%s})"
+             % (json.dumps(id_), json.dumps(lab)))
         if js("!!(%s) && !(%s).checked" % (e, e)):
             lb = "document.querySelector('label[for=\"'+CSS.escape((%s).id)+'\"]')" % e
             click_expr("(%s)||(%s)" % (lb, e)); wait(0.4)
-    return js("[...document.querySelectorAll('fieldset[id=\"%s\"] input:checked')].length" % id_)
+    return js("[...document.querySelectorAll('fieldset[id=\"'+CSS.escape(%s)+'\"] input:checked')].length" % json.dumps(id_))
 
 
 def _gh_eeo(pats_by_id, errs):
@@ -308,7 +310,7 @@ def gh_autofill(entry, resume_path=None, keep_open=True):
             if e.get('current'):
                 cb = "document.querySelector('[id^=\"current-role-%d\"]')" % i
                 if js("!!(%s) && !(%s).checked" % (cb, cb)):
-                    lb = "document.querySelector('label[for=\"'+(%s).id+'\"]')" % cb
+                    lb = "document.querySelector('label[for=\"'+CSS.escape((%s).id)+'\"]')" % cb
                     click_expr("(%s)||(%s)" % (lb, cb)); wait(0.6)
             else:
                 step('em%d' % i, lambda: gcombo('end-date-month-%d' % i, '', e['end_month']))
@@ -336,10 +338,10 @@ def gh_autofill(entry, resume_path=None, keep_open=True):
             errs.append('discipline: none of %s offered' % ed['discipline'])
         no_dates = _profile.omit_dates(ed)   # settings.json omit_bachelor_dates
         for fid, key in (('start-year--0', 'start_year'), ('end-year--0', 'end_year')):
-            if js("!!document.getElementById('%s')" % fid) and ed.get(key) and not no_dates:
+            if js("!!document.getElementById(%s)" % json.dumps(fid)) and ed.get(key) and not no_dates:
                 step(fid, lambda fid=fid, key=key: txt(fid, ed[key]))
         for fid, key in (('start-month--0', 'start_month'), ('end-month--0', 'end_month')):
-            if js("!!document.getElementById('%s')" % fid) and ed.get(key) and not no_dates:
+            if js("!!document.getElementById(%s)" % json.dumps(fid)) and ed.get(key) and not no_dates:
                 step(fid, lambda fid=fid, key=key: gcombo(fid, ed[key], ed[key]))
 
     _gh_eeo(rules.get("eeo", {}), errs)
@@ -352,11 +354,12 @@ def gh_autofill(entry, resume_path=None, keep_open=True):
         id_, ans = f["name"], f["answer"]
         if f["group"] in ("eeoc", "data_compliance"):
             continue   # eeoc: filled by DOM id in _gh_eeo (race only appears after hispanic_ethnicity is answered)
-        if not js("!!document.getElementById(%s)" % json.dumps(id_)) and not js("!!document.querySelector('fieldset[id=\"%s\"]')" % id_):
+        # issue #8: JSON-encode + CSS.escape fieldset id in selector
+        if not js("!!document.getElementById(%s)" % json.dumps(id_)) and not js("!!document.querySelector('fieldset[id=\"'+CSS.escape(%s)+'\"]')" % json.dumps(id_)):
             errs.append("%s: not on the page (%s)" % (id_, f["label"][:50])); continue
         if f["type"] in ("input_text", "textarea"):
             step(id_, lambda: txt(id_, ans))
-        elif f["type"] == "multi_value_multi_select" and js("!!document.querySelector('fieldset[id=\"%s\"] input[type=checkbox]')" % id_):
+        elif f["type"] == "multi_value_multi_select" and js("!!document.querySelector('fieldset[id=\"'+CSS.escape(%s)+'\"] input[type=checkbox]')" % json.dumps(id_)):
             step(id_, lambda: _gh_checkbox_group(id_, [ans]))
         else:
             step(id_, lambda: _gh_select(id_, ans, len(f["options"])))

@@ -28,9 +28,11 @@ if step in ("compose", "send") and env("FORCE", "") != "1":
         raise SystemExit("\n".join(_why) + "\nnot composed / sent (FORCE=1 only with the user's call)")
 MAIN = "(document.querySelector('main')||document.body).innerText"
 # the compose pane: climb from the Subject input / message editor to the block that also names the recipient
+# issue #8: JSON-encode recipient last name instead of interpolating into a /.../ regex literal
+_PANE_MATCH = ("(e.innerText||'').includes(%s)" % json.dumps(last)) if last else "/./.test(e.innerText||'')"
 PANE = ("(()=>{const s=[...document.querySelectorAll('input[placeholder^=\"Subject\"], [contenteditable=true]')];"
-        "for(const x of s){let e=x;for(let i=0;i<14&&e;i++){e=e.parentElement;if(e&&%s.test(e.innerText))return e}}return null})()"
-        % ("/%s/" % last if last else "/./"))
+        "for(const x of s){let e=x;for(let i=0;i<14&&e;i++){e=e.parentElement;if(e&&%s)return e}}return null})()"
+        % _PANE_MATCH)
 ALERTS = "[...document.querySelectorAll('[role=alert], [role=alertdialog], .artdeco-toast-item, [class*=error]')].map(e=>e.innerText.trim()).filter(Boolean)"
 
 if step == "profile":

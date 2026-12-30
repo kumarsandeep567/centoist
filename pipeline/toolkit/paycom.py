@@ -59,8 +59,9 @@ def pc_screen(picks):
 
 def pc_qradio(div_id, label):
     """A Questions-section radio inside #<div_id> (questions-NNNN-field) by its label text."""
-    r = ("[...document.querySelectorAll('#%s input[type=radio]')].find(i=>((document.querySelector('label[for=\"'+CSS.escape(i.id)+'\"]')||{}).innerText||'').trim()===%s)"
-         % (div_id, _json.dumps(label)))
+    # issue #8: JSON-encode + CSS.escape div_id in selector
+    r = ("[...document.querySelectorAll('#'+CSS.escape(%s)+' input[type=radio]')].find(i=>((document.querySelector('label[for=\"'+CSS.escape(i.id)+'\"]')||{}).innerText||'').trim()===%s)"
+         % (_json.dumps(div_id), _json.dumps(label)))
     if not js("!!(%s)" % r):
         return "NO RADIO"
     js("(%s).scrollIntoView({block:'center'})" % r)
@@ -69,7 +70,7 @@ def pc_qradio(div_id, label):
     if not js("(%s).checked" % r):
         click_expr("(%s).parentElement" % r)
         wait(0.8)
-    return js("[...document.querySelectorAll('#%s input[type=radio]')].map(i=>i.checked)" % div_id)
+    return js("[...document.querySelectorAll('#'+CSS.escape(%s)+' input[type=radio]')].map(i=>i.checked)" % _json.dumps(div_id))
 
 
 def pc_dialogs():
@@ -114,7 +115,8 @@ def pc_add(section, n):
     education-institution-name-field-n is on the page (open dialogs block it: pc_close_start first)."""
     fid = {"employment": "employment-employer-name-field-%d", "education": "education-institution-name-field-%d"}[section] % n
     label = {"employment": "Add Employer", "education": "Add Institution"}[section]
-    b = "[...document.querySelectorAll('button')].find(b=>/%s/.test(b.innerText))" % label
+    # issue #8: JSON-encode label instead of interpolating into /.../
+    b = "[...document.querySelectorAll('button')].find(b=>(b.innerText||'').includes(%s))" % _json.dumps(label)
     for _ in range(3):
         if js("!!document.getElementById(%s)" % _json.dumps(fid)):
             return True
@@ -128,7 +130,7 @@ def pc_radio_after(anchor_id, k, label):
     1 = Graduated; employment-employer-name-field-N: 0 = Current Employer). Returns the pair's checked states."""
     return js(r"""(()=>{const a=document.getElementById(%s);if(!a)return 'NO ANCHOR';
       const rs=[...document.querySelectorAll('input[type=radio]')].filter(r=>a.compareDocumentPosition(r)&Node.DOCUMENT_POSITION_FOLLOWING);
-      const pair=rs.slice(2*%d,2*%d+2);const r=pair.find(r=>{const l=r.closest('label')||document.querySelector('label[for="'+r.id+'"]');return l&&l.innerText.trim()==%s});
+      const pair=rs.slice(2*%d,2*%d+2);const r=pair.find(r=>{const l=r.closest('label')||document.querySelector('label[for="'+CSS.escape(r.id)+'"]');return l&&l.innerText.trim()==%s});
       if(!r)return 'not found';r.click();if(!r.checked)(r.closest('label')||r.parentElement).click();return pair.map(x=>x.checked)})()"""
               % (_json.dumps(anchor_id), k, k, _json.dumps(label)))
 
@@ -154,7 +156,8 @@ def pc_duties(n, text):
 def pc_country(fid, name):
     """uiLib country combo (#education-country-field-N / #employment-country-field-N): raw click, type, pick.
     The first try can land on the side nav's list; it retries once."""
-    b = "document.querySelector('#%s button')" % fid
+    # issue #8: JSON-encode + CSS.escape fid in selector
+    b = "document.querySelector('#'+CSS.escape(%s)+' button')" % _json.dumps(fid)
     opt = (r"""[...document.querySelectorAll('[role=option],li')].filter(o=>o.getBoundingClientRect().width>0)"""
            r""".find(o=>o.innerText.trim().startsWith(%s))""" % _json.dumps(name))
     for _ in range(2):
@@ -170,7 +173,8 @@ def pc_country(fid, name):
 
 def pc_qselect(qid, option):
     """Dropdown question (#questions-NNNN-field-input, e.g. travel % 0/10/25/50/75/100): raw click, pick the option."""
-    inp = "document.getElementById('%s-input')" % qid
+    # issue #8: JSON-encode id in getElementById
+    inp = "document.getElementById(%s)" % _json.dumps(str(qid) + "-input")
     opt = r"""[...document.querySelectorAll('[role=option]')].filter(o=>o.getBoundingClientRect().width>0).find(o=>o.innerText.trim()==%s)""" % _json.dumps(option)
     for _ in range(2):
         if not js("!!(%s)" % opt):

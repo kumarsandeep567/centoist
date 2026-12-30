@@ -18,8 +18,8 @@ Usage:
   approve essays                  Release held jobs whose only wait was essay review;
                                   send on your OK (auto mode: submitted)
   watch                           One early-apply cycle: company boards + fresh feeds,
-                                  triage, then digest + phone push. Never fills or
-                                  submits: say fill or run for that
+                                  triage, fill (submit clean 6+ in auto mode), then
+                                  digest + phone push (unattended: discover and triage only)
   <company or board url>          Discover that source, then fill (submit clean 6+ in
                                   auto mode)
   setup                           Build your profile together: experience bank, answers,

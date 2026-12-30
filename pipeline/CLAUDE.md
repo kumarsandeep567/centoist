@@ -4,7 +4,8 @@
 
 - At session start check CronList for a requested watch loop, except for a `help` or `status` request. Use `/loop` for the cycle in
   `modes/watch.md`. Session loops stop when the session closes or the computer sleeps and can
-  expire after a few days. Restart if the user wants it. Keep watch cycles and unattended work to discovery and triage.
+  expire after a few days. Restart if the user wants it. A `/loop` cycle is attended: it
+  fills, and in auto mode submits, under the core's rules. Keep OS-scheduled or headless runs to discovery and triage.
 - With Telegram enabled, keep one `toolkit/cli/tg.py wait` running with `run_in_background`.
   A message ends the wait and re-invokes Claude. Read it, answer with `tg.py send` and restart
   `wait`. If the listener stops unexpectedly, restart it and say so. Never overlap waits or run

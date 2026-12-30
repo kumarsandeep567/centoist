@@ -23,7 +23,7 @@ Map the request, read the relevant modes below and continue across phases unless
 | fill, prefill | Work the `ready_to_fill` queue under the submit rules below. |
 | fill, fill this, apply to this + URL or file | Triage if needed ([a URL with no job file](modes/discover.md#one-posting-from-a-link)). Fill even a named 5, but hold it for review. At 1-4, report and ask; 0 stays unfilled. Apply caps. |
 | Company or board URL | Run on that source, filling clean 6+ unless search-only. |
-| watch | Run one watch cycle: discovery and triage only, never fill or submit. All unattended work is discovery and triage only. |
+| watch | Run one watch cycle, filling clean 6+ under the submit rules. Unattended work (OS scheduler, headless) is discovery and triage only. |
 | hold-all, submit-all, submit it, send it, send a named form | Follow Submit or hold below. |
 | approve essays, essays look good | Release only identified essay-only holds with the user's words. Ask if unclear. Send the current form in auto mode. In hold mode require explicit send approval too. |
 
@@ -152,8 +152,6 @@ Do not invent answers to become "clean enough" to submit.
 Release only on the user's own words. For each releasable hold other than ready to send, run
 `toolkit/cli/release_hold.py JOB "<their words>"`. The gate blocks unreleased holds, scores under 6,
 pending essays and suspected non-employers. Release alone gives no send approval.
-`release_hold.py` lifts every hold reason at once: run it only when their words cover them all, else keep the
-hold and ask.
 
 In hold mode require the user's explicit words identifying a particular finished form ("send the Northwind one",
 or "submit it" with one clear referent). Never run `run/approve.py` on a guess, "submit the clean ones",

@@ -7,9 +7,12 @@ Run one cycle for "watch". Aim to find roles within hours and alert the user whe
 Keep the computer awake and the dedicated browser available for browser steps. Follow the core's
 readiness, consent, browser and approval rules on every cycle.
 
-**A watch cycle does discovery and triage only.** It never fills or submits, attended or not: not in auto mode, with
-a prior approval or on a Telegram request, and not when it runs in place of a missing scheduler. To fill, the user
-gives an explicit `fill` or `run` command, which follows the core's rules. Leave blockers for an attended run.
+**Unattended cycles do discovery and triage only.** Skip step 5 and report the results in step 6. Never fill or submit without a person nearby,
+even with auto mode, a prior approval or a Telegram request. Leave blockers for an attended run.
+Unattended means started by an OS scheduler, or a headless run of any CLI: nobody is there to sign in or approve.
+A cycle in a Claude Code session loop (`/loop`), or one the user asks for in chat, is attended: it fills and, in auto
+mode, submits under the core's usual rules. Hold mode still holds every form for approval, and the gate, consents and
+sign-in pauses still apply. Holds and blockers go to the user.
 
 1. With Telegram enabled and no background listener, run `toolkit/cli/tg.py inbox` at the start.
    Keep one poller per bot. See Telegram below.
@@ -27,19 +30,21 @@ gives an explicit `fill` or `run` command, which follows the core's rules. Leave
    `merge_scored.py`), the blind resume pick and writing jobs (`write_board_jobs.py ... --run "..."`).
    Use 1-2 fresh children for triage and one background researcher for new companies' caps if
    supported. Otherwise work solo and say so. Leave unavailable blind checks pending.
-5. Fill nothing here: `ready_to_fill` roles stay queued. Only in a cycle the user asked for in chat and is there to
-   answer, never a scheduled, looped or headless one, and only on the first cycle of the day, run
-   `stale.py expire --write` then `close_stale.py --write`.
-6. Wrap up per `modes/retro.md`. Run `build_index.py` and `digest.py [--extra ...]`
+5. **Attended runs only.** On the first cycle of the day run `stale.py expire --write` then
+   `close_stale.py --write`. Tailor and fill clean 6+ in queue order (last 24 hours first,
+   then fewer applicants). In hold mode list each clean form in the digest with
+   `--hold "ready to send: waiting for your go-ahead"`. Require the user's go-ahead and
+   `run/approve.py` on its tab. In auto mode submit clean forms. Record other holds with
+   `--hold` and the reason.
+6. Wrap up per `modes/retro.md`. Run `build_index.py` and `digest.py --submitted N [--extra ...]`
    once, adding `--no-push` without Telegram. Never commit job files or `pipeline/README.md`.
-   Say how many roles are `ready_to_fill` and that `fill` works them.
 
 ## Scheduling
 
 Prefer hourly cycles during the user's waking hours. Keep cycles from overlapping.
 
 - In Claude Code use `/loop` as described in [CLAUDE.md](../CLAUDE.md).
-- A CLI without a built-in loop runs one cycle now (discovery and triage, like every cycle). Installing an OS
+- A CLI without a built-in loop runs one cycle now. Installing an OS
   scheduled task needs the user's OK: ask first, with their waking hours. Schedule the CLI in headless mode for
   discovery and triage only, set so a second instance never starts while one runs (Task Scheduler: "Do not start a
   new instance"; cron on Linux: `flock -n`). If you cannot ensure that, do not install it. Use the installed CLI's

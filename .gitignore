@@ -40,7 +40,6 @@ pipeline/interview-prep/
 __pycache__/
 *.pyc
 *.log
-uv.lock
 *.egg-info/
 .browser-harness-dev/
 build/
